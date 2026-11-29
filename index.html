@@ -100,8 +100,8 @@
                             <button id="quick-edit-shop-btn" type="button" onclick="quickEditHotelNamePlace()" class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-stone-800 hover:bg-amber-500 text-amber-300 hover:text-stone-950 border border-stone-700 transition cursor-pointer" title="കടയുടെ പേരും സ്ഥലവും വേഗത്തിൽ മാറ്റുക">
                                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                             </button>
-                            <span id="cloud-sync-badge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-stone-800 text-stone-300 border border-stone-700">
-                                കണക്ട് ചെയ്യുന്നു...
+                            <span id="cloud-sync-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-stone-800 text-stone-300 border border-stone-700">
+                                ഓഫ്‌ലൈൻ സേവ്
                             </span>
                         </div>
                         <p id="header-hotel-place" class="text-xs sm:text-sm text-stone-200 font-semibold leading-snug">പേരളശ്ശേരി / കണ്ണൂർ</p>
@@ -121,21 +121,21 @@
 
                     <div class="flex items-center gap-1.5 bg-stone-800 px-2.5 py-1.5 rounded-xl border border-stone-700">
                         <i data-lucide="calendar" class="w-4 h-4 text-amber-400"></i>
-                        <span id="header-date" class="text-xs sm:text-sm font-extrabold text-stone-100">26-11-2026</span>
+                        <span id="header-date" class="text-xs sm:text-sm font-extrabold text-stone-100">29-11-2026</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Supplier Quick Navigation Bar -->
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-extrabold text-stone-300">സപ്ലയർ / ഓർഡർ:</span>
-                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                    <a href="kitchen.html" class="flex items-center gap-1.5 bg-orange-500 hover:bg-orange-400 active:scale-95 text-stone-950 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold shadow-xs transition cursor-pointer">
-                        <i data-lucide="chef-hat" class="w-4 h-4"></i>
+            <!-- Supplier Quick Navigation Bar (Enlarged Kitchen View Button) -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
+                <span class="text-xs sm:text-sm font-extrabold text-amber-300">സപ്ലയർ / ഓർഡർ:</span>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="kitchen.html" class="flex items-center gap-2 bg-orange-500 hover:bg-orange-400 active:scale-95 text-stone-950 border-2 border-orange-300 px-4 py-2.5 rounded-2xl text-sm sm:text-base font-extrabold shadow-md transition cursor-pointer">
+                        <i data-lucide="chef-hat" class="w-5 h-5"></i>
                         <span>കിച്ചൻ വ്യൂ</span>
                     </a>
 
-                    <a href="parcel-credit-billing.html" class="flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border border-amber-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+                    <a href="parcel-credit-billing.html" class="flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border border-amber-300 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
                         <i data-lucide="package" class="w-4 h-4"></i>
                         <span>പാർസൽ / കടം →</span>
                     </a>
@@ -388,7 +388,7 @@
             <div class="flex items-center justify-between pb-3 border-b border-stone-200">
                 <div>
                     <h2 class="text-xl font-extrabold text-stone-900">ഇന്നത്തെ വിറ്റുവരവ് റിപ്പോർട്ട്</h2>
-                    <p id="report-date-subtitle" class="text-xs sm:text-sm font-bold text-stone-500 mt-0.5">തീയതി: 26-11-2026</p>
+                    <p id="report-date-subtitle" class="text-xs sm:text-sm font-bold text-stone-500 mt-0.5">തീയതി: 29-11-2026</p>
                 </div>
                 <button onclick="closeModal('daily-report-modal')" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -633,10 +633,10 @@
         </div>
     </div>
 
-    <!-- Firebase SDK (Modular v11) + Live POS Application Logic -->
+    <!-- Firebase SDK (Modular v11) + Low-Read Offline-First POS Logic -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
         const DEFAULT_FIREBASE_CONFIG = {
             apiKey: "AIzaSyCp5gTgS8RiEhMb9zXmoy4sxsaMLDZWiUk",
@@ -863,13 +863,26 @@
         let wakeLockSentinel = null;
         let firestoreDb = null;
         let cloudReady = false;
-        let unsubscribeSnapshot = null;
         let pendingSettingsDraft = null;
-        let isInitialSnapshotLoad = true;
         let lastAnnouncedReadyMap = {};
-        let lastKitchenOrderSignature = '';
         let justSavedLocalTableCountAt = 0;
         let justClearedOrdersAt = 0;
+        let pushTimer = null;
+
+        function setSyncBadge(mode) {
+            const badge = document.getElementById('cloud-sync-badge');
+            if (!badge) return;
+            if (mode === 'online') {
+                badge.textContent = 'ഓൺലൈൻ സേവ്';
+                badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white border border-emerald-400 shadow-xs';
+            } else if (mode === 'pin_required') {
+                badge.textContent = 'PIN ആവശ്യമാണ്';
+                badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-950 text-rose-300 border border-rose-700';
+            } else {
+                badge.textContent = 'ഓഫ്‌ലൈൻ സേവ്';
+                badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-stone-700';
+            }
+        }
 
         function quickEditHotelNamePlace() {
             const nextNameRaw = prompt('ഹോട്ടലിന്റെ / സ്ഥാപനത്തിന്റെ പേര് നൽകുക:', shopInfo.name || '');
@@ -1199,12 +1212,6 @@
             playTone(1046.5, 0.22, 0.19, 0.25);
         }
 
-        function playSupplierReadyBeep() {
-            playTone(659.25, 0.14, 0, 0.25);
-            playTone(880, 0.14, 0.16, 0.25);
-            playTone(1174.66, 0.25, 0.32, 0.28);
-        }
-
         function enableAndToggleSound() {
             soundEnabled = !soundEnabled;
             localStorage.setItem(KEYS.SOUND_ENABLED, soundEnabled ? '1' : '0');
@@ -1242,14 +1249,31 @@
         }, { passive: true });
 
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && soundEnabled) {
-                unlockAudioContext();
-                requestScreenWakeLock();
+            if (document.visibilityState === 'visible') {
+                if (soundEnabled) {
+                    unlockAudioContext();
+                    requestScreenWakeLock();
+                }
+                if (navigator.onLine && cloudReady) {
+                    setSyncBadge('online');
+                } else {
+                    setSyncBadge('offline');
+                }
+            }
+        });
+
+        window.addEventListener('online', () => {
+            if (cloudReady) {
+                setSyncBadge('online');
                 pushToFirestore();
             }
         });
 
-        /* ---------------- Helpers & Firebase Sync ---------------- */
+        window.addEventListener('offline', () => {
+            setSyncBadge('offline');
+        });
+
+        /* ---------------- Low-Read Offline-First Firebase Sync ---------------- */
         function getTablesList() {
             const count = normalizeTableCount(bizConfig.tableCount);
             const list = [];
@@ -1286,62 +1310,6 @@
             );
         }
 
-        function isUserTypingInInput() {
-            const active = document.activeElement;
-            if (!active) return false;
-            const tag = active.tagName;
-            return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-        }
-
-        function computeOrdersSignature(ordersMap) {
-            if (!ordersMap) return '';
-            return Object.keys(ordersMap)
-                .sort()
-                .map(tid => {
-                    const combined = getCombinedTableOrderMap(tid);
-                    const pairs = Object.keys(combined)
-                        .filter(k => combined[k] > 0)
-                        .sort()
-                        .map(k => `${k}:${combined[k]}`);
-                    return pairs.length ? `${tid}[${pairs.join(',')}]` : '';
-                })
-                .filter(Boolean)
-                .join('|');
-        }
-
-        function notifyNewlyReadyOrders(prevKitchen, nextKitchen, ordersMap) {
-            const tables = getTablesList();
-            let anyNewReady = false;
-
-            Object.entries(nextKitchen || {}).forEach(([tableId, status]) => {
-                const hasItems = ordersMap && ordersMap[tableId] && tableHasAnyItems(tableId);
-                if (
-                    status === 'ready' &&
-                    hasItems &&
-                    prevKitchen[tableId] !== 'ready' &&
-                    lastAnnouncedReadyMap[tableId] !== 'ready'
-                ) {
-                    const tObj = tables.find(t => t.id === tableId);
-                    const label = tObj ? tObj.label : tableId;
-                    showToast(`✅ ${label}-ലെ ഓർഡർ കിച്ചണിൽ റെഡി ആയി!`);
-                    sendSystemNotification(`${shopInfo.name} - ഓർഡർ റെഡി`, `${label}-ലെ ഓർഡർ കിച്ചണിൽ തയ്യാറായിട്ടുണ്ട്.`);
-                    anyNewReady = true;
-                }
-            });
-
-            if (anyNewReady) {
-                playSupplierReadyBeep();
-            }
-
-            const updatedAnnounced = {};
-            Object.entries(nextKitchen || {}).forEach(([tableId, status]) => {
-                if (status === 'ready') {
-                    updatedAnnounced[tableId] = 'ready';
-                }
-            });
-            lastAnnouncedReadyMap = updatedAnnounced;
-        }
-
         function checkPinAuthorized(remoteData) {
             const reqShopPin = (remoteData?.shopPin || '').trim();
             const reqStaffPin = (remoteData?.staffPin || '').trim();
@@ -1355,22 +1323,11 @@
         }
 
         async function initFirebaseSync() {
-            if (unsubscribeSnapshot) {
-                unsubscribeSnapshot();
-                unsubscribeSnapshot = null;
-            }
-
-            isInitialSnapshotLoad = true;
             const cfg = getActiveFirebaseConfig();
-            const badge = document.getElementById('cloud-sync-badge');
 
-            if (!isFirebaseConfigured(cfg)) {
+            if (!isFirebaseConfigured(cfg) || !navigator.onLine) {
                 cloudReady = false;
-                firestoreDb = null;
-                if (badge) {
-                    badge.textContent = 'ലോക്കൽ മോഡ്';
-                    badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-stone-800 text-stone-300 border border-stone-700';
-                }
+                setSyncBadge('offline');
                 return;
             }
 
@@ -1386,10 +1343,7 @@
                     const remoteData = initialSnap.data();
                     if (!checkPinAuthorized(remoteData)) {
                         cloudReady = false;
-                        if (badge) {
-                            badge.textContent = 'PIN ആവശ്യമാണ്';
-                            badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-rose-950 text-rose-300 border border-rose-700';
-                        }
+                        setSyncBadge('pin_required');
                         pendingSettingsDraft = {
                             name: remoteData.shopInfo?.name || shopInfo.name,
                             place: remoteData.shopInfo?.place || shopInfo.place,
@@ -1403,47 +1357,20 @@
                         openPinVerificationModal(bizConfig.shopId);
                         return;
                     }
-                    applyRemoteShopData(remoteData, true);
+                    applyRemoteShopData(remoteData);
                 } else {
                     await pushToFirestore();
                 }
 
-                if (badge) {
-                    badge.textContent = `Live: ${bizConfig.shopId}`;
-                    badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700';
-                }
-
-                unsubscribeSnapshot = onSnapshot(shopDocRef, (snap) => {
-                    if (!snap.exists()) return;
-                    const data = snap.data();
-                    if (!checkPinAuthorized(data)) {
-                        cloudReady = false;
-                        if (badge) {
-                            badge.textContent = 'PIN മാറ്റി (ലോക്ക്)';
-                            badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-rose-950 text-rose-300 border border-rose-700';
-                        }
-                        return;
-                    }
-                    cloudReady = true;
-                    applyRemoteShopData(data, isInitialSnapshotLoad);
-                    isInitialSnapshotLoad = false;
-                }, (err) => {
-                    console.error('Snapshot error:', err);
-                });
+                setSyncBadge('online');
             } catch (err) {
                 console.error('Firebase init error:', err);
                 cloudReady = false;
-                if (badge) {
-                    badge.textContent = 'ഓഫ്‌ലൈൻ ബാക്ക്‌അപ്പ്';
-                    badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700';
-                }
+                setSyncBadge('offline');
             }
         }
 
-        function applyRemoteShopData(data, silentAlerts = false) {
-            const prevKitchen = Object.assign({}, kitchenStatus);
-            const prevSig = lastKitchenOrderSignature;
-
+        function applyRemoteShopData(data) {
             if (data.shopInfo && data.shopInfo.name) {
                 shopInfo = Object.assign({}, shopInfo, {
                     name: String(data.shopInfo.name).trim(),
@@ -1473,41 +1400,20 @@
 
             saveLocalOnly();
 
-            const nextSig = computeOrdersSignature(tableOrders);
-            const kitchenOpen = document.getElementById('kitchen-view-modal')?.classList.contains('flex');
+            const seedReady = {};
+            Object.entries(kitchenStatus || {}).forEach(([k, v]) => {
+                if (v === 'ready') seedReady[k] = 'ready';
+            });
+            lastAnnouncedReadyMap = seedReady;
 
-            if (!silentAlerts) {
-                notifyNewlyReadyOrders(prevKitchen, kitchenStatus, tableOrders);
-                if (nextSig && nextSig !== prevSig) {
-                    if (kitchenOpen) {
-                        playKitchenOrderBeep();
-                        showToast('🔔 കിച്ചനിലേക്ക് പുതിയ ഓർഡർ വന്നു!');
-                    } else {
-                        sendSystemNotification(`${shopInfo.name} - പുതിയ ഓർഡർ`, 'കിച്ചനിലേക്ക് പുതിയ ഓർഡർ വന്നിട്ടുണ്ട്.');
-                    }
-                }
-            } else {
-                const seedReady = {};
-                Object.entries(kitchenStatus || {}).forEach(([k, v]) => {
-                    if (v === 'ready') seedReady[k] = 'ready';
-                });
-                lastAnnouncedReadyMap = seedReady;
-            }
-            lastKitchenOrderSignature = nextSig;
-
-            if (!isUserTypingInInput()) {
-                renderAll();
-                if (kitchenOpen) {
-                    renderKitchenView();
-                }
-            } else {
-                renderHeader();
-                renderHoldSlotsBar();
-            }
+            renderAll();
         }
 
         async function pushToFirestore() {
-            if (!cloudReady || !firestoreDb) return;
+            if (!cloudReady || !firestoreDb || !navigator.onLine) {
+                setSyncBadge('offline');
+                return;
+            }
             try {
                 pruneEmptyOrdersAndKitchen();
                 const shopDocRef = doc(firestoreDb, 'shops', bizConfig.shopId || 'malabar-default');
@@ -1524,9 +1430,22 @@
                     billSequence,
                     updatedAt: getTodayDDMMYYYY()
                 });
+                setSyncBadge('online');
             } catch (err) {
                 console.error('Firestore push error:', err);
+                setSyncBadge('offline');
             }
+        }
+
+        function scheduleCloudPush() {
+            if (!cloudReady || !firestoreDb || !navigator.onLine) {
+                setSyncBadge('offline');
+                return;
+            }
+            if (pushTimer) clearTimeout(pushTimer);
+            pushTimer = setTimeout(() => {
+                pushToFirestore();
+            }, 900);
         }
 
         function getTodayDDMMYYYY() {
@@ -1601,8 +1520,6 @@
 
                 const savedSeq = localStorage.getItem(KEYS.BILL_SEQ);
                 if (savedSeq) billSequence = parseInt(savedSeq, 10) || 101;
-
-                lastKitchenOrderSignature = computeOrdersSignature(tableOrders);
             } catch (e) {
                 console.error('Storage load error:', e);
                 menuItems = [...DEFAULT_MENU];
@@ -1629,8 +1546,7 @@
 
         function saveState() {
             saveLocalOnly();
-            lastKitchenOrderSignature = computeOrdersSignature(tableOrders);
-            pushToFirestore();
+            scheduleCloudPush();
         }
 
         function syncParcelInputs() {
@@ -2931,40 +2847,42 @@
 
                 if (!name) return;
 
-                try {
-                    const tempApp = initializeApp(nextFirebase, `check-${Date.now()}`);
-                    const tempDb = getFirestore(tempApp);
-                    const snap = await getDoc(doc(tempDb, 'shops', shopId));
+                if (navigator.onLine) {
+                    try {
+                        const tempApp = initializeApp(nextFirebase, `check-${Date.now()}`);
+                        const tempDb = getFirestore(tempApp);
+                        const snap = await getDoc(doc(tempDb, 'shops', shopId));
 
-                    if (snap.exists()) {
-                        const existingData = snap.data();
-                        const existingShopPin = (existingData.shopPin || '').trim();
-                        const existingStaffPin = (existingData.staffPin || '').trim();
-                        const enteredMatchesExisting =
-                            (!existingShopPin && !existingStaffPin) ||
-                            (existingShopPin && shopPin === existingShopPin) ||
-                            (existingStaffPin && shopPin === existingStaffPin);
+                        if (snap.exists()) {
+                            const existingData = snap.data();
+                            const existingShopPin = (existingData.shopPin || '').trim();
+                            const existingStaffPin = (existingData.staffPin || '').trim();
+                            const enteredMatchesExisting =
+                                (!existingShopPin && !existingStaffPin) ||
+                                (existingShopPin && shopPin === existingShopPin) ||
+                                (existingStaffPin && shopPin === existingStaffPin);
 
-                        if (!enteredMatchesExisting) {
-                            pendingSettingsDraft = {
-                                name,
-                                place,
-                                tableCount,
-                                shopId,
-                                shopPin,
-                                staffPin: existingStaffPin,
-                                expectedShopPin: existingShopPin,
-                                expectedStaffPin: existingStaffPin,
-                                firebase: nextFirebase
-                            };
-                            closeModal('shop-settings-modal');
-                            openPinVerificationModal(shopId);
-                            showToast('ഈ Shop ID-ക്ക് മറ്റൊരു PIN ആണ് ഉള്ളത്!');
-                            return;
+                            if (!enteredMatchesExisting) {
+                                pendingSettingsDraft = {
+                                    name,
+                                    place,
+                                    tableCount,
+                                    shopId,
+                                    shopPin,
+                                    staffPin: existingStaffPin,
+                                    expectedShopPin: existingShopPin,
+                                    expectedStaffPin: existingStaffPin,
+                                    firebase: nextFirebase
+                                };
+                                closeModal('shop-settings-modal');
+                                openPinVerificationModal(shopId);
+                                showToast('ഈ Shop ID-ക്ക് മറ്റൊരു PIN ആണ് ഉള്ളത്!');
+                                return;
+                            }
                         }
+                    } catch (err) {
+                        console.error('PIN check error:', err);
                     }
-                } catch (err) {
-                    console.error('PIN check error:', err);
                 }
 
                 shopInfo = { name, place };
@@ -2980,7 +2898,7 @@
                 saveLocalOnly();
                 renderAll();
                 closeModal('shop-settings-modal');
-                showToast(`${tableCount} ടേബിൾ & വിവരങ്ങൾ സേവ് ചെയ്തു (${shopId}).`);
+                showToast(`${tableCount} ടേബിൾ & വിവരങ്ങൾ സേവ് ചെയ്തു.`);
                 await initFirebaseSync();
                 await pushToFirestore();
             });
@@ -3014,7 +2932,7 @@
                 saveLocalOnly();
                 closeModal('pin-verify-modal');
                 renderAll();
-                showToast('PIN ശരിയാണ്! ലൈവ് ഡാറ്റ കണക്ട് ചെയ്യുന്നു...');
+                showToast('PIN ശരിയാണ്! ഓൺലൈൻ സേവ് കണക്ട് ചെയ്യുന്നു...');
                 await initFirebaseSync();
             });
         }
