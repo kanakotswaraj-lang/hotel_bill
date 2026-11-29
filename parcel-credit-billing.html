@@ -97,7 +97,7 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <h1 id="header-hotel-name" class="text-base sm:text-xl font-extrabold tracking-tight text-amber-300 leading-snug">മലബാർ ഹോട്ടൽ & കാറ്ററിംഗ്</h1>
-                            <button type="button" onclick="openShopSettingsModal()" class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-stone-800 hover:bg-amber-500/20 text-amber-300 border border-stone-700 transition cursor-pointer" title="കടയുടെ പേരും സ്ഥലവും മാറ്റുക">
+                            <button type="button" onclick="openShopSettingsModal(false)" class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-stone-800 hover:bg-amber-500/20 text-amber-300 border border-stone-700 transition cursor-pointer" title="കടയുടെ പേരും സ്ഥലവും മാറ്റുക">
                                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                             </button>
                             <span id="cloud-sync-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white border border-emerald-400 shadow-xs">
@@ -130,10 +130,20 @@
             <!-- Supplier / Counter Quick Bar -->
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-extrabold text-amber-300">പാർസൽ ഓർഡർ ബില്ലിംഗ്</span>
-                <a href="index.html" class="flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border border-amber-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
-                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                    <span>മെയിൻ ബില്ലിംഗ്</span>
-                </a>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" onclick="openShopSettingsModal(true)" class="flex items-center gap-1 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+                        <i data-lucide="store" class="w-4 h-4"></i>
+                        <span>പുതിയ ഷോപ്പ്</span>
+                    </button>
+                    <button type="button" onclick="confirmDemoClear()" class="flex items-center gap-1 bg-rose-600 hover:bg-rose-500 active:scale-95 text-white px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+                        <i data-lucide="eraser" class="w-4 h-4"></i>
+                        <span>ഡെമോ ക്ലിയർ</span>
+                    </button>
+                    <a href="index.html" class="flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border border-amber-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        <span>മെയിൻ ബില്ലിംഗ്</span>
+                    </a>
+                </div>
             </div>
 
             <!-- Collapsible Owner / Accounts Section (Hidden by Default) -->
@@ -155,7 +165,7 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                        <button onclick="openShopSettingsModal()" class="flex items-center gap-1 bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-600 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer" title="സ്ഥാപനത്തിന്റെ പേര് / Shop ID / Firebase Config മാറ്റുക">
+                        <button onclick="openShopSettingsModal(false)" class="flex items-center gap-1 bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-600 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer" title="സ്ഥാപനത്തിന്റെ പേര് / Shop ID / Firebase Config മാറ്റുക">
                             <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                             <span>സെറ്റിംഗ്സ്</span>
                         </button>
@@ -454,9 +464,14 @@
                     <h2 class="text-lg sm:text-xl font-extrabold text-stone-900">മേസ്തിരി / സൈറ്റ് കടം, അഡ്വാൻസ് & സെറ്റിൽമെന്റ്</h2>
                     <p class="text-xs font-bold text-stone-500 mt-0.5">ഒരു മേസ്തിരിയുടെ ഒന്നിലധികം സൈറ്റുകൾ, ഇടക്കുള്ള അഡ്വാൻസ്, ആഴ്ചാവസാന കണക്ക് എന്നിവ വേർതിരിച്ച് കാണാം</p>
                 </div>
-                <button type="button" onclick="closeModal('site-ledger-modal')" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="confirmDemoClear()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 cursor-pointer">
+                        ഡെമോ ക്ലിയർ
+                    </button>
+                    <button type="button" onclick="closeModal('site-ledger-modal')" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
             </div>
 
             <div class="overflow-y-auto py-4 space-y-5 flex-1 pr-1">
@@ -670,11 +685,11 @@
         </div>
     </div>
 
-    <!-- Modal 3: Business Shop & Hidden Firebase Config Settings -->
+    <!-- Modal 3: Business Shop / New Shop & Hidden Firebase Config Settings -->
     <div id="shop-settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/70 backdrop-blur-xs p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-stone-200 my-auto max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-stone-200">
-                <h2 class="text-lg font-extrabold text-stone-900">സ്ഥാപനത്തിന്റെ വിവരങ്ങൾ & Shop ID</h2>
+                <h2 id="shop-modal-title" class="text-lg font-extrabold text-stone-900">സ്ഥാപനത്തിന്റെ വിവരങ്ങൾ & Shop ID</h2>
                 <button onclick="closeModal('shop-settings-modal')" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
@@ -683,18 +698,24 @@
             <form id="shop-settings-form" class="space-y-4 mt-4">
                 <div>
                     <label class="block text-xs font-extrabold text-stone-700 mb-1">ഹോട്ടൽ / കാറ്ററിംഗ് പേര് *</label>
-                    <input type="text" id="setting-hotel-name" required class="w-full px-3.5 py-2.5 text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <input type="text" id="setting-hotel-name" required placeholder="ഉദാ: പുതിയ ഹോട്ടൽ" class="w-full px-3.5 py-2.5 text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
                 </div>
                 <div>
                     <label class="block text-xs font-extrabold text-stone-700 mb-1">സ്ഥലം / ഫോൺ നമ്പർ</label>
-                    <input type="text" id="setting-hotel-place" class="w-full px-3.5 py-2.5 text-sm font-semibold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <input type="text" id="setting-hotel-place" placeholder="ഉദാ: കോളയാട് / കണ്ണൂർ" class="w-full px-3.5 py-2.5 text-sm font-semibold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
                 </div>
 
                 <div class="pt-2 border-t border-stone-200 space-y-3">
                     <div>
                         <label class="block text-xs font-extrabold text-stone-700 mb-1">Shop ID (ഓരോ കടയ്ക്കും പ്രത്യേകം പേര്)</label>
-                        <input type="text" id="setting-shop-id" placeholder="ഉദാ: minu-catering-kolayad" class="w-full px-3.5 py-2 text-xs sm:text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <input type="text" id="setting-shop-id" placeholder="ഉദാ: hotel-demo-01" class="w-full px-3.5 py-2 text-xs sm:text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <p class="text-[11px] text-stone-500 font-semibold mt-1">പുതിയ ഷോപ്പ് ചേർക്കുമ്പോൾ പുതിയ Shop ID നൽകുക (സ്പേസ് ഒഴിവാക്കുക).</p>
                     </div>
+
+                    <label class="flex items-center gap-2 bg-amber-50 border border-amber-300 rounded-xl p-3 cursor-pointer">
+                        <input type="checkbox" id="setting-clear-old-on-switch" checked class="w-4 h-4 accent-amber-600">
+                        <span class="text-xs font-extrabold text-amber-950">പുതിയ ഷോപ്പിലേക്ക് മാറുമ്പോൾ മുൻപത്തെ മേസ്തിരി / സൈറ്റ് / ബിൽ ഡാറ്റ ക്ലിയർ ചെയ്യുക</span>
+                    </label>
 
                     <!-- Hidden Firebase Fields Wrapper (Hidden by Default) -->
                     <div>
@@ -850,6 +871,7 @@
         let firestoreDb = null;
         let cloudReady = false;
         let pushTimer = null;
+        let justClearedDemoAt = 0;
 
         function setSyncBadge(statusType) {
             const badge = document.getElementById('cloud-sync-badge');
@@ -915,6 +937,38 @@
             try {
                 localStorage.setItem('kerala_pos_shop_v1', JSON.stringify(payload));
             } catch (e) {}
+        }
+
+        /* ---------------- Demo Clear & New Shop Helpers ---------------- */
+        function clearDemoDataState(keepMenu = true) {
+            currentOrder = {};
+            deliveryCharge = 0;
+            syncDeliveryChargeInput();
+            customerInfo = { name: '', phone: '', address: '', paymentMode: 'cash' };
+            syncCustomerInputs();
+            holdSlots = { h1: null, h2: null, h3: null };
+            completedBills = [];
+            billSequence = 101;
+            siteAccounts = [];
+            savedContractors = [];
+            if (!keepMenu) {
+                menuItems = [...DEFAULT_MENU];
+            }
+            justClearedDemoAt = Date.now();
+        }
+
+        function confirmDemoClear() {
+            openConfirmDialog(
+                'ഡെമോ ക്ലിയർ ചെയ്യണോ?',
+                'മേസ്തിരി / സൈറ്റ് കടം, അഡ്വാൻസ്, സെറ്റിൽമെന്റ് വിവരങ്ങൾ, സ്ഥിരം മേസ്തിരി ലിസ്റ്റ്, നിലവിലെ ഓർഡർ, ഇന്നത്തെ ബില്ലുകൾ എന്നിവ മായ്ക്കാൻ ഉറപ്പാണോ? (മെനു നിലനിർത്തും)',
+                async () => {
+                    clearDemoDataState(true);
+                    saveLocalOnly();
+                    renderAll();
+                    showToast('ഡെമോ വിവരങ്ങൾ പൂർണ്ണമായി ക്ലിയർ ചെയ്തു!');
+                    await pushToFirestore();
+                }
+            );
         }
 
         /* ---------------- Delivery / Auto Charge Helpers ---------------- */
@@ -1767,15 +1821,19 @@
                     const parcelShop = extractShopInfoFromRaw(data);
                     if (parcelShop) shopInfo = { ...shopInfo, ...parcelShop };
                     if (Array.isArray(data.menuItems)) menuItems = data.menuItems;
-                    if (data.currentOrder) currentOrder = data.currentOrder;
-                    if (data.customTagsByGroup && typeof data.customTagsByGroup === 'object') {
-                        customTagsByGroup = Object.assign({}, customTagsByGroup, data.customTagsByGroup);
+
+                    const recentlyCleared = (Date.now() - justClearedDemoAt) < 3500;
+                    if (!recentlyCleared) {
+                        if (data.currentOrder) currentOrder = data.currentOrder;
+                        if (data.customTagsByGroup && typeof data.customTagsByGroup === 'object') {
+                            customTagsByGroup = Object.assign({}, customTagsByGroup, data.customTagsByGroup);
+                        }
+                        if (Array.isArray(data.siteAccounts)) siteAccounts = data.siteAccounts;
+                        if (Array.isArray(data.savedContractors)) savedContractors = data.savedContractors;
+                        if (data.holdSlots) holdSlots = Object.assign({ h1: null, h2: null, h3: null }, data.holdSlots);
+                        if (Array.isArray(data.completedBills)) completedBills = data.completedBills;
+                        if (data.billSequence) billSequence = parseInt(data.billSequence, 10) || billSequence;
                     }
-                    if (Array.isArray(data.siteAccounts)) siteAccounts = data.siteAccounts;
-                    if (Array.isArray(data.savedContractors)) savedContractors = data.savedContractors;
-                    if (data.holdSlots) holdSlots = Object.assign({ h1: null, h2: null, h3: null }, data.holdSlots);
-                    if (Array.isArray(data.completedBills)) completedBills = data.completedBills;
-                    if (data.billSequence) billSequence = parseInt(data.billSequence, 10) || billSequence;
                     saveLocalOnly();
                     renderAll();
                 } else {
@@ -1806,7 +1864,7 @@
                     completedBills,
                     billSequence,
                     updatedAt: getTodayDDMMYYYY()
-                }, { merge: true });
+                });
                 setSyncBadge('online');
             } catch (err) {
                 console.error('Firestore push error:', err);
@@ -2755,12 +2813,14 @@
             if (ind) ind.textContent = isHidden ? '−' : '+';
         }
 
-        function openShopSettingsModal() {
+        function openShopSettingsModal(isNewShop = false) {
             syncShopInfoFromMainStorage();
             const fb = getActiveFirebaseConfig();
-            document.getElementById('setting-hotel-name').value = shopInfo.name;
-            document.getElementById('setting-hotel-place').value = shopInfo.place;
-            document.getElementById('setting-shop-id').value = bizConfig.shopId || 'malabar-default';
+            document.getElementById('shop-modal-title').textContent = isNewShop ? 'പുതിയ ഷോപ്പ് ചേർക്കുക' : 'സ്ഥാപനത്തിന്റെ വിവരങ്ങൾ & Shop ID';
+            document.getElementById('setting-hotel-name').value = isNewShop ? '' : shopInfo.name;
+            document.getElementById('setting-hotel-place').value = isNewShop ? '' : shopInfo.place;
+            document.getElementById('setting-shop-id').value = isNewShop ? '' : (bizConfig.shopId || 'malabar-default');
+            document.getElementById('setting-clear-old-on-switch').checked = true;
             document.getElementById('setting-fb-apikey').value = fb.apiKey || '';
             document.getElementById('setting-fb-projectid').value = fb.projectId || '';
             document.getElementById('setting-fb-authdomain').value = fb.authDomain || '';
@@ -2907,6 +2967,7 @@
                 const name = document.getElementById('setting-hotel-name').value.trim();
                 const place = document.getElementById('setting-hotel-place').value.trim();
                 const shopId = (document.getElementById('setting-shop-id').value || 'malabar-default').trim().replace(/\s+/g, '-').toLowerCase();
+                const shouldClearOld = Boolean(document.getElementById('setting-clear-old-on-switch')?.checked);
 
                 const apiKey = (document.getElementById('setting-fb-apikey').value || '').trim();
                 const projectId = (document.getElementById('setting-fb-projectid').value || '').trim();
@@ -2915,6 +2976,7 @@
 
                 if (!name) return;
 
+                const isSwitchingShop = shopId !== bizConfig.shopId;
                 shopInfo = { name, place };
                 bizConfig = {
                     shopId,
@@ -2928,11 +2990,15 @@
                     }
                 };
 
+                if (shouldClearOld || isSwitchingShop) {
+                    clearDemoDataState(true);
+                }
+
                 writeShopInfoToMainStorage(shopInfo);
                 saveLocalOnly();
                 renderAll();
                 closeModal('shop-settings-modal');
-                showToast('സ്ഥാപനത്തിന്റെ വിവരങ്ങൾ & Firebase സേവ് ചെയ്തു.');
+                showToast(`"${name}" (${shopId}) സേവ് ചെയ്തു.`);
                 await initFirebaseSync();
                 await pushToFirestore();
             });
@@ -2986,6 +3052,7 @@
                 .replace(/'/g, '&#039;');
         }
 
+        window.confirmDemoClear = confirmDemoClear;
         window.toggleOwnerPanel = toggleOwnerPanel;
         window.openShopSettingsModal = openShopSettingsModal;
         window.toggleFirebaseFields = toggleFirebaseFields;
