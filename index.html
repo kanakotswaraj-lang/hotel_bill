@@ -452,7 +452,7 @@
         </div>
     </div>
 
-    <!-- Modal 2: Add / Edit Menu Item (With Quarter / Half / Full Variation Prices) -->
+    <!-- Modal 2: Add / Edit Menu Item (Order: Full -> Half -> Quarter) -->
     <div id="add-item-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/70 backdrop-blur-xs p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-stone-200 my-auto max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-stone-200">
@@ -485,24 +485,24 @@
                     </div>
                 </div>
 
-                <!-- Quarter / Half / Full Variation Prices for New Item -->
+                <!-- Full / Half / Quarter Variation Prices for New Item (Full -> Half -> Quarter) -->
                 <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3 space-y-2">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-extrabold text-amber-950">ക്വാർട്ടർ / ഹാഫ് / ഫുൾ വിലകൾ (ആവശ്യമെങ്കിൽ മാത്രം)</span>
+                        <span class="text-xs font-extrabold text-amber-950">ഫുൾ / ഹാഫ് / ക്വാർട്ടർ വിലകൾ (ആവശ്യമെങ്കിൽ മാത്രം)</span>
                         <span class="text-[11px] font-bold text-stone-500">ഒഴിവായാൽ അടിസ്ഥാന വില</span>
                     </div>
                     <div class="grid grid-cols-3 gap-2">
                         <div>
-                            <label class="block text-[11px] font-extrabold text-stone-700 mb-0.5">ക്വാർട്ടർ (₹)</label>
-                            <input type="number" id="new-item-quarter" min="1" step="1" placeholder="ഉദാ: 140" class="w-full px-2.5 py-1.5 text-xs font-extrabold bg-white border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <label class="block text-[11px] font-extrabold text-stone-700 mb-0.5">ഫുൾ (₹)</label>
+                            <input type="number" id="new-item-full" min="1" step="1" placeholder="ഉദാ: 500" class="w-full px-2.5 py-1.5 text-xs font-extrabold bg-white border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
                         </div>
                         <div>
                             <label class="block text-[11px] font-extrabold text-stone-700 mb-0.5">ഹാഫ് (₹)</label>
                             <input type="number" id="new-item-half" min="1" step="1" placeholder="ഉദാ: 260" class="w-full px-2.5 py-1.5 text-xs font-extrabold bg-white border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-extrabold text-stone-700 mb-0.5">ഫുൾ (₹)</label>
-                            <input type="number" id="new-item-full" min="1" step="1" placeholder="ഉദാ: 500" class="w-full px-2.5 py-1.5 text-xs font-extrabold bg-white border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <label class="block text-[11px] font-extrabold text-stone-700 mb-0.5">ക്വാർട്ടർ (₹)</label>
+                            <input type="number" id="new-item-quarter" min="1" step="1" placeholder="ഉദാ: 140" class="w-full px-2.5 py-1.5 text-xs font-extrabold bg-white border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
                         </div>
                     </div>
                 </div>
@@ -719,6 +719,7 @@
             { id: 'm18', name: 'ലൈം ജ്യൂസ്', price: 25, cat: 'tea' }
         ];
 
+        // ചായ / ലഘുകടികൾക്ക് (tea) ഫുൾ/ഹാഫ്/ക്വാർട്ടർ വേണ്ട; മറ്റുള്ളവയിൽ ആദ്യം ഫുൾ -> ഹാഫ് -> ക്വാർട്ടർ
         const VARIATION_GROUPS = [
             {
                 match: ['ചായ'],
@@ -821,6 +822,7 @@
             return normalizeTableCount(bizConfig.tableCount);
         }
 
+        // ചായ & ലഘുകടികൾ (tea) ഒഴികെയുള്ള ഭക്ഷണങ്ങൾക്ക് ഫുൾ / ഹാഫ് / ക്വാർട്ടർ വേരിയേഷനുകൾ നൽകുന്നു
         function getVariationsForMenuItem(item) {
             if (!item || !item.name) return null;
             const lowerName = item.name.toLowerCase();
@@ -834,6 +836,12 @@
                     return group.tags;
                 }
             }
+
+            // ചായ / ലഘുകടികൾ (cat === 'tea') വിഭാഗത്തിൽ പെട്ടതല്ലെങ്കിൽ ഫുൾ / ഹാഫ് / ക്വാർട്ടർ ബട്ടണുകൾ കാണിക്കാം
+            if (item.cat && item.cat !== 'tea') {
+                return ['ഫുൾ', 'ഹാഫ്', 'ക്വാർട്ടർ'];
+            }
+
             return null;
         }
 
@@ -841,17 +849,17 @@
             const base = Number(item?.price) || 0;
             if (!item || !tagOrNote) return base;
             const vars = item.variations || {};
-            if (tagOrNote.includes('ക്വാർട്ടർ')) {
-                const q = Number(vars.quarter);
-                return q > 0 ? q : base;
+            if (tagOrNote.includes('ഫുൾ')) {
+                const f = Number(vars.full);
+                return f > 0 ? f : base;
             }
             if (tagOrNote.includes('ഹാഫ്')) {
                 const h = Number(vars.half);
                 return h > 0 ? h : base;
             }
-            if (tagOrNote.includes('ഫുൾ')) {
-                const f = Number(vars.full);
-                return f > 0 ? f : base;
+            if (tagOrNote.includes('ക്വാർട്ടർ')) {
+                const q = Number(vars.quarter);
+                return q > 0 ? q : base;
             }
             return base;
         }
@@ -2182,9 +2190,9 @@
             pendingVariationItemId = item.id;
             const vars = item.variations || {};
             const priceHints = [];
-            if (Number(vars.quarter) > 0) priceHints.push(`ക്വാർട്ടർ ₹${vars.quarter}`);
-            if (Number(vars.half) > 0) priceHints.push(`ഹാഫ് ₹${vars.half}`);
             if (Number(vars.full) > 0) priceHints.push(`ഫുൾ ₹${vars.full}`);
+            if (Number(vars.half) > 0) priceHints.push(`ഹാഫ് ₹${vars.half}`);
+            if (Number(vars.quarter) > 0) priceHints.push(`ക്വാർട്ടർ ₹${vars.quarter}`);
 
             document.getElementById('variation-item-title').textContent = `${item.name} — ₹${item.price}`;
             document.getElementById('variation-item-subtitle').textContent =
@@ -2768,13 +2776,34 @@
             openModal('add-item-modal');
         }
 
+        // വില മാറ്റങ്ങൾ ഉടനടി സേവ് ആകുന്നതും, ഫുൾ -> ഹാഫ് -> ക്വാർട്ടർ ക്രമത്തിലുള്ളതുമായ ലിസ്റ്റ്
         function renderManageMenuList() {
             const container = document.getElementById('manage-menu-list');
             container.innerHTML = menuItems.map(item => {
                 const vars = item.variations || {};
-                const qVal = vars.quarter || '';
-                const hVal = vars.half || '';
                 const fVal = vars.full || '';
+                const hVal = vars.half || '';
+                const qVal = vars.quarter || '';
+                const showSizeInputs = item.cat !== 'tea';
+
+                const sizeRowHtml = showSizeInputs
+                    ? `
+                        <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-stone-200/80">
+                            <label class="flex items-center gap-1 text-[11px] font-bold text-stone-600">
+                                <span>ഫുൾ:</span>
+                                <input type="number" min="1" value="${fVal}" placeholder="${item.price}" oninput="updateMenuItemVariationPrice('${item.id}', 'full', this.value, false)" onchange="updateMenuItemVariationPrice('${item.id}', 'full', this.value, true)" class="w-full px-1.5 py-1 border border-amber-300 rounded-md font-extrabold text-right bg-white">
+                            </label>
+                            <label class="flex items-center gap-1 text-[11px] font-bold text-stone-600">
+                                <span>ഹാഫ്:</span>
+                                <input type="number" min="1" value="${hVal}" placeholder="${item.price}" oninput="updateMenuItemVariationPrice('${item.id}', 'half', this.value, false)" onchange="updateMenuItemVariationPrice('${item.id}', 'half', this.value, true)" class="w-full px-1.5 py-1 border border-amber-300 rounded-md font-extrabold text-right bg-white">
+                            </label>
+                            <label class="flex items-center gap-1 text-[11px] font-bold text-stone-600">
+                                <span>ക്വാ:</span>
+                                <input type="number" min="1" value="${qVal}" placeholder="${item.price}" oninput="updateMenuItemVariationPrice('${item.id}', 'quarter', this.value, false)" onchange="updateMenuItemVariationPrice('${item.id}', 'quarter', this.value, true)" class="w-full px-1.5 py-1 border border-amber-300 rounded-md font-extrabold text-right bg-white">
+                            </label>
+                        </div>
+                    `
+                    : '';
 
                 return `
                     <div class="bg-stone-50 px-3 py-2 rounded-xl border border-stone-200 text-xs space-y-1.5">
@@ -2782,33 +2811,20 @@
                             <span class="font-extrabold text-stone-800 flex-1">${escapeHtml(item.name)}</span>
                             <div class="flex items-center gap-1.5">
                                 <span class="text-stone-500 font-bold">₹</span>
-                                <input type="number" value="${item.price}" min="1" onchange="updateMenuItemPrice('${item.id}', this.value)" class="w-16 px-2 py-1 border border-stone-300 rounded-lg font-extrabold text-right bg-white">
+                                <input type="number" value="${item.price}" min="1" oninput="updateMenuItemPrice('${item.id}', this.value, false)" onchange="updateMenuItemPrice('${item.id}', this.value, true)" class="w-16 px-2 py-1 border border-stone-300 rounded-lg font-extrabold text-right bg-white">
                                 <button type="button" onclick="deleteMenuItem('${item.id}')" class="text-rose-500 hover:text-rose-700 p-1 cursor-pointer" title="നീക്കം ചെയ്യുക">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                                 </button>
                             </div>
                         </div>
-                        <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-stone-200/80">
-                            <label class="flex items-center gap-1 text-[11px] font-bold text-stone-600">
-                                <span>ക്വാ:</span>
-                                <input type="number" min="1" value="${qVal}" placeholder="${item.price}" onchange="updateMenuItemVariationPrice('${item.id}', 'quarter', this.value)" class="w-full px-1.5 py-0.5 border border-amber-300 rounded-md font-extrabold text-right bg-white">
-                            </label>
-                            <label class="flex items-center gap-1 text-[11px] font-bold text-stone-600">
-                                <span>ഹാഫ്:</span>
-                                <input type="number" min="1" value="${hVal}" placeholder="${item.price}" onchange="updateMenuItemVariationPrice('${item.id}', 'half', this.value)" class="w-full px-1.5 py-0.5 border border-amber-300 rounded-md font-extrabold text-right bg-white">
-                            </label>
-                            <label class="flex items-center gap-1 text-[11px] font-bold text-stone-600">
-                                <span>ഫുൾ:</span>
-                                <input type="number" min="1" value="${fVal}" placeholder="${item.price}" onchange="updateMenuItemVariationPrice('${item.id}', 'full', this.value)" class="w-full px-1.5 py-0.5 border border-amber-300 rounded-md font-extrabold text-right bg-white">
-                            </label>
-                        </div>
+                        ${sizeRowHtml}
                     </div>
                 `;
             }).join('');
             lucide.createIcons();
         }
 
-        function updateMenuItemPrice(itemId, newPrice) {
+        function updateMenuItemPrice(itemId, newPrice, notify = true) {
             const val = parseInt(newPrice, 10);
             if (!val || val < 1) return;
             const item = menuItems.find(m => m.id === itemId);
@@ -2818,11 +2834,13 @@
                 renderTables();
                 renderMenuGrid();
                 renderCart();
-                showToast(`${item.name} - വില ₹${val} ആയി പുതുക്കി.`);
+                if (notify) {
+                    showToast(`${item.name} - വില ₹${val} ആയി സേവ് ചെയ്തു.`);
+                }
             }
         }
 
-        function updateMenuItemVariationPrice(itemId, varKey, newPrice) {
+        function updateMenuItemVariationPrice(itemId, varKey, newPrice, notify = true) {
             const item = menuItems.find(m => m.id === itemId);
             if (!item) return;
             if (!item.variations || typeof item.variations !== 'object') {
@@ -2839,8 +2857,10 @@
             renderTables();
             renderMenuGrid();
             renderCart();
-            const labelMap = { quarter: 'ക്വാർട്ടർ', half: 'ഹാഫ്', full: 'ഫുൾ' };
-            showToast(`${item.name} (${labelMap[varKey] || varKey}) വില പുതുക്കി.`);
+            if (notify) {
+                const labelMap = { full: 'ഫുൾ', half: 'ഹാഫ്', quarter: 'ക്വാർട്ടർ' };
+                showToast(`${item.name} (${labelMap[varKey] || varKey}) വില സേവ് ചെയ്തു.`);
+            }
         }
 
         function deleteMenuItem(itemId) {
@@ -2935,16 +2955,18 @@
                 const price = parseInt(document.getElementById('new-item-price').value, 10);
                 const cat = document.getElementById('new-item-cat').value;
 
-                const qVal = parseInt(document.getElementById('new-item-quarter')?.value, 10);
-                const hVal = parseInt(document.getElementById('new-item-half')?.value, 10);
                 const fVal = parseInt(document.getElementById('new-item-full')?.value, 10);
+                const hVal = parseInt(document.getElementById('new-item-half')?.value, 10);
+                const qVal = parseInt(document.getElementById('new-item-quarter')?.value, 10);
 
                 if (!name || !price) return;
 
                 const variations = {};
-                if (qVal > 0) variations.quarter = qVal;
-                if (hVal > 0) variations.half = hVal;
-                if (fVal > 0) variations.full = fVal;
+                if (cat !== 'tea') {
+                    if (fVal > 0) variations.full = fVal;
+                    if (hVal > 0) variations.half = hVal;
+                    if (qVal > 0) variations.quarter = qVal;
+                }
 
                 const newItem = {
                     id: 'm-' + Date.now(),
@@ -2961,9 +2983,9 @@
                 saveState();
                 document.getElementById('new-item-name').value = '';
                 document.getElementById('new-item-price').value = '';
-                if (document.getElementById('new-item-quarter')) document.getElementById('new-item-quarter').value = '';
-                if (document.getElementById('new-item-half')) document.getElementById('new-item-half').value = '';
                 if (document.getElementById('new-item-full')) document.getElementById('new-item-full').value = '';
+                if (document.getElementById('new-item-half')) document.getElementById('new-item-half').value = '';
+                if (document.getElementById('new-item-quarter')) document.getElementById('new-item-quarter').value = '';
                 renderManageMenuList();
                 renderMenuGrid();
                 showToast(`"${name}" (₹${price}) മെനുവിൽ ചേർത്തു!`);
