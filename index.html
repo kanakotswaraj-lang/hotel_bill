@@ -209,8 +209,8 @@
                     </button>
                 </div>
 
-                <!-- Spacious Grid that never squishes even with 15 tables -->
-                <div id="table-pills" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                <!-- 3-Per-Row Grid (grid-cols-3) with clean readable spacing -->
+                <div id="table-pills" class="grid grid-cols-3 gap-2"></div>
 
                 <!-- Always-Accessible Hold Slots Bar for Supplier & Accounts -->
                 <div id="hold-slots-bar" class="pt-2 border-t border-stone-200 flex flex-wrap items-center gap-2">
@@ -1871,10 +1871,10 @@
             }
 
             if (container) {
-                if (count > 8) {
-                    container.className = 'grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-[210px] sm:max-h-[230px] overflow-y-auto pr-1';
+                if (count > 9) {
+                    container.className = 'grid grid-cols-3 gap-2 max-h-[220px] sm:max-h-[240px] overflow-y-auto pr-1';
                 } else {
-                    container.className = 'grid grid-cols-2 sm:grid-cols-4 gap-2';
+                    container.className = 'grid grid-cols-3 gap-2';
                 }
             }
 
@@ -1885,20 +1885,28 @@
                 const tableAmount = getTableOrderAmount(t.id);
                 const orderTime = itemCount > 0 ? (tableOrderTimes[t.id] || '') : '';
 
+                // Crisp, high-contrast color pattern:
+                // 1) Selected table: Deep Slate + Bright Gold text/border
+                // 2) Merged table: Rich Emerald tint + crisp dark text
+                // 3) Table with active order: Warm Amber tint + crisp dark text
+                // 4) Vacant table: Clean White/Stone + dark readable text
                 let btnClasses = 'relative min-h-[68px] py-2 px-2.5 rounded-xl text-left border-2 transition cursor-pointer flex flex-col justify-between ';
                 if (isActive) {
-                    btnClasses += 'bg-stone-900 text-amber-300 border-stone-900 shadow-md';
+                    btnClasses += 'bg-slate-900 text-amber-300 border-amber-400 shadow-md';
                 } else if (isMerged) {
-                    btnClasses += 'bg-emerald-100 text-emerald-950 border-emerald-600 shadow-xs';
+                    btnClasses += 'bg-emerald-50 text-stone-900 border-emerald-500 shadow-xs';
                 } else if (itemCount > 0) {
-                    btnClasses += 'bg-amber-50 text-amber-950 border-amber-400 hover:bg-amber-100';
+                    btnClasses += 'bg-amber-100/90 text-stone-900 border-amber-400 hover:bg-amber-100';
                 } else {
-                    btnClasses += 'bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100';
+                    btnClasses += 'bg-white text-stone-900 border-stone-200 hover:bg-stone-50';
                 }
 
-                const amountColor = isActive ? 'text-amber-300' : (isMerged ? 'text-emerald-800' : 'text-amber-950');
-                const timeColor = isActive ? 'text-stone-300' : 'text-stone-500';
-                const emptyColor = isActive ? 'text-stone-400' : 'text-stone-400';
+                const titleColor = isActive ? 'text-amber-300' : 'text-stone-900';
+                const amountColor = isActive
+                    ? 'text-amber-300'
+                    : (isMerged ? 'text-emerald-800' : 'text-stone-900');
+                const timeColor = isActive ? 'text-amber-100/85' : 'text-stone-600';
+                const emptyColor = isActive ? 'text-amber-200/80' : 'text-stone-500';
 
                 const statusHtml = itemCount > 0
                     ? `
@@ -1911,7 +1919,7 @@
 
                 return `
                     <button onclick="selectTable('${t.id}')" class="${btnClasses}">
-                        <span class="text-xs sm:text-sm font-extrabold truncate">${escapeHtml(t.label)}</span>
+                        <span class="text-xs sm:text-sm font-extrabold truncate ${titleColor}">${escapeHtml(t.label)}</span>
                         ${statusHtml}
                     </button>
                 `;
