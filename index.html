@@ -719,7 +719,6 @@
             { id: 'm18', name: 'ലൈം ജ്യൂസ്', price: 25, cat: 'tea' }
         ];
 
-        // ചായ / ലഘുകടികൾക്ക് (tea) ഫുൾ/ഹാഫ്/ക്വാർട്ടർ വേണ്ട; മറ്റുള്ളവയിൽ ആദ്യം ഫുൾ -> ഹാഫ് -> ക്വാർട്ടർ
         const VARIATION_GROUPS = [
             {
                 match: ['ചായ'],
@@ -759,6 +758,16 @@
                 match: ['ലൈം', 'ജ്യൂസ്'],
                 tags: ['പഞ്ചസാര കുറവ്', 'പഞ്ചസാര ഇല്ലാതെ', 'തണുപ്പ് കുറവ്']
             }
+        ];
+
+        const MODAL_IDS = [
+            'variation-picker-modal',
+            'kitchen-view-modal',
+            'daily-report-modal',
+            'add-item-modal',
+            'shop-settings-modal',
+            'pin-verify-modal',
+            'confirm-dialog'
         ];
 
         const SEAT_IDS = ['s1', 's2', 's3', 's4'];
@@ -822,7 +831,6 @@
             return normalizeTableCount(bizConfig.tableCount);
         }
 
-        // ചായ & ലഘുകടികൾ (tea) ഒഴികെയുള്ള ഭക്ഷണങ്ങൾക്ക് ഫുൾ / ഹാഫ് / ക്വാർട്ടർ വേരിയേഷനുകൾ നൽകുന്നു
         function getVariationsForMenuItem(item) {
             if (!item || !item.name) return null;
             const lowerName = item.name.toLowerCase();
@@ -837,7 +845,6 @@
                 }
             }
 
-            // ചായ / ലഘുകടികൾ (cat === 'tea') വിഭാഗത്തിൽ പെട്ടതല്ലെങ്കിൽ ഫുൾ / ഹാഫ് / ക്വാർട്ടർ ബട്ടണുകൾ കാണിക്കാം
             if (item.cat && item.cat !== 'tea') {
                 return ['ഫുൾ', 'ഹാഫ്', 'ക്വാർട്ടർ'];
             }
@@ -920,6 +927,45 @@
         let justSavedLocalTableCountAt = 0;
         let justClearedOrdersAt = 0;
         let pushTimer = null;
+        let modalHistoryPushed = false;
+        let ignoringPopstate = false;
+
+        function getOpenModalId() {
+            for (const id of MODAL_IDS) {
+                const el = document.getElementById(id);
+                if (el && !el.classList.contains('hidden')) {
+                    return id;
+                }
+            }
+            return null;
+        }
+
+        function setupHardwareBackGuard() {
+            try {
+                history.replaceState({ posGuard: true, modal: null }, '');
+            } catch (e) {}
+
+            window.addEventListener('popstate', () => {
+                if (ignoringPopstate) {
+                    ignoringPopstate = false;
+                    return;
+                }
+                const openId = getOpenModalId();
+                if (openId) {
+                    modalHistoryPushed = false;
+                    if (openId === 'variation-picker-modal') {
+                        pendingVariationItemId = null;
+                    } else if (openId === 'pin-verify-modal') {
+                        pendingSettingsDraft = null;
+                    }
+                    hideModalElement(openId);
+                } else {
+                    try {
+                        history.pushState({ posGuard: true, modal: null }, '');
+                    } catch (e) {}
+                }
+            });
+        }
 
         function setSyncBadge(mode) {
             const badge = document.getElementById('cloud-sync-badge');
@@ -1185,7 +1231,6 @@
                 }).join('');
         }
 
-        /* ---------------- Screen Wake Lock + Audio + Browser Notification ---------------- */
         async function requestScreenWakeLock() {
             if (!soundEnabled) return;
             try {
@@ -1321,7 +1366,6 @@
             setSyncBadge('offline');
         });
 
-        /* ---------------- Low-Read Offline-First Firebase Sync (getDoc + debounced setDoc) ---------------- */
         function getTablesList() {
             const count = normalizeTableCount(bizConfig.tableCount);
             const list = [];
@@ -1513,6 +1557,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
+            setupHardwareBackGuard();
             loadState();
             document.getElementById('header-date').textContent = getTodayDDMMYYYY();
             updateSoundButtonUI();
@@ -2590,7 +2635,7 @@
             }
 
             let text = `*${shopInfo.name}*\n`;
-            text += `${shopInfo.place}\n`;
+            if (shopInfo.place) text += `${shopInfo.place}\n`;
             text += `------------------------\n`;
             text += `ബിൽ നമ്പർ: #${bill.billNo} (${bill.tableLabel})\n`;
             text += `തീയതി: ${bill.date} | ${bill.time}\n`;
@@ -2605,7 +2650,8 @@
             text += `------------------------\n`;
 
             bill.items.forEach(it => {
-                text += `• ${it.displayName || it.name} (${it.qty} × ₹${it.price}) = *₹${it.amount}*\n`;
+                const itemLabel = it.note ? `${it.name} (${it.note})` : (it.displayName || it.name);
+                text += `• ${itemLabel} (${it.qty} × ₹${it.price}) = *₹${it.amount}*\n`;
             });
 
             text += `------------------------\n`;
@@ -2776,7 +2822,6 @@
             openModal('add-item-modal');
         }
 
-        // വില മാറ്റങ്ങൾ ഉടനടി സേവ് ആകുന്നതും, ഫുൾ -> ഹാഫ് -> ക്വാർട്ടർ ക്രമത്തിലുള്ളതുമായ ലിസ്റ്റ്
         function renderManageMenuList() {
             const container = document.getElementById('manage-menu-list');
             container.innerHTML = menuItems.map(item => {
@@ -3101,17 +3146,39 @@
             });
         }
 
+        function hideModalElement(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
         function openModal(id) {
             const el = document.getElementById(id);
+            if (!el) return;
             el.classList.remove('hidden');
             el.classList.add('flex');
             lucide.createIcons();
+
+            if (!modalHistoryPushed) {
+                try {
+                    history.pushState({ posGuard: true, modal: id }, '');
+                    modalHistoryPushed = true;
+                } catch (e) {}
+            }
         }
 
         function closeModal(id) {
-            const el = document.getElementById(id);
-            el.classList.add('hidden');
-            el.classList.remove('flex');
+            hideModalElement(id);
+            if (modalHistoryPushed) {
+                modalHistoryPushed = false;
+                ignoringPopstate = true;
+                try {
+                    history.back();
+                } catch (e) {
+                    ignoringPopstate = false;
+                }
+            }
         }
 
         function openConfirmDialog(title, msg, onYes) {
