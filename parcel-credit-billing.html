@@ -100,8 +100,8 @@
                             <button type="button" onclick="openShopSettingsModal()" class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-stone-800 hover:bg-amber-500/20 text-amber-300 border border-stone-700 transition cursor-pointer" title="കടയുടെ പേരും സ്ഥലവും മാറ്റുക">
                                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                             </button>
-                            <span id="cloud-sync-badge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-stone-800 text-stone-300 border border-stone-700">
-                                ഓൺലൈൻ സേവ് ഓൺ
+                            <span id="cloud-sync-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white border border-emerald-400 shadow-xs">
+                                ഓൺലൈൻ സേവ്
                             </span>
                         </div>
                         <p id="header-hotel-place" class="text-xs sm:text-sm text-stone-200 font-semibold leading-snug">പേരളശ്ശേരി / കണ്ണൂർ • പാർസൽ സർവീസ്</p>
@@ -122,7 +122,7 @@
 
                     <div class="flex items-center gap-1.5 bg-stone-800 px-2.5 py-1.5 rounded-xl border border-stone-700">
                         <i data-lucide="calendar" class="w-4 h-4 text-amber-400"></i>
-                        <span id="header-date" class="text-xs sm:text-sm font-extrabold text-stone-100">27-11-2026</span>
+                        <span id="header-date" class="text-xs sm:text-sm font-extrabold text-stone-100">29-11-2026</span>
                     </div>
                 </div>
             </div>
@@ -544,7 +544,7 @@
             <div class="flex items-center justify-between pb-3 border-b border-stone-200">
                 <div>
                     <h2 class="text-xl font-extrabold text-stone-900">ഇന്നത്തെ വിറ്റുവരവ് & കടം റിപ്പോർട്ട്</h2>
-                    <p id="report-date-subtitle" class="text-xs font-bold text-stone-500 mt-0.5">തീയതി: 27-11-2026</p>
+                    <p id="report-date-subtitle" class="text-xs font-bold text-stone-500 mt-0.5">തീയതി: 29-11-2026</p>
                 </div>
                 <button onclick="closeModal('daily-report-modal')" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -749,7 +749,7 @@
         </div>
     </div>
 
-    <!-- Firebase SDK (Modular v11) + Parcel/Credit/Site Ledger POS Logic -->
+    <!-- Firebase SDK (Modular v11) + Low-Read Offline-First Parcel/Credit/Site Ledger POS Logic -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
         import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
@@ -849,16 +849,17 @@
 
         let firestoreDb = null;
         let cloudReady = false;
+        let pushTimer = null;
 
         function setSyncBadge(statusType) {
             const badge = document.getElementById('cloud-sync-badge');
             if (!badge) return;
-            if (statusType === 'offline') {
+            if (!navigator.onLine || statusType === 'offline') {
                 badge.textContent = 'ഓഫ്‌ലൈൻ സേവ്';
-                badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700';
+                badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-stone-700';
             } else {
-                badge.textContent = 'ഓൺലൈൻ സേവ് ഓൺ';
-                badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700';
+                badge.textContent = 'ഓൺലൈൻ സേവ്';
+                badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white border border-emerald-400 shadow-xs';
             }
         }
 
@@ -1732,7 +1733,7 @@
         async function initFirebaseSync() {
             const cfg = getActiveFirebaseConfig();
 
-            if (!isFirebaseConfigured(cfg)) {
+            if (!isFirebaseConfigured(cfg) || !navigator.onLine) {
                 cloudReady = false;
                 firestoreDb = null;
                 setSyncBadge('offline');
@@ -1753,34 +1754,18 @@
         }
 
         async function pullFromFirestore() {
-            if (!cloudReady || !firestoreDb) return;
+            if (!cloudReady || !firestoreDb || !navigator.onLine) {
+                setSyncBadge('offline');
+                return;
+            }
             try {
-                const baseId = getBaseShopId();
                 const parcelRef = doc(firestoreDb, 'shops', getParcelDocId());
-                const mainRef = doc(firestoreDb, 'shops', baseId);
-
-                const [parcelSnap, mainSnap] = await Promise.all([
-                    getDoc(parcelRef),
-                    getDoc(mainRef).catch(() => null)
-                ]);
-
-                let dataUpdated = false;
-
-                if (mainSnap && mainSnap.exists()) {
-                    const mainData = mainSnap.data();
-                    const mainShop = extractShopInfoFromRaw(mainData);
-                    if (mainShop) {
-                        shopInfo = { ...shopInfo, ...mainShop };
-                        dataUpdated = true;
-                    }
-                }
+                const parcelSnap = await getDoc(parcelRef);
 
                 if (parcelSnap.exists()) {
                     const data = parcelSnap.data();
-                    if (!mainSnap || !mainSnap.exists()) {
-                        const parcelShop = extractShopInfoFromRaw(data);
-                        if (parcelShop) shopInfo = { ...shopInfo, ...parcelShop };
-                    }
+                    const parcelShop = extractShopInfoFromRaw(data);
+                    if (parcelShop) shopInfo = { ...shopInfo, ...parcelShop };
                     if (Array.isArray(data.menuItems)) menuItems = data.menuItems;
                     if (data.currentOrder) currentOrder = data.currentOrder;
                     if (data.customTagsByGroup && typeof data.customTagsByGroup === 'object') {
@@ -1794,7 +1779,6 @@
                     saveLocalOnly();
                     renderAll();
                 } else {
-                    if (dataUpdated) saveLocalOnly();
                     await pushToFirestore();
                 }
                 setSyncBadge('online');
@@ -1805,35 +1789,40 @@
         }
 
         async function pushToFirestore() {
-            if (!cloudReady || !firestoreDb) return;
+            if (!cloudReady || !firestoreDb || !navigator.onLine) {
+                setSyncBadge('offline');
+                return;
+            }
             try {
-                const baseId = getBaseShopId();
                 const parcelRef = doc(firestoreDb, 'shops', getParcelDocId());
-                const mainRef = doc(firestoreDb, 'shops', baseId);
-
-                await Promise.all([
-                    setDoc(parcelRef, {
-                        shopInfo,
-                        menuItems,
-                        currentOrder,
-                        customTagsByGroup,
-                        siteAccounts,
-                        savedContractors,
-                        holdSlots,
-                        completedBills,
-                        billSequence,
-                        updatedAt: getTodayDDMMYYYY()
-                    }, { merge: true }),
-                    setDoc(mainRef, {
-                        shopInfo,
-                        updatedAt: getTodayDDMMYYYY()
-                    }, { merge: true }).catch(() => null)
-                ]);
+                await setDoc(parcelRef, {
+                    shopInfo,
+                    menuItems,
+                    currentOrder,
+                    customTagsByGroup,
+                    siteAccounts,
+                    savedContractors,
+                    holdSlots,
+                    completedBills,
+                    billSequence,
+                    updatedAt: getTodayDDMMYYYY()
+                }, { merge: true });
                 setSyncBadge('online');
             } catch (err) {
                 console.error('Firestore push error:', err);
                 setSyncBadge('offline');
             }
+        }
+
+        function scheduleCloudPush() {
+            if (!cloudReady || !firestoreDb || !navigator.onLine) {
+                setSyncBadge('offline');
+                return;
+            }
+            if (pushTimer) clearTimeout(pushTimer);
+            pushTimer = setTimeout(() => {
+                pushToFirestore();
+            }, 900);
         }
 
         function getTodayDDMMYYYY() {
@@ -1858,6 +1847,19 @@
             }
         });
 
+        window.addEventListener('online', () => {
+            setSyncBadge('online');
+            if (cloudReady) {
+                pushToFirestore();
+            } else {
+                initFirebaseSync();
+            }
+        });
+
+        window.addEventListener('offline', () => {
+            setSyncBadge('offline');
+        });
+
         document.addEventListener('DOMContentLoaded', async () => {
             loadState();
             syncShopInfoFromMainStorage();
@@ -1868,6 +1870,7 @@
             refreshContractorAndSiteDatalists();
             setupForms();
             renderAll();
+            setSyncBadge(navigator.onLine ? 'online' : 'offline');
             await initFirebaseSync();
         });
 
@@ -1939,7 +1942,7 @@
 
         function saveState() {
             saveLocalOnly();
-            pushToFirestore();
+            scheduleCloudPush();
         }
 
         function syncCustomerInputs() {
