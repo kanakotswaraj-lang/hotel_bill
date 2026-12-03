@@ -157,7 +157,7 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                        <button onclick="openShopSettingsModal()" class="flex items-center gap-1 bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-600 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer" title="കടയുടെ പേര് / Shop ID / PIN മാറ്റുക">
+                        <button onclick="openShopSettingsModal()" class="flex items-center gap-1 bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-600 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer" title="കടയുടെ പേര് / Shop ID / 4-അക്ക PIN മാറ്റുക">
                             <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                             <span>സെറ്റിംഗ്സ്</span>
                         </button>
@@ -524,7 +524,7 @@
     <div id="shop-settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/70 backdrop-blur-xs p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-stone-200 my-auto">
             <div class="flex items-center justify-between pb-3 border-b border-stone-200">
-                <h2 class="text-lg font-extrabold text-stone-900">കടയുടെ വിവരങ്ങൾ & Shop PIN</h2>
+                <h2 class="text-lg font-extrabold text-stone-900">കടയുടെ വിവരങ്ങൾ & 4-അക്ക PIN</h2>
                 <button onclick="closeModal('shop-settings-modal')" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
@@ -568,8 +568,9 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-extrabold text-stone-700 mb-1">Shop PIN (ഉടമ / അഡ്മിൻ PIN)</label>
-                        <input type="password" inputmode="numeric" id="setting-shop-pin" placeholder="ഉദാ: 1234" class="w-full px-3.5 py-2.5 text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <label class="block text-xs font-extrabold text-stone-700 mb-1">മുതലാളി PIN (4-അക്ക PIN)</label>
+                        <input type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" id="setting-shop-pin" placeholder="4 അക്കം (ഉദാ: 1234)" class="w-full px-3.5 py-2.5 text-sm font-extrabold tracking-widest border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <span class="text-[11px] font-semibold text-stone-500 block mt-0.5">ഒഴിവായിട്ടാൽ PIN ലോക്ക് ഉണ്ടാകില്ല</span>
                     </div>
                     <div>
                         <label class="block text-xs font-extrabold text-stone-700 mb-1">Staff PIN (സപ്ലയർ / ഷെഫ് PIN)</label>
@@ -621,20 +622,20 @@
         </div>
     </div>
 
-    <!-- Modal 4: Shop PIN Verification Modal -->
+    <!-- Modal 4: Shop / 4-Digit Owner PIN Verification & Setup Modal -->
     <div id="pin-verify-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/80 backdrop-blur-xs p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-stone-200 text-center">
             <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-3">
                 <i data-lucide="lock" class="w-6 h-6"></i>
             </div>
-            <h3 class="text-lg font-extrabold text-stone-900">PIN നൽകുക</h3>
+            <h3 id="pin-verify-title" class="text-lg font-extrabold text-stone-900">4-അക്ക PIN നൽകുക</h3>
             <p id="pin-verify-shop-label" class="text-xs font-bold text-stone-500 mt-1"></p>
 
             <form id="pin-verify-form" class="mt-4 space-y-3">
-                <input type="password" inputmode="numeric" id="verify-pin-input" required placeholder="PIN കോഡ്" class="w-full px-4 py-2.5 text-center text-base font-extrabold tracking-widest border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <input type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" id="verify-pin-input" required placeholder="4 അക്കം (ഉദാ: 1234)" class="w-full px-4 py-2.5 text-center text-lg font-extrabold tracking-[0.4em] border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
                 <div class="flex items-center gap-2 pt-1">
                     <button type="button" onclick="cancelPinVerification()" class="flex-1 py-2.5 rounded-xl text-sm font-bold bg-stone-100 hover:bg-stone-200 text-stone-700 cursor-pointer">റദ്ദാക്കുക</button>
-                    <button type="submit" class="flex-1 py-2.5 rounded-xl text-sm font-extrabold bg-stone-900 text-white cursor-pointer">തുറക്കുക</button>
+                    <button id="pin-verify-submit-btn" type="submit" class="flex-1 py-2.5 rounded-xl text-sm font-extrabold bg-stone-900 text-white cursor-pointer">തുറക്കുക</button>
                 </div>
             </form>
         </div>
@@ -917,6 +918,7 @@
         let soundEnabled = true;
         let ownerPanelOpen = false;
         let pendingVariationItemId = null;
+        let pendingOwnerAction = null; // 'open_panel' | 'reset_day' | null
 
         let audioCtx = null;
         let wakeLockSentinel = null;
@@ -929,6 +931,10 @@
         let pushTimer = null;
         let modalHistoryPushed = false;
         let ignoringPopstate = false;
+
+        function isValidFourDigitPin(pin) {
+            return /^\d{4}$/.test(String(pin || '').trim());
+        }
 
         function getOpenModalId() {
             for (const id of MODAL_IDS) {
@@ -957,6 +963,7 @@
                         pendingVariationItemId = null;
                     } else if (openId === 'pin-verify-modal') {
                         pendingSettingsDraft = null;
+                        pendingOwnerAction = null;
                     }
                     hideModalElement(openId);
                 } else {
@@ -1097,9 +1104,30 @@
             return calculateOrderTotal(merged);
         }
 
+        function completeOwnerAction(action) {
+            if (action === 'open_panel') {
+                ownerPanelOpen = true;
+                updateOwnerPanelUI();
+                showToast('മുതലാളി / കണക്ക് ഭാഗം തുറന്നു.');
+            } else if (action === 'reset_day') {
+                executeResetDay();
+            }
+        }
+
         function toggleOwnerPanel() {
-            ownerPanelOpen = !ownerPanelOpen;
-            updateOwnerPanelUI();
+            if (ownerPanelOpen) {
+                ownerPanelOpen = false;
+                updateOwnerPanelUI();
+                return;
+            }
+
+            const savedPin = (bizConfig.shopPin || '').trim();
+            if (!savedPin) {
+                openOwnerPinSetupModal('open_panel');
+                return;
+            }
+
+            openOwnerPinVerifyModal('open_panel', 'മുതലാളി / കണക്ക് ഭാഗം തുറക്കാൻ 4-അക്ക PIN നൽകുക');
         }
 
         function updateOwnerPanelUI() {
@@ -2802,7 +2830,7 @@
             window.open(url, '_blank');
         }
 
-        function confirmResetDay() {
+        function executeResetDay() {
             openConfirmDialog(
                 'പുതിയ ദിവസം തുടങ്ങണോ?',
                 'ഇന്നത്തെ ബില്ലുകളുടെ കണക്ക് ക്ലിയർ ചെയ്ത് പുതിയ ദിവസത്തെ കണക്ക് ₹0 മുതൽ തുടങ്ങാൻ ഉറപ്പാണോ?',
@@ -2815,6 +2843,15 @@
                     showToast('പുതിയ ദിവസത്തെ കണക്ക് ആരംഭിച്ചു!');
                 }
             );
+        }
+
+        function confirmResetDay() {
+            const savedPin = (bizConfig.shopPin || '').trim();
+            if (!savedPin) {
+                executeResetDay();
+                return;
+            }
+            openOwnerPinVerifyModal('reset_day', 'പുതിയ ദിവസം തുടങ്ങാൻ 4-അക്ക മുതലാളി PIN നൽകുക');
         }
 
         function openAddItemModal() {
@@ -2981,16 +3018,38 @@
             );
         }
 
+        function openOwnerPinSetupModal(action) {
+            pendingOwnerAction = { mode: 'setup', action };
+            document.getElementById('pin-verify-title').textContent = 'പുതിയ 4-അക്ക മുതലാളി PIN സെറ്റ് ചെയ്യുക';
+            document.getElementById('pin-verify-shop-label').textContent = 'മുതലാളി / കണക്ക് ഭാഗം സുരക്ഷിതമാക്കാൻ 4 അക്കം നൽകുക';
+            document.getElementById('pin-verify-submit-btn').textContent = 'PIN സേവ് ചെയ്യുക';
+            document.getElementById('verify-pin-input').value = '';
+            openModal('pin-verify-modal');
+        }
+
+        function openOwnerPinVerifyModal(action, subtitleText) {
+            pendingOwnerAction = { mode: 'verify_owner', action };
+            document.getElementById('pin-verify-title').textContent = '4-അക്ക മുതലാളി PIN നൽകുക';
+            document.getElementById('pin-verify-shop-label').textContent = subtitleText || 'മുതലാളി PIN നൽകുക';
+            document.getElementById('pin-verify-submit-btn').textContent = 'തുറക്കുക';
+            document.getElementById('verify-pin-input').value = '';
+            openModal('pin-verify-modal');
+        }
+
         function openPinVerificationModal(shopId) {
+            pendingOwnerAction = { mode: 'sync_draft' };
+            document.getElementById('pin-verify-title').textContent = '4-അക്ക PIN നൽകുക';
             document.getElementById('pin-verify-shop-label').textContent = `Shop ID: ${shopId}`;
+            document.getElementById('pin-verify-submit-btn').textContent = 'തുറക്കുക';
             document.getElementById('verify-pin-input').value = '';
             openModal('pin-verify-modal');
         }
 
         function cancelPinVerification() {
             pendingSettingsDraft = null;
+            pendingOwnerAction = null;
             closeModal('pin-verify-modal');
-            showToast('PIN നൽകിയില്ല; നിലവിലുള്ള സെറ്റിംഗ്സ് തുടരുന്നു.');
+            showToast('PIN നൽകിയില്ല; നടപടി റദ്ദാക്കി.');
         }
 
         function setupForms() {
@@ -3045,6 +3104,13 @@
                 const shopPin = (document.getElementById('setting-shop-pin').value || '').trim();
                 const staffPin = (document.getElementById('setting-staff-pin').value || '').trim();
 
+                if (!name) return;
+
+                if (shopPin && !isValidFourDigitPin(shopPin)) {
+                    showToast('മുതലാളി PIN കൃത്യം 4 അക്കം ആയിരിക്കണം (ഉദാ: 1234)!');
+                    return;
+                }
+
                 const nextFirebase = {
                     apiKey: (document.getElementById('setting-fb-apikey')?.value || '').trim() || DEFAULT_FIREBASE_CONFIG.apiKey,
                     projectId: (document.getElementById('setting-fb-projectid')?.value || '').trim() || DEFAULT_FIREBASE_CONFIG.projectId,
@@ -3053,8 +3119,6 @@
                     messagingSenderId: DEFAULT_FIREBASE_CONFIG.messagingSenderId,
                     appId: (document.getElementById('setting-fb-appid')?.value || '').trim() || DEFAULT_FIREBASE_CONFIG.appId
                 };
-
-                if (!name) return;
 
                 if (navigator.onLine) {
                     try {
@@ -3115,6 +3179,36 @@
             document.getElementById('pin-verify-form').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const enteredPin = (document.getElementById('verify-pin-input').value || '').trim();
+
+                if (!isValidFourDigitPin(enteredPin)) {
+                    showToast('ദയവായി 4 അക്ക PIN നൽകുക (ഉദാ: 1234)!');
+                    return;
+                }
+
+                if (pendingOwnerAction && pendingOwnerAction.mode === 'setup') {
+                    const actionToRun = pendingOwnerAction.action;
+                    bizConfig.shopPin = enteredPin;
+                    pendingOwnerAction = null;
+                    saveState();
+                    closeModal('pin-verify-modal');
+                    showToast('4-അക്ക മുതലാളി PIN സേവ് ചെയ്തു!');
+                    completeOwnerAction(actionToRun);
+                    return;
+                }
+
+                if (pendingOwnerAction && pendingOwnerAction.mode === 'verify_owner') {
+                    const savedPin = (bizConfig.shopPin || '').trim();
+                    if (enteredPin !== savedPin) {
+                        showToast('തെറ്റായ PIN! വീണ്ടും ശ്രമിക്കുക.');
+                        return;
+                    }
+                    const actionToRun = pendingOwnerAction.action;
+                    pendingOwnerAction = null;
+                    closeModal('pin-verify-modal');
+                    completeOwnerAction(actionToRun);
+                    return;
+                }
+
                 if (!pendingSettingsDraft) return;
 
                 const validShop = pendingSettingsDraft.expectedShopPin && enteredPin === pendingSettingsDraft.expectedShopPin;
@@ -3138,6 +3232,7 @@
                 };
 
                 pendingSettingsDraft = null;
+                pendingOwnerAction = null;
                 saveLocalOnly();
                 closeModal('pin-verify-modal');
                 renderAll();
