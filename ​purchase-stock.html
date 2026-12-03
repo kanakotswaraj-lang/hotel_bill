@@ -596,19 +596,22 @@
         }
 
         function matchSoldCountForStockName(stockName, soldMap) {
-            const cleanStock = String(stockName || '').trim().toLowerCase();
-            if (!cleanStock) return 0;
-            if (soldMap[cleanStock]) return soldMap[cleanStock];
+        
+function matchSoldCountForStockName(stockName, soldMap) {
+    const cleanStock = String(stockName || '').trim().toLowerCase();
+    if (!cleanStock) return 0;
+    if (soldMap[cleanStock]) return soldMap[cleanStock];
 
-            // Partial/prefix match so "പൊറോട്ട" matches "പൊറോട്ട" or "ഗോതമ്പ് പൊറോട്ട"
-            let total = 0;
-            Object.entries(soldMap).forEach(([billItemName, qty]) => {
-                if (billItemName === cleanStock || billItemName.includes(cleanStock) || cleanStock.includes(billItemName)) {
-                    total += qty;
-                }
-            });
-            return total;
+    // Exact match after removing trailing variation text like "(half)" or "(full)"
+    let total = 0;
+    Object.entries(soldMap).forEach(([billItemName, qty]) => {
+        const normalizedBillName = billItemName.replace(/\(.*?\)/g, '').trim();
+        if (normalizedBillName === cleanStock) {
+            total += qty;
         }
+    });
+    return total;
+}
 
         function syncSalesFromBills(notify = false) {
             renderAll();
