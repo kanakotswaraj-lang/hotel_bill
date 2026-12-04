@@ -169,12 +169,11 @@
                             <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
                             <span>ഇന്നത്തെ കണക്ക്</span>
                         </button>
-                                                
+
                         <a href="purchase-stock.html" class="flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border border-amber-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer" title="പർച്ചേസ് & സ്റ്റോക്ക് ബാക്കി">
                             <i data-lucide="package-check" class="w-4 h-4"></i>
                             <span>പർച്ചേസ് & സ്റ്റോക്ക് →</span>
                         </a>
-
                     </div>
                 </div>
             </div>
@@ -328,6 +327,41 @@
             </div>
         </section>
 
+        <!-- Parcel Credit Received (പാർസൽ കടം തിരിച്ചടവ്) Section -->
+        <section class="lg:col-span-12 bg-white rounded-2xl p-4 shadow-xs border-2 border-emerald-200 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap border-b border-stone-200 pb-2.5">
+                <div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-stone-900">പാർസൽ കടം തിരിച്ചടവ് (Parcel Credit Received)</h2>
+                    <p class="text-xs font-bold text-stone-500">കടം വാങ്ങിയ കസ്റ്റമർ / പാർസൽ ബില്ലിൽ തിരിച്ചു കിട്ടിയ പണം രേഖപ്പെടുത്തുക</p>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-xl text-right">
+                    <span class="text-xs font-bold text-emerald-800 block">ഇന്ന് തിരിച്ചു കിട്ടിയത്</span>
+                    <span id="parcel-credit-received-total" class="text-lg sm:text-xl font-extrabold text-emerald-700">₹0</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                <input id="pcr-customer" type="text" placeholder="കസ്റ്റമറുടെ പേര് / ബിൽ വിവരം *"
+                    class="sm:col-span-2 px-3.5 py-2.5 text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <input id="pcr-amount" type="number" min="1" step="1" placeholder="കിട്ടിയ തുക (₹) *"
+                    class="px-3.5 py-2.5 text-sm font-extrabold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <select id="pcr-mode" class="px-3 py-2.5 text-sm font-bold border border-stone-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="Cash">ക്യാഷ് (Cash)</option>
+                    <option value="UPI">UPI / GPay</option>
+                </select>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <button type="button" onclick="addParcelCreditReceived()"
+                    class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xs transition cursor-pointer">
+                    + തിരിച്ചടവ് ചേർക്കുക
+                </button>
+                <span id="pcr-count-label" class="text-xs font-bold text-stone-500">0 എൻട്രികൾ</span>
+            </div>
+
+            <div id="parcel-credit-received-list" class="divide-y divide-stone-100 border-t border-stone-100 pt-1"></div>
+        </section>
+
     </main>
 
     <!-- Variation / Quick Note Selector Modal -->
@@ -411,6 +445,14 @@
                         <span class="text-xs sm:text-sm font-bold text-amber-900 block">ആകെ ബില്ലുകൾ</span>
                         <span id="rep-total-bills" class="text-2xl sm:text-3xl font-extrabold text-amber-800 mt-1 block">0</span>
                     </div>
+                </div>
+
+                <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <div>
+                        <span class="text-xs sm:text-sm font-extrabold text-sky-900 block">ഇന്ന് തിരിച്ചു കിട്ടിയ പാർസൽ കടം</span>
+                        <span id="rep-pcr-sub" class="text-[11px] font-bold text-sky-700">0 എൻട്രികൾ</span>
+                    </div>
+                    <span id="rep-pcr-total" class="text-xl sm:text-2xl font-extrabold text-sky-800">₹0</span>
                 </div>
 
                 <div>
@@ -685,6 +727,7 @@
             HOLDS: 'kerala_hotel_pos_holds_v1',
             PARCEL: 'kerala_hotel_pos_parcel_v1',
             BILLS: 'kerala_hotel_pos_bills_v1',
+            PARCEL_CREDIT_RECEIVED: 'kerala_hotel_pos_parcel_credit_received_v1',
             BILL_SEQ: 'kerala_hotel_pos_seq_v1',
             BIZ_CONFIG: 'kerala_hotel_pos_biz_cfg_v1',
             SOUND_ENABLED: 'kerala_hotel_pos_sound_v1'
@@ -914,6 +957,7 @@
         let holdSlots = { h1: null, h2: null, h3: null };
         let parcelInfo = { name: '', phone: '', address: '' };
         let completedBills = [];
+        let parcelCreditReceived = [];
         let billSequence = 101;
         let activeTableId = 't1';
         let activeSeatId = 's1';
@@ -924,7 +968,7 @@
         let soundEnabled = true;
         let ownerPanelOpen = false;
         let pendingVariationItemId = null;
-        let pendingOwnerAction = null; // 'open_panel' | 'reset_day' | null
+        let pendingOwnerAction = null;
 
         let audioCtx = null;
         let wakeLockSentinel = null;
@@ -1525,6 +1569,7 @@
 
             if (data.holdSlots) holdSlots = Object.assign({ h1: null, h2: null, h3: null }, data.holdSlots);
             if (Array.isArray(data.completedBills)) completedBills = data.completedBills;
+            if (Array.isArray(data.parcelCreditReceived)) parcelCreditReceived = data.parcelCreditReceived;
             if (data.billSequence) billSequence = parseInt(data.billSequence, 10) || billSequence;
 
             saveLocalOnly();
@@ -1557,6 +1602,7 @@
                     kitchenStatus,
                     holdSlots,
                     completedBills,
+                    parcelCreditReceived,
                     billSequence,
                     updatedAt: getTodayDDMMYYYY()
                 });
@@ -1605,6 +1651,14 @@
             await initFirebaseSync();
         });
 
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch((err) => {
+                    console.log('SW registration skipped:', err);
+                });
+            });
+        }
+
         function loadState() {
             try {
                 const savedSound = localStorage.getItem(KEYS.SOUND_ENABLED);
@@ -1652,6 +1706,9 @@
                 const savedBills = localStorage.getItem(KEYS.BILLS);
                 completedBills = savedBills ? JSON.parse(savedBills) : [];
 
+                const savedPcr = localStorage.getItem(KEYS.PARCEL_CREDIT_RECEIVED);
+                parcelCreditReceived = savedPcr ? JSON.parse(savedPcr) : [];
+
                 const savedSeq = localStorage.getItem(KEYS.BILL_SEQ);
                 if (savedSeq) billSequence = parseInt(savedSeq, 10) || 101;
             } catch (e) {
@@ -1673,6 +1730,7 @@
                 localStorage.setItem(KEYS.HOLDS, JSON.stringify(holdSlots));
                 localStorage.setItem(KEYS.PARCEL, JSON.stringify(parcelInfo));
                 localStorage.setItem(KEYS.BILLS, JSON.stringify(completedBills));
+                localStorage.setItem(KEYS.PARCEL_CREDIT_RECEIVED, JSON.stringify(parcelCreditReceived));
                 localStorage.setItem(KEYS.BILL_SEQ, String(billSequence));
             } catch (e) {
                 console.error('Storage save error:', e);
@@ -1682,6 +1740,92 @@
         function saveState() {
             saveLocalOnly();
             scheduleCloudPush();
+        }
+
+        function addParcelCreditReceived() {
+            const nameEl = document.getElementById('pcr-customer');
+            const amtEl = document.getElementById('pcr-amount');
+            const modeEl = document.getElementById('pcr-mode');
+
+            const customer = (nameEl?.value || '').trim();
+            const amount = parseInt(amtEl?.value, 10) || 0;
+            const mode = modeEl?.value || 'Cash';
+
+            if (!customer) {
+                showToast('കസ്റ്റമറുടെ പേര് / ബിൽ വിവരം നൽകുക!');
+                return;
+            }
+            if (amount <= 0) {
+                showToast('കൃത്യമായ തുക (₹) നൽകുക!');
+                return;
+            }
+
+            parcelCreditReceived.unshift({
+                id: 'pcr-' + Date.now(),
+                customer,
+                amount,
+                mode,
+                date: getTodayDDMMYYYY(),
+                time: getCurrentTime12Hr()
+            });
+
+            if (nameEl) nameEl.value = '';
+            if (amtEl) amtEl.value = '';
+
+            saveState();
+            renderParcelCreditReceived();
+            showToast(`"${customer}" - ₹${amount} (${mode}) തിരിച്ചടവ് ചേർത്തു!`);
+        }
+
+        function deleteParcelCreditReceived(id) {
+            const target = parcelCreditReceived.find(x => x.id === id);
+            const label = target ? `"${target.customer}" (₹${target.amount})` : 'ഈ എൻട്രി';
+            openConfirmDialog(
+                'തിരിച്ചടവ് നീക്കം ചെയ്യണോ?',
+                `${label} ലിസ്റ്റിൽ നിന്ന് നീക്കം ചെയ്യാൻ ഉറപ്പാണോ?`,
+                () => {
+                    parcelCreditReceived = parcelCreditReceived.filter(x => x.id !== id);
+                    saveState();
+                    renderParcelCreditReceived();
+                    showToast('തിരിച്ചടവ് എൻട്രി നീക്കം ചെയ്തു.');
+                }
+            );
+        }
+
+        function renderParcelCreditReceived() {
+            const listEl = document.getElementById('parcel-credit-received-list');
+            const totalEl = document.getElementById('parcel-credit-received-total');
+            const countEl = document.getElementById('pcr-count-label');
+            if (!listEl || !totalEl) return;
+
+            const todayStr = getTodayDDMMYYYY();
+            const todaysEntries = parcelCreditReceived.filter(x => x.date === todayStr);
+            const todayTotal = todaysEntries.reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+
+            totalEl.textContent = `₹${todayTotal.toLocaleString('en-IN')}`;
+            if (countEl) {
+                countEl.textContent = `${todaysEntries.length} ഇന്നത്തെ എൻട്രികൾ (ആകെ ${parcelCreditReceived.length})`;
+            }
+
+            if (parcelCreditReceived.length === 0) {
+                listEl.innerHTML = `<p class="py-4 text-center text-xs sm:text-sm font-bold text-stone-400">ഇതുവരെ പാർസൽ കടം തിരിച്ചടവുകൾ ചേർത്തിട്ടില്ല</p>`;
+                return;
+            }
+
+            listEl.innerHTML = parcelCreditReceived.map(item => `
+                <div class="py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
+                    <div class="min-w-0">
+                        <div class="font-extrabold text-stone-900 truncate">${escapeHtml(item.customer)}</div>
+                        <div class="text-[11px] font-bold text-stone-500">${escapeHtml(item.mode)} • ${escapeHtml(item.date)} ${item.time ? '• ' + escapeHtml(item.time) : ''}</div>
+                    </div>
+                    <div class="flex items-center gap-3 flex-shrink-0">
+                        <span class="font-extrabold text-emerald-700 text-sm sm:text-base">₹${Number(item.amount || 0).toLocaleString('en-IN')}</span>
+                        <button type="button" onclick="deleteParcelCreditReceived('${item.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-extrabold text-xs cursor-pointer">
+                            നീക്കുക
+                        </button>
+                    </div>
+                </div>
+            `).join('');
         }
 
         function syncParcelInputs() {
@@ -1963,6 +2107,7 @@
             renderMenuGrid();
             renderMergeTablesPanel();
             renderCart();
+            renderParcelCreditReceived();
             lucide.createIcons();
         }
 
@@ -2707,8 +2852,20 @@
             const todaysBills = completedBills.filter(b => b.date === todayStr);
             const totalRevenue = todaysBills.reduce((sum, b) => sum + b.total, 0);
 
+            const todaysPcr = (parcelCreditReceived || []).filter(p => p.date === todayStr);
+            const totalPcr = todaysPcr.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+
             document.getElementById('rep-total-amount').textContent = `₹${totalRevenue}`;
             document.getElementById('rep-total-bills').textContent = todaysBills.length;
+
+            const repPcrTotalEl = document.getElementById('rep-pcr-total');
+            const repPcrSubEl = document.getElementById('rep-pcr-sub');
+            if (repPcrTotalEl) repPcrTotalEl.textContent = `₹${totalPcr}`;
+            if (repPcrSubEl) {
+                const cashPcr = todaysPcr.filter(p => p.mode !== 'UPI').reduce((s, p) => s + (Number(p.amount) || 0), 0);
+                const upiPcr = todaysPcr.filter(p => p.mode === 'UPI').reduce((s, p) => s + (Number(p.amount) || 0), 0);
+                repPcrSubEl.textContent = `${todaysPcr.length} എൻട്രികൾ (Cash: ₹${cashPcr} • UPI: ₹${upiPcr})`;
+            }
 
             const itemMap = {};
             todaysBills.forEach(bill => {
@@ -2763,6 +2920,10 @@
             const todaysBills = completedBills.filter(b => b.date === todayStr);
             const totalRevenue = todaysBills.reduce((sum, b) => sum + b.total, 0);
 
+            const todaysPcr = (parcelCreditReceived || []).filter(p => p.date === todayStr);
+            const totalPcr = todaysPcr.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+            const grandTotal = totalRevenue + totalPcr;
+
             const itemMap = {};
             todaysBills.forEach(bill => {
                 bill.items.forEach(it => {
@@ -2800,7 +2961,9 @@
                 </table>
                 <div style="border-top: 1px dashed #000; margin-top: 5px; padding-top: 4px; font-size: 11px;">
                     <div>ആകെ ബില്ലുകൾ: <b>${todaysBills.length}</b></div>
-                    <div style="font-size: 13px; font-weight: 800; margin-top: 2px;">ആകെ വിറ്റുവരവ്: ₹${totalRevenue}</div>
+                    <div>ബിൽ വിറ്റുവരവ്: <b>₹${totalRevenue}</b></div>
+                    <div>പാർസൽ കടം തിരിച്ചടവ്: <b>₹${totalPcr}</b></div>
+                    <div style="font-size: 13px; font-weight: 800; margin-top: 2px;">ആകെ വരവ്: ₹${grandTotal}</div>
                 </div>
             `;
 
@@ -2811,6 +2974,10 @@
             const todayStr = getTodayDDMMYYYY();
             const todaysBills = completedBills.filter(b => b.date === todayStr);
             const totalRevenue = todaysBills.reduce((sum, b) => sum + b.total, 0);
+
+            const todaysPcr = (parcelCreditReceived || []).filter(p => p.date === todayStr);
+            const totalPcr = todaysPcr.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+            const grandTotal = totalRevenue + totalPcr;
 
             const itemMap = {};
             todaysBills.forEach(bill => {
@@ -2825,12 +2992,22 @@
             let text = `📊 *${shopInfo.name} - ദിവസത്തെ കണക്ക്*\n`;
             text += `📅 തീയതി: ${todayStr}\n`;
             text += `🧾 ആകെ ബില്ലുകൾ: ${todaysBills.length}\n`;
-            text += `💰 *ആകെ വിറ്റുവരവ്: ₹${totalRevenue}*\n`;
+            text += `💰 *ഇന്നത്തെ ബിൽ വിറ്റുവരവ്: ₹${totalRevenue}*\n`;
+            text += `💳 *തിരിച്ചു കിട്ടിയ പാർസൽ കടം: ₹${totalPcr}*\n`;
+            text += `🏦 *ആകെ വരവ്: ₹${grandTotal}*\n`;
             text += `------------------------\n`;
 
             Object.entries(itemMap).forEach(([name, d]) => {
                 text += `• ${name}: ${d.qty} എണ്ണം (₹${d.amount})\n`;
             });
+
+            if (todaysPcr.length > 0) {
+                text += `------------------------\n`;
+                text += `*പാർസൽ കടം തിരിച്ചടവുകൾ:*\n`;
+                todaysPcr.forEach(p => {
+                    text += `• ${p.customer} (${p.mode}): *₹${Number(p.amount) || 0}*\n`;
+                });
+            }
 
             const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
             window.open(url, '_blank');
@@ -2839,10 +3016,11 @@
         function executeResetDay() {
             openConfirmDialog(
                 'പുതിയ ദിവസം തുടങ്ങണോ?',
-                'ഇന്നത്തെ ബില്ലുകളുടെ കണക്ക് ക്ലിയർ ചെയ്ത് പുതിയ ദിവസത്തെ കണക്ക് ₹0 മുതൽ തുടങ്ങാൻ ഉറപ്പാണോ?',
+                'ഇന്നത്തെ ബില്ലുകളുടെയും പാർസൽ കടം തിരിച്ചടവുകളുടെയും കണക്ക് ക്ലിയർ ചെയ്ത് പുതിയ ദിവസത്തെ കണക്ക് ₹0 മുതൽ തുടങ്ങാൻ ഉറപ്പാണോ?',
                 () => {
                     const todayStr = getTodayDDMMYYYY();
                     completedBills = completedBills.filter(b => b.date !== todayStr);
+                    parcelCreditReceived = (parcelCreditReceived || []).filter(p => p.date !== todayStr);
                     saveState();
                     closeModal('daily-report-modal');
                     renderAll();
@@ -3360,6 +3538,8 @@
         window.updateMenuItemPrice = updateMenuItemPrice;
         window.updateMenuItemVariationPrice = updateMenuItemVariationPrice;
         window.deleteMenuItem = deleteMenuItem;
+        window.addParcelCreditReceived = addParcelCreditReceived;
+        window.deleteParcelCreditReceived = deleteParcelCreditReceived;
     </script>
 </body>
 </html>
