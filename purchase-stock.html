@@ -85,7 +85,7 @@
             </div>
 
             <form id="owner-lock-form" class="space-y-3">
-                <input type="password" id="lock-pin-input" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="••••" class="w-full px-4 py-3 text-center text-2xl font-extrabold tracking-[0.5em] border-2 border-stone-300 rounded-2xl focus:outline-none focus:border-amber-500">
+                <input type="password" id="lock-pin-input" inputmode="numeric" maxlength="4" pattern="\d{4}" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4)" required placeholder="••••" class="w-full px-4 py-3 text-center text-2xl font-extrabold tracking-[0.5em] border-2 border-stone-300 rounded-2xl focus:outline-none focus:border-amber-500">
                 <button id="lock-submit-btn" type="submit" class="w-full py-3 rounded-2xl bg-stone-900 hover:bg-stone-800 text-amber-300 font-extrabold text-sm sm:text-base cursor-pointer transition">
                     തുറക്കുക
                 </button>
@@ -121,13 +121,13 @@
             </div>
 
             <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-2xs">
-                <span class="text-xs font-bold text-stone-500 block">വിൽപ്പന - പർച്ചേസ് വ്യത്യാസം</span>
-                <span id="kpi-net-diff" class="text-2xl sm:text-3xl font-extrabold text-stone-900 mt-1 block">₹0</span>
-                <span class="text-[11px] font-bold text-stone-500 mt-0.5 block">ദിവസത്തെ ഏകദേശ കണക്ക്</span>
+                <span class="text-xs font-bold text-stone-500 block">ഇന്ന് കൊടുത്ത കടം (Credit Paid)</span>
+                <span id="kpi-credit-paid" class="text-2xl sm:text-3xl font-extrabold text-indigo-700 mt-1 block">₹0</span>
+                <span id="kpi-credit-paid-count" class="text-[11px] font-bold text-stone-500 mt-0.5 block">0 തിരിച്ചടവുകൾ</span>
             </div>
         </section>
 
-        <!-- Two Column Layout: Stock Production vs Purchases -->
+        <!-- Two Column Layout: Stock Production vs Purchases & Credit Paid -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
             <!-- Left 7 Cols: Production & Live Sold Stock Tracker -->
@@ -173,11 +173,11 @@
                     <table class="w-full text-left text-xs sm:text-sm">
                         <thead class="bg-stone-100 text-stone-700 font-extrabold">
                             <tr>
-                                <th class="py-2.5 px-3">ഐറ്റം</th>
+                                <th class="py-2.5 px-2.5">ഐറ്റം</th>
                                 <th class="py-2.5 px-2 text-center">ഉണ്ടാക്കിയത്</th>
                                 <th class="py-2.5 px-2 text-center">വിറ്റത്</th>
                                 <th class="py-2.5 px-2 text-center">ബാക്കി</th>
-                                <th class="py-2.5 px-3 text-right no-print">മാറ്റുക</th>
+                                <th class="py-2.5 px-2.5 text-right no-print">മാറ്റുക</th>
                             </tr>
                         </thead>
                         <tbody id="stock-rows-body" class="divide-y divide-stone-100"></tbody>
@@ -185,87 +185,133 @@
                 </div>
             </section>
 
-            <!-- Right 5 Cols: Purchase Entry & Expense List -->
-            <section class="lg:col-span-5 bg-white rounded-3xl p-4 sm:p-5 border border-stone-200 shadow-xs space-y-4">
-                <div class="flex items-center justify-between gap-2 pb-3 border-b border-stone-200">
-                    <div>
-                        <h2 class="text-lg sm:text-xl font-extrabold text-stone-900 flex items-center gap-2">
-                            <i data-lucide="shopping-cart" class="w-5 h-5 text-rose-600"></i>
-                            <span>പർച്ചേസ് കണക്ക്</span>
-                        </h2>
-                        <p class="text-xs text-stone-500 font-semibold mt-0.5">വാങ്ങിയ സാധനങ്ങൾ ചേർക്കുക, എഡിറ്റ് ചെയ്യുക, ഡിലീറ്റ് ചെയ്യുക</p>
+            <!-- Right 5 Cols: Purchase Entry, Credit Paid & Expense List -->
+            <section class="lg:col-span-5 space-y-5">
+                <div class="bg-white rounded-3xl p-4 sm:p-5 border border-stone-200 shadow-xs space-y-4">
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-stone-200">
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-extrabold text-stone-900 flex items-center gap-2">
+                                <i data-lucide="shopping-cart" class="w-5 h-5 text-rose-600"></i>
+                                <span>പർച്ചേസ് കണക്ക്</span>
+                            </h2>
+                            <p class="text-xs text-stone-500 font-semibold mt-0.5">വാങ്ങിയ സാധനങ്ങൾ ചേർക്കുക, എഡിറ്റ് ചെയ്യുക, ഡിലീറ്റ് ചെയ്യുക</p>
+                        </div>
                     </div>
+
+                    <!-- Purchase Form -->
+                    <form id="purchase-add-form" class="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 space-y-3">
+                        <div>
+                            <label class="block text-xs font-extrabold text-stone-700 mb-1">വാങ്ങിയ സാധനം / വിവരണം *</label>
+                            <input type="text" id="pur-item-name" required placeholder="ഉദാ: അരി ചാക്ക് / ചിക്കൻ / പാൽ / എണ്ണ" class="w-full px-3 py-2 text-sm font-bold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-extrabold text-stone-700 mb-1">തുക (₹) *</label>
+                                <input type="number" id="pur-amount" required min="1" step="1" placeholder="1200" class="w-full px-3 py-2 text-sm font-extrabold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-extrabold text-stone-700 mb-1">വിഭാഗം</label>
+                                <select id="pur-category" class="w-full px-2.5 py-2 text-xs sm:text-sm font-bold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <option value="grocery">അരി / പലചരക്ക്</option>
+                                    <option value="meat_fish">ഇറച്ചി / മീൻ</option>
+                                    <option value="veg_fruit">പച്ചക്കറി / പഴം</option>
+                                    <option value="dairy">പാൽ / മുട്ട</option>
+                                    <option value="fuel_pack">ഗ്യാസ് / പാഴ്സൽ കവർ</option>
+                                    <option value="other">മറ്റുള്ളവ</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-extrabold text-stone-700 mb-1">കട / സപ്ലയർ (ഓപ്ഷണൽ)</label>
+                                <input type="text" id="pur-vendor" placeholder="ഉദാ: പേരാവൂർ ട്രേഡേഴ്സ്" class="w-full px-3 py-2 text-xs sm:text-sm font-semibold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-extrabold text-stone-700 mb-1">പേയ്‌മെന്റ്</label>
+                                <select id="pur-payment" class="w-full px-2.5 py-2 text-xs sm:text-sm font-bold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <option value="Cash">ക്യാഷ് (Cash)</option>
+                                    <option value="UPI">UPI / GPay</option>
+                                    <option value="Credit">കടം (Credit)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm flex items-center justify-center gap-1.5 cursor-pointer transition">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>പർച്ചേസ് ചേർക്കുക</span>
+                        </button>
+                    </form>
+
+                    <!-- Category Filter -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+                        <button type="button" onclick="setPurchaseFilter('all')" id="pfilter-all" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-stone-900 text-amber-300 cursor-pointer whitespace-nowrap">എല്ലാം</button>
+                        <button type="button" onclick="setPurchaseFilter('grocery')" id="pfilter-grocery" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-stone-100 text-stone-700 hover:bg-stone-200 cursor-pointer whitespace-nowrap">പലചരക്ക്</button>
+                        <button type="button" onclick="setPurchaseFilter('meat_fish')" id="pfilter-meat_fish" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-stone-100 text-stone-700 hover:bg-stone-200 cursor-pointer whitespace-nowrap">ഇറച്ചി/മീൻ</button>
+                        <button type="button" onclick="setPurchaseFilter('veg_fruit')" id="pfilter-veg_fruit" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-stone-100 text-stone-700 hover:bg-stone-200 cursor-pointer whitespace-nowrap">പച്ചക്കറി</button>
+                        <button type="button" onclick="setPurchaseFilter('dairy')" id="pfilter-dairy" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-stone-100 text-stone-700 hover:bg-stone-200 cursor-pointer whitespace-nowrap">പാൽ/മുട്ട</button>
+                        <button type="button" onclick="setPurchaseFilter('fuel_pack')" id="pfilter-fuel_pack" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-stone-100 text-stone-700 hover:bg-stone-200 cursor-pointer whitespace-nowrap">ഗ്യാസ്/കവർ</button>
+                    </div>
+
+                    <!-- Purchases List -->
+                    <div id="purchase-list-container" class="space-y-2 max-h-[300px] overflow-y-auto pr-1"></div>
                 </div>
 
-                <!-- Purchase Form -->
-                <form id="purchase-add-form" class="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 space-y-3">
-                    <div>
-                        <label class="block text-xs font-extrabold text-stone-700 mb-1">വാങ്ങിയ സാധനം / വിവരണം *</label>
-                        <input type="text" id="pur-item-name" required placeholder="ഉദാ: അരി ചാക്ക് / ചിക്കൻ / പാൽ / എണ്ണ" class="w-full px-3 py-2 text-sm font-bold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-2.5">
+                <!-- Credit Paid (കടം തിരിച്ചടവ്) Card -->
+                <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-indigo-200 shadow-xs space-y-4">
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-indigo-100">
                         <div>
-                            <label class="block text-xs font-extrabold text-stone-700 mb-1">തുക (₹) *</label>
-                            <input type="number" id="pur-amount" required min="1" step="1" placeholder="1200" class="w-full px-3 py-2 text-sm font-extrabold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-extrabold text-stone-700 mb-1">വിഭാഗം</label>
-                            <select id="pur-category" class="w-full px-2.5 py-2 text-xs sm:text-sm font-bold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
-                                <option value="grocery">അരി / പലചരക്ക്</option>
-                                <option value="meat_fish">ഇറച്ചി / മീൻ</option>
-                                <option value="veg_fruit">പച്ചക്കറി / പഴം</option>
-                                <option value="dairy">പാൽ / മുട്ട</option>
-                                <option value="fuel_pack">ഗ്യാസ് / പാഴ്സൽ കവർ</option>
-                                <option value="other">മറ്റുള്ളവ</option>
-                            </select>
+                            <h2 class="text-lg font-extrabold text-stone-900 flex items-center gap-2">
+                                <i data-lucide="hand-coins" class="w-5 h-5 text-indigo-600"></i>
+                                <span>കടം തിരിച്ചടവ് (Credit Paid)</span>
+                            </h2>
+                            <p class="text-xs text-stone-500 font-semibold mt-0.5">കടം വാങ്ങിയ സപ്ലയർക്ക് കൊടുത്ത പണം പ്രത്യേകം രേഖപ്പെടുത്തുക</p>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <div>
-                            <label class="block text-xs font-extrabold text-stone-700 mb-1">കട / സപ്ലയർ (ഓപ്ഷണൽ)</label>
-                            <input type="text" id="pur-vendor" placeholder="ഉദാ: പെരാവൂർ ട്രേഡേഴ്സ്" class="w-full px-3 py-2 text-xs sm:text-sm font-semibold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <form id="credit-paid-form" class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3.5 space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-extrabold text-stone-700 mb-1">സപ്ലയറുടെ പേര് / വിവരണം *</label>
+                                <input type="text" id="cp-vendor-name" required placeholder="ഉദാ: മൈദ കടം / പേരാവൂർ ട്രേഡേഴ്സ്" class="w-full px-3 py-2 text-xs sm:text-sm font-bold bg-white border border-indigo-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-extrabold text-stone-700 mb-1">കൊടുത്ത തുക (₹) *</label>
+                                <input type="number" id="cp-amount" required min="1" step="1" placeholder="800" class="w-full px-3 py-2 text-xs sm:text-sm font-extrabold bg-white border border-indigo-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
                         </div>
-                        <div>
-                            <label class="block text-xs font-extrabold text-stone-700 mb-1">പേയ്‌മെന്റ്</label>
-                            <select id="pur-payment" class="w-full px-2.5 py-2 text-xs sm:text-sm font-bold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
-                                <option value="Cash">ക്യാഷ് (Cash)</option>
-                                <option value="UPI">UPI / GPay</option>
-                                <option value="Credit">കടം (Credit)</option>
-                            </select>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-extrabold text-stone-700 mb-1">പേയ്‌മെന്റ് രീതി</label>
+                                <select id="cp-payment" class="w-full px-2.5 py-2 text-xs sm:text-sm font-bold bg-white border border-indigo-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <option value="Cash">ക്യാഷ് (Cash)</option>
+                                    <option value="UPI">UPI / GPay</option>
+                                </select>
+                            </div>
+                            <div class="flex items-end">
+                                <button type="submit" class="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer transition">
+                                    <i data-lucide="check" class="w-4 h-4"></i>
+                                    <span>കടം കൊടുത്തത് ചേർക്കുക</span>
+                                </button>
+                            </div>
                         </div>
+                    </form>
+
+                    <div id="credit-paid-list-container" class="space-y-2 max-h-[220px] overflow-y-auto pr-1"></div>
+
+                    <!-- Bottom Report Actions -->
+                    <div class="pt-3 border-t border-stone-200 grid grid-cols-2 gap-2 no-print">
+                        <button type="button" onclick="sharePurchaseStockWhatsApp()" class="py-2.5 px-3 rounded-xl bg-green-600 hover:bg-green-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i>
+                            <span>വാട്സ്ആപ്പ് റിപ്പോർട്ട്</span>
+                        </button>
+                        <button type="button" onclick="window.print()" class="py-2.5 px-3 rounded-xl bg-stone-800 hover:bg-stone-900 text-amber-300 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            <span>പ്രിന്റ് ചെയ്യുക</span>
+                        </button>
                     </div>
-
-                    <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm flex items-center justify-center gap-1.5 cursor-pointer transition">
-                        <i data-lucide="plus" class="w-4 h-4"></i>
-                        <span>പർച്ചേസ് ചേർക്കുക</span>
-                    </button>
-                </form>
-
-                <!-- Category Filter -->
-                <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
-                    <button type="button" onclick="setPurchaseFilter('all')" id="pfilter-all" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-stone-900 text-amber-300 cursor-pointer whitespace-nowrap">എല്ലാം</button>
-                    <button type="button" onclick="setPurchaseFilter('grocery')" id="pfilter-grocery" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-stone-100 text-stone-700 hover:bg-stone-200 cursor-pointer whitespace-nowrap">പലചരക്ക്</button>
-                    <button type="button" onclick="setPurchaseFilter('meat_fish')" id="pfilter-meat_fish" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-stone-100 text-stone-700 hover:bg-stone-200 cursor-pointer whitespace-nowrap">ഇറച്ചി/മീൻ</button>
-                    <button type="button" onclick="setPurchaseFilter('veg_fruit')" id="pfilter-veg_fruit" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-stone-100 text-stone-700 hover:bg-stone-200 cursor-pointer whitespace-nowrap">പച്ചക്കറി</button>
-                    <button type="button" onclick="setPurchaseFilter('dairy')" id="pfilter-dairy" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-stone-100 text-stone-700 hover:bg-stone-200 cursor-pointer whitespace-nowrap">പാൽ/മുട്ട</button>
-                    <button type="button" onclick="setPurchaseFilter('fuel_pack')" id="pfilter-fuel_pack" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-stone-100 text-stone-700 hover:bg-stone-200 cursor-pointer whitespace-nowrap">ഗ്യാസ്/കവർ</button>
-                </div>
-
-                <!-- Purchases List -->
-                <div id="purchase-list-container" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
-
-                <!-- Bottom Report Actions -->
-                <div class="pt-3 border-t border-stone-200 grid grid-cols-2 gap-2 no-print">
-                    <button type="button" onclick="sharePurchaseStockWhatsApp()" class="py-2.5 px-3 rounded-xl bg-green-600 hover:bg-green-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer">
-                        <i data-lucide="message-circle" class="w-4 h-4"></i>
-                        <span>വാട്സ്ആപ്പ് റിപ്പോർട്ട്</span>
-                    </button>
-                    <button type="button" onclick="window.print()" class="py-2.5 px-3 rounded-xl bg-stone-800 hover:bg-stone-900 text-amber-300 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer">
-                        <i data-lucide="printer" class="w-4 h-4"></i>
-                        <span>പ്രിന്റ് ചെയ്യുക</span>
-                    </button>
                 </div>
             </section>
         </div>
@@ -369,7 +415,8 @@
             BILLS: 'kerala_hotel_pos_bills_v1',
             BIZ_CONFIG: 'kerala_hotel_pos_biz_cfg_v1',
             PURCHASES: 'kerala_hotel_pos_purchases_v1',
-            STOCK_ITEMS: 'kerala_hotel_pos_stock_items_v1'
+            STOCK_ITEMS: 'kerala_hotel_pos_stock_items_v1',
+            CREDIT_PAID: 'kerala_hotel_pos_credit_paid_v1'
         };
 
         const PUR_CAT_LABELS = {
@@ -393,6 +440,7 @@
         let completedBills = [];
         let purchases = [];
         let stockItems = [];
+        let creditPaidEntries = [];
         let activePurchaseFilter = 'all';
         let ownerUnlocked = false;
         let firestoreDb = null;
@@ -443,6 +491,9 @@
 
                 const rawStock = localStorage.getItem(KEYS.STOCK_ITEMS);
                 stockItems = rawStock ? JSON.parse(rawStock) : [];
+
+                const rawCp = localStorage.getItem(KEYS.CREDIT_PAID);
+                creditPaidEntries = rawCp ? JSON.parse(rawCp) : [];
             } catch (e) {
                 console.error('Local load error:', e);
             }
@@ -453,6 +504,7 @@
                 localStorage.setItem(KEYS.BIZ_CONFIG, JSON.stringify(bizConfig));
                 localStorage.setItem(KEYS.PURCHASES, JSON.stringify(purchases));
                 localStorage.setItem(KEYS.STOCK_ITEMS, JSON.stringify(stockItems));
+                localStorage.setItem(KEYS.CREDIT_PAID, JSON.stringify(creditPaidEntries));
             } catch (e) {
                 console.error('Local save error:', e);
             }
@@ -481,6 +533,7 @@
                     }
                     if (Array.isArray(data.purchases)) purchases = data.purchases;
                     if (Array.isArray(data.stockItems)) stockItems = data.stockItems;
+                    if (Array.isArray(data.creditPaid)) creditPaidEntries = data.creditPaid;
                     saveLocalData();
                 }
                 cloudReady = true;
@@ -504,6 +557,7 @@
                 await setDoc(ref, {
                     purchases,
                     stockItems,
+                    creditPaid: creditPaidEntries,
                     shopPin: bizConfig.shopPin || '',
                     updatedAt: getTodayDDMMYYYY()
                 }, { merge: true });
@@ -576,14 +630,13 @@
             });
         }
 
-        // Calculate sold count per item from today's completed bills in index.html
         function getTodaySoldCountsMap() {
             const todayStr = getTodayDDMMYYYY();
             const rawBills = localStorage.getItem(KEYS.BILLS);
             const bills = rawBills ? JSON.parse(rawBills) : completedBills;
             const todaysBills = (Array.isArray(bills) ? bills : []).filter(b => b.date === todayStr);
 
-            const soldMap = {}; // normalizedName -> qty
+            const soldMap = {};
             todaysBills.forEach(bill => {
                 (bill.items || []).forEach(it => {
                     const baseName = (it.name || it.displayName || '').trim().toLowerCase();
@@ -600,10 +653,10 @@
             if (!cleanStock) return 0;
             if (soldMap[cleanStock]) return soldMap[cleanStock];
 
-            // Partial/prefix match so "പൊറോട്ട" matches "പൊറോട്ട" or "ഗോതമ്പ് പൊറോട്ട"
             let total = 0;
             Object.entries(soldMap).forEach(([billItemName, qty]) => {
-                if (billItemName === cleanStock || billItemName.includes(cleanStock) || cleanStock.includes(billItemName)) {
+                const normalizedBillName = billItemName.replace(/\(.*?\)/g, '').trim();
+                if (normalizedBillName === cleanStock) {
                     total += qty;
                 }
             });
@@ -622,7 +675,6 @@
             document.getElementById('ps-shop-meta').textContent = `${shopInfo.place || ''} • Shop ID: ${bizConfig.shopId}`;
             document.getElementById('ps-today-date').textContent = getTodayDDMMYYYY();
 
-            // Populate menu suggestions datalist
             const datalist = document.getElementById('menu-suggestions');
             if (datalist) {
                 const defaults = ['പൊറോട്ട', 'പരിപ്പ് വട', 'വെള്ളിയപ്പം', 'ദോശ', 'ഇഡ്ഡലി', 'ചായ', 'ഊണ്', 'ചിക്കൻ ബിരിയാണി'];
@@ -632,10 +684,12 @@
 
             const todayStr = getTodayDDMMYYYY();
             const todaysPurchases = purchases.filter(p => p.date === todayStr);
+            const todaysCreditPaid = creditPaidEntries.filter(c => c.date === todayStr);
             const { soldMap, todaysBills } = getTodaySoldCountsMap();
 
             const totalPurchaseAmt = todaysPurchases.reduce((s, p) => s + (Number(p.amount) || 0), 0);
             const totalSalesAmt = todaysBills.reduce((s, b) => s + (Number(b.total) || 0), 0);
+            const totalCreditPaidAmt = todaysCreditPaid.reduce((s, c) => s + (Number(c.amount) || 0), 0);
 
             const todaysStock = stockItems.filter(st => st.date === todayStr);
             let remainingUnitsSum = 0;
@@ -652,21 +706,18 @@
                 }
             });
 
-            const netDiff = totalSalesAmt - totalPurchaseAmt;
-
             document.getElementById('kpi-total-purchase').textContent = `₹${totalPurchaseAmt}`;
             document.getElementById('kpi-purchase-count').textContent = `${todaysPurchases.length} എൻട്രികൾ`;
             document.getElementById('kpi-total-sales').textContent = `₹${totalSalesAmt}`;
             document.getElementById('kpi-bills-count').textContent = `${todaysBills.length} ബില്ലുകൾ`;
             document.getElementById('kpi-remaining-stock').textContent = String(remainingUnitsSum);
             document.getElementById('kpi-stock-alerts').textContent = `കുറവ് / തീർന്നത്: ${alertCount}`;
-
-            const diffEl = document.getElementById('kpi-net-diff');
-            diffEl.textContent = `${netDiff >= 0 ? '₹' : '-₹'}${Math.abs(netDiff)}`;
-            diffEl.className = `text-2xl sm:text-3xl font-extrabold mt-1 block ${netDiff >= 0 ? 'text-emerald-700' : 'text-rose-700'}`;
+            document.getElementById('kpi-credit-paid').textContent = `₹${totalCreditPaidAmt}`;
+            document.getElementById('kpi-credit-paid-count').textContent = `${todaysCreditPaid.length} തിരിച്ചടവുകൾ`;
 
             renderStockTable(todaysStock, soldMap);
             renderPurchaseList(todaysPurchases);
+            renderCreditPaidList(todaysCreditPaid);
             lucide.createIcons();
         }
 
@@ -695,7 +746,7 @@
 
                 return `
                     <tr class="hover:bg-stone-50/80">
-                        <td class="py-2.5 px-3 font-extrabold text-stone-900">
+                        <td class="py-2.5 px-2.5 font-extrabold text-stone-900">
                             ${escapeHtml(st.name)}
                             ${statusTag}
                         </td>
@@ -704,7 +755,7 @@
                         <td class="py-2.5 px-2 text-center">
                             <span class="inline-block px-2.5 py-1 rounded-lg text-xs sm:text-sm font-extrabold ${remBadgeClass}">${rem}</span>
                         </td>
-                        <td class="py-2.5 px-3 text-right no-print whitespace-nowrap">
+                        <td class="py-2.5 px-2.5 text-right no-print whitespace-nowrap">
                             <button type="button" onclick="quickAddPrepared('${st.id}', 10)" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-extrabold cursor-pointer mr-1" title="+10 എണ്ണം കൂട്ടുക">+10</button>
                             <button type="button" onclick="openEditStockModal('${st.id}')" class="p-1.5 rounded-lg bg-stone-100 hover:bg-blue-100 text-blue-700 cursor-pointer inline-flex items-center" title="എഡിറ്റ് ചെയ്യുക">
                                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
@@ -737,7 +788,7 @@
                 : todaysPurchases.filter(p => p.category === activePurchaseFilter);
 
             if (!filtered || filtered.length === 0) {
-                container.innerHTML = `<div class="py-8 text-center text-stone-400 text-xs sm:text-sm font-bold">പർച്ചേസ് എൻട്രികൾ ഒന്നും ഇല്ല</div>`;
+                container.innerHTML = `<div class="py-6 text-center text-stone-400 text-xs sm:text-sm font-bold">പർച്ചേസ് എൻട്രികൾ ഒന്നും ഇല്ല</div>`;
                 return;
             }
 
@@ -762,6 +813,29 @@
                     </div>
                 `;
             }).join('');
+        }
+
+        function renderCreditPaidList(todaysCreditPaid) {
+            const container = document.getElementById('credit-paid-list-container');
+            if (!todaysCreditPaid || todaysCreditPaid.length === 0) {
+                container.innerHTML = `<div class="py-5 text-center text-stone-400 text-xs font-bold">ഇന്ന് കടം തിരിച്ചടവുകൾ ഒന്നും ചേർത്തിട്ടില്ല</div>`;
+                return;
+            }
+
+            container.innerHTML = todaysCreditPaid.map(c => `
+                <div class="p-3 rounded-2xl border border-indigo-200 bg-indigo-50/50 flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-extrabold text-stone-900 truncate">${escapeHtml(c.vendor)}</p>
+                        <p class="text-[11px] font-bold text-indigo-800 truncate">${escapeHtml(c.payment || 'Cash')} • ${escapeHtml(c.time || '')}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <span class="text-sm sm:text-base font-extrabold text-indigo-700 mr-1">₹${Number(c.amount) || 0}</span>
+                        <button type="button" onclick="deleteCreditPaidItem('${c.id}')" class="p-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-indigo-200 cursor-pointer" title="ഡിലീറ്റ് ചെയ്യുക">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
         }
 
         // Stock Handlers
@@ -924,6 +998,40 @@
             showToast('പർച്ചേസ് എൻട്രി ഡിലീറ്റ് ചെയ്തു.');
         }
 
+        // Credit Paid Handlers
+        document.getElementById('credit-paid-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const vendor = (document.getElementById('cp-vendor-name').value || '').trim();
+            const amount = parseInt(document.getElementById('cp-amount').value, 10);
+            const payment = document.getElementById('cp-payment').value;
+
+            if (!vendor || !amount || amount < 1) return;
+
+            creditPaidEntries.unshift({
+                id: 'cp-' + Date.now(),
+                date: getTodayDDMMYYYY(),
+                time: getCurrentTime12Hr(),
+                vendor,
+                amount,
+                payment
+            });
+
+            document.getElementById('cp-vendor-name').value = '';
+            document.getElementById('cp-amount').value = '';
+
+            await pushCloudData();
+            renderAll();
+            showToast(`"${vendor}" - ₹${amount} കടം കൊടുത്തത് ചേർത്തു!`);
+        });
+
+        async function deleteCreditPaidItem(id) {
+            if (!confirm('ഈ കടം തിരിച്ചടവ് എൻട്രി ഡിലീറ്റ് ചെയ്യണോ?')) return;
+            creditPaidEntries = creditPaidEntries.filter(c => c.id !== id);
+            await pushCloudData();
+            renderAll();
+            showToast('കടം തിരിച്ചടവ് എൻട്രി ഡിലീറ്റ് ചെയ്തു.');
+        }
+
         function closeEditModal() {
             const modal = document.getElementById('edit-record-modal');
             modal.classList.add('hidden');
@@ -934,14 +1042,17 @@
             const todayStr = getTodayDDMMYYYY();
             const todaysPurchases = purchases.filter(p => p.date === todayStr);
             const todaysStock = stockItems.filter(st => st.date === todayStr);
+            const todaysCreditPaid = creditPaidEntries.filter(c => c.date === todayStr);
             const { soldMap, todaysBills } = getTodaySoldCountsMap();
 
             const purSum = todaysPurchases.reduce((s, p) => s + (Number(p.amount) || 0), 0);
             const salesSum = todaysBills.reduce((s, b) => s + (Number(b.total) || 0), 0);
+            const cpSum = todaysCreditPaid.reduce((s, c) => s + (Number(c.amount) || 0), 0);
 
             let text = `📦 *${shopInfo.name} - പർച്ചേസ് & സ്റ്റോക്ക് റിപ്പോർട്ട്*\n`;
             text += `📅 തീയതി: ${todayStr}\n`;
             text += `💰 വിറ്റുവരവ്: *₹${salesSum}* | 🛒 പർച്ചേസ്: *₹${purSum}*\n`;
+            text += `💳 ഇന്ന് കൊടുത്ത കടം: *₹${cpSum}*\n`;
             text += `------------------------\n`;
             text += `*സ്റ്റോക്ക് ബാക്കി:*\n`;
             if (todaysStock.length === 0) {
@@ -959,6 +1070,13 @@
             todaysPurchases.forEach(p => {
                 text += `• ${p.name} (${PUR_CAT_LABELS[p.category] || ''}) - *₹${p.amount}*\n`;
             });
+            if (todaysCreditPaid.length > 0) {
+                text += `------------------------\n`;
+                text += `*കടം തിരിച്ചടവ് (Credit Paid):*\n`;
+                todaysCreditPaid.forEach(c => {
+                    text += `• ${c.vendor} (${c.payment || 'Cash'}) - *₹${c.amount}*\n`;
+                });
+            }
 
             window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
         }
@@ -992,6 +1110,7 @@
         window.deleteStockItem = deleteStockItem;
         window.openEditPurchaseModal = openEditPurchaseModal;
         window.deletePurchaseItem = deletePurchaseItem;
+        window.deleteCreditPaidItem = deleteCreditPaidItem;
         window.closeEditModal = closeEditModal;
         window.sharePurchaseStockWhatsApp = sharePurchaseStockWhatsApp;
 
