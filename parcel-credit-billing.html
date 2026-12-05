@@ -148,6 +148,10 @@
                             <span class="text-xs text-rose-300 font-bold">📒 കടം:</span>
                             <span id="live-credit-sales" class="text-sm sm:text-base font-extrabold text-rose-400">₹0</span>
                         </div>
+                        <div class="bg-sky-950/90 border border-sky-700/70 px-3 py-1 rounded-xl flex items-baseline gap-1.5">
+                            <span class="text-xs text-sky-300 font-bold">🔄 കടം തിരിച്ചു കിട്ടിയത്:</span>
+                            <span id="live-credit-recovered" class="text-sm sm:text-base font-extrabold text-sky-300">₹0</span>
+                        </div>
                         <div class="bg-stone-800 border border-stone-700 px-3 py-1 rounded-xl flex items-baseline gap-1.5">
                             <span class="text-xs text-stone-300 font-bold">ആകെ:</span>
                             <span id="live-total-sales" class="text-sm sm:text-base font-extrabold text-white">₹0 (0)</span>
@@ -334,6 +338,59 @@
     <!-- Hidden 58mm Thermal Receipt Area -->
     <div id="thermal-print-area"></div>
 
+    <!-- Payment Recovery / Advance / Partial Settlement Modal (Cash / UPI) -->
+    <div id="payment-entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-2 border-emerald-400 space-y-4">
+            <div class="flex items-center justify-between pb-2.5 border-b border-stone-200">
+                <div>
+                    <h2 id="pay-modal-title" class="text-lg font-extrabold text-stone-900">പണം തിരിച്ചു കിട്ടിയത് രേഖപ്പെടുത്തുക</h2>
+                    <p id="pay-modal-subtitle" class="text-xs font-bold text-stone-500 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeModal('payment-entry-modal')" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="payment-entry-form" class="space-y-3.5">
+                <input type="hidden" id="pay-modal-acc-id">
+                <input type="hidden" id="pay-modal-kind">
+
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-center justify-between">
+                    <span class="text-xs font-extrabold text-amber-950">നിലവിലെ ബാക്കി തുക (Balance Due):</span>
+                    <span id="pay-modal-current-due" class="text-base font-extrabold text-rose-700">₹0</span>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-stone-700 mb-1">കിട്ടിയ തുക (₹) *</label>
+                    <input type="number" id="pay-modal-amount" min="1" step="1" required placeholder="ഉദാ: 200" class="w-full px-3.5 py-2.5 text-base font-extrabold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <div>
+                    <span class="block text-xs font-extrabold text-stone-700 mb-1.5">പേയ്‌മെന്റ് രീതി (Cash / UPI) *</span>
+                    <input type="hidden" id="pay-modal-method" value="cash">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" id="pay-method-btn-cash" onclick="setPaymentEntryMethod('cash')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold border-2 bg-emerald-600 text-white border-emerald-700 cursor-pointer">
+                            💵 ക്യാഷ് (Cash)
+                        </button>
+                        <button type="button" id="pay-method-btn-upi" onclick="setPaymentEntryMethod('upi')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold border-2 bg-stone-50 text-stone-700 border-stone-200 hover:bg-sky-50 cursor-pointer">
+                            📱 യുപിഐ (UPI)
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-stone-700 mb-1">കുറിപ്പ് (ഓപ്ഷണൽ)</label>
+                    <input type="text" id="pay-modal-note" placeholder="ഉദാ: പാർസൽ കടം ഭാഗിക തിരിച്ചടവ്" class="w-full px-3 py-2 text-xs sm:text-sm font-semibold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('payment-entry-modal')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-stone-100 hover:bg-stone-200 text-stone-700 cursor-pointer">റദ്ദാക്കുക</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">സേവ് ചെയ്യുക</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Edit Saved Bill Modal (Daily Report) -->
     <div id="edit-bill-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-2 border-amber-300 space-y-4">
@@ -391,6 +448,13 @@
                         <option value="credit">📒 കടം / പാർസൽ (+ തുക)</option>
                         <option value="advance">💵 അഡ്വാൻസ് വരവ് (- കുറയ്ക്കും)</option>
                         <option value="settlement">✓ സെറ്റിൽമെന്റ് (- കുറയ്ക്കും)</option>
+                    </select>
+                </div>
+                <div id="edit-site-method-wrap">
+                    <label class="block text-xs font-extrabold text-stone-700 mb-1">പേയ്‌മെന്റ് രീതി (Cash / UPI)</label>
+                    <select id="edit-site-entry-method" class="w-full px-3 py-2 text-xs sm:text-sm font-extrabold border border-stone-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <option value="cash">💵 ക്യാഷ് (Cash)</option>
+                        <option value="upi">📱 യുപിഐ (UPI)</option>
                     </select>
                 </div>
                 <div>
@@ -452,7 +516,7 @@
             <div class="flex items-center justify-between gap-2 pb-3 border-b border-stone-200">
                 <div>
                     <h2 class="text-lg sm:text-xl font-extrabold text-stone-900">മേസ്തിരി / സൈറ്റ് കടം, അഡ്വാൻസ് & സെറ്റിൽമെന്റ്</h2>
-                    <p class="text-xs font-bold text-stone-500 mt-0.5">ഒരു മേസ്തിരിയുടെ ഒന്നിലധികം സൈറ്റുകൾ, ഇടക്കുള്ള അഡ്വാൻസ്, ആഴ്ചാവസാന കണക്ക് എന്നിവ വേർതിരിച്ച് കാണാം</p>
+                    <p class="text-xs font-bold text-stone-500 mt-0.5">ഭാഗികമായി പണം തരുമ്പോൾ Cash / UPI രീതിയും, ആകെ കടവും, ബാക്കി തുകയും വ്യക്തമായി കാണാം</p>
                 </div>
                 <button type="button" onclick="closeModal('site-ledger-modal')" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -463,12 +527,13 @@
                 <!-- Overall Due Summary -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3">
-                        <span class="text-xs font-bold text-rose-800 block">ആകെ കുടിശ്ശിക (Net Due)</span>
+                        <span class="text-xs font-bold text-rose-800 block">ആകെ കുടിശ്ശിക (Balance Due)</span>
                         <span id="ledger-total-due" class="text-xl sm:text-2xl font-extrabold text-rose-700 mt-0.5 block">₹0</span>
                     </div>
                     <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
-                        <span class="text-xs font-bold text-emerald-800 block">ആകെ അഡ്വാൻസ് / വരവ്</span>
-                        <span id="ledger-total-advance" class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-0.5 block">₹0</span>
+                        <span class="text-xs font-bold text-emerald-800 block">തിരിച്ചു കിട്ടിയത് (Cash / UPI)</span>
+                        <span id="ledger-total-advance" class="text-lg sm:text-xl font-extrabold text-emerald-700 mt-0.5 block">₹0</span>
+                        <span id="ledger-cash-upi-sub" class="text-[11px] font-bold text-emerald-800 block mt-0.5">💵 Cash: ₹0 • 📱 UPI: ₹0</span>
                     </div>
                     <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
                         <span class="text-xs font-bold text-amber-900 block">സജീവ സൈറ്റുകൾ</span>
@@ -485,7 +550,7 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                         <div class="space-y-1">
-                            <label class="block text-xs font-extrabold text-stone-700">മേസ്തിരി പേര് *</label>
+                            <label class="block text-xs font-extrabold text-stone-700">മേസ്തിരി / കസ്റ്റമർ പേര് *</label>
                             <select id="ledger-contractor-select" onchange="onLedgerContractorSelectChange()" class="w-full px-3 py-2 text-xs font-extrabold bg-amber-100/80 border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
                                 <option value="">-- സ്ഥിരം മേസ്തിരി --</option>
                                 <option value="__NEW__">+ പുതിയ മേസ്തിരി...</option>
@@ -493,7 +558,7 @@
                             <input type="text" id="ledger-contractor-name" list="contractor-datalist" required placeholder="ഉദാ: ജോസ് മേസ്തിരി" class="w-full px-3 py-2 text-xs sm:text-sm font-bold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
                         </div>
                         <div class="space-y-1">
-                            <label class="block text-xs font-extrabold text-stone-700">സൈറ്റ് പേര് *</label>
+                            <label class="block text-xs font-extrabold text-stone-700">സൈറ്റ് / സ്ഥലം പേര് *</label>
                             <select id="ledger-site-select" onchange="onLedgerSiteSelectChange()" class="w-full px-3 py-2 text-xs font-bold bg-stone-100 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
                                 <option value="">-- സൈറ്റ് ലിസ്റ്റ് --</option>
                                 <option value="__NEW__">+ പുതിയ സൈറ്റ്...</option>
@@ -506,23 +571,30 @@
                         </div>
                         <div class="space-y-1">
                             <label class="block text-xs font-extrabold text-stone-700">എൻട്രി തരം</label>
-                            <select id="ledger-entry-type" class="w-full px-3 py-2 text-xs sm:text-sm font-extrabold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <select id="ledger-entry-type" onchange="toggleFormPaymentMethod()" class="w-full px-3 py-2 text-xs sm:text-sm font-extrabold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
                                 <option value="credit">📒 കടം / പാർസൽ (+ തുക)</option>
-                                <option value="advance">💵 അഡ്വാൻസ് വരവ് (- കുറയ്ക്കും)</option>
+                                <option value="advance">💵 അഡ്വാൻസ് / പണം കിട്ടിയത് (- കുറയ്ക്കും)</option>
                             </select>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
                         <div>
                             <label class="block text-xs font-extrabold text-stone-700 mb-1">തുക (₹) *</label>
-                            <input type="number" id="ledger-amount" min="1" step="1" required placeholder="ഉദാ: 850 അല്ലെങ്കിൽ 2000" class="w-full px-3 py-2 text-xs sm:text-sm font-extrabold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <input type="number" id="ledger-amount" min="1" step="1" required placeholder="ഉദാ: 850 അല്ലെങ്കിൽ 200" class="w-full px-3 py-2 text-xs sm:text-sm font-extrabold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
                         </div>
-                        <div>
-                            <label class="block text-xs font-extrabold text-stone-700 mb-1">വിവരണം (കഞ്ഞി/ചോറ്/അഡ്വാൻസ്)</label>
-                            <input type="text" id="ledger-note" placeholder="ഉദാ: ചോറ് പാർസൽ × 12 / അഡ്വാൻസ്" class="w-full px-3 py-2 text-xs sm:text-sm font-semibold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <div id="ledger-payment-method-box" class="hidden">
+                            <label class="block text-xs font-extrabold text-stone-700 mb-1">പേയ്‌മെന്റ് രീതി</label>
+                            <select id="ledger-payment-method" class="w-full px-3 py-2 text-xs sm:text-sm font-extrabold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                <option value="cash">💵 ക്യാഷ് (Cash)</option>
+                                <option value="upi">📱 യുപിഐ (UPI)</option>
+                            </select>
                         </div>
-                        <button type="submit" class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-stone-900 hover:bg-stone-800 text-amber-300 cursor-pointer">
+                        <div id="ledger-note-col" class="sm:col-span-2">
+                            <label class="block text-xs font-extrabold text-stone-700 mb-1">വിവരണം (കഞ്ഞി/ചോറ്/തിരിച്ചടവ്)</label>
+                            <input type="text" id="ledger-note" placeholder="ഉദാ: ചോറ് പാർസൽ × 12 / ഭാഗിക തിരിച്ചടവ്" class="w-full px-3 py-2 text-xs sm:text-sm font-semibold bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <button type="submit" id="ledger-submit-btn" class="sm:col-span-4 w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-stone-900 hover:bg-stone-800 text-amber-300 cursor-pointer">
                             + അക്കൗണ്ടിൽ ചേർക്കുക
                         </button>
                     </div>
@@ -565,6 +637,24 @@
                     <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
                         <span class="text-[11px] font-bold text-amber-900 block">ആകെ വിറ്റുവരവ്</span>
                         <span id="rep-total-amount" class="text-lg sm:text-2xl font-extrabold text-amber-800 mt-1 block">₹0</span>
+                    </div>
+                </div>
+
+                <!-- Today's Credit Recovered (Cash / UPI Breakdown) -->
+                <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 space-y-2">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <span class="text-xs sm:text-sm font-extrabold text-sky-950">🔄 ഇന്ന് പാർസൽ കടം തിരിച്ചു കിട്ടിയത് (Credit Received)</span>
+                        <span id="rep-recovered-total" class="text-sm sm:text-base font-extrabold text-sky-800">₹0</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div class="bg-white border border-sky-200 rounded-xl px-3 py-2 flex items-center justify-between">
+                            <span class="font-bold text-stone-700">💵 ക്യാഷ് (Cash):</span>
+                            <span id="rep-recovered-cash" class="font-extrabold text-emerald-700">₹0</span>
+                        </div>
+                        <div class="bg-white border border-sky-200 rounded-xl px-3 py-2 flex items-center justify-between">
+                            <span class="font-bold text-stone-700">📱 യുപിഐ (UPI):</span>
+                            <span id="rep-recovered-upi" class="font-extrabold text-sky-700">₹0</span>
+                        </div>
                     </div>
                 </div>
 
@@ -954,6 +1044,14 @@
         }
 
         /* ---------------- Contractor & Multi-Site Account Helpers ---------------- */
+        function normalizeMethod(rawMethod) {
+            return String(rawMethod || '').toLowerCase() === 'upi' ? 'upi' : 'cash';
+        }
+
+        function formatMethodLabel(method) {
+            return normalizeMethod(method) === 'upi' ? 'UPI' : 'Cash';
+        }
+
         function rememberContractorName(name) {
             const clean = (name || '').trim();
             if (!clean || clean === 'Walk-in Customer') return;
@@ -993,18 +1091,28 @@
         function computeSiteAccountSummary(acc) {
             let creditTotal = 0;
             let paidOrAdvanceTotal = 0;
+            let paidCashTotal = 0;
+            let paidUpiTotal = 0;
+
             (acc.entries || []).forEach(en => {
                 const amt = parseInt(en.amount, 10) || 0;
                 if (en.type === 'credit') {
                     creditTotal += amt;
                 } else if (en.type === 'advance' || en.type === 'settlement') {
                     paidOrAdvanceTotal += amt;
+                    if (normalizeMethod(en.paymentMethod) === 'upi') {
+                        paidUpiTotal += amt;
+                    } else {
+                        paidCashTotal += amt;
+                    }
                 }
             });
             const netBalance = creditTotal - paidOrAdvanceTotal;
             return {
                 creditTotal,
                 paidOrAdvanceTotal,
+                paidCashTotal,
+                paidUpiTotal,
                 netBalance
             };
         }
@@ -1012,18 +1120,41 @@
         function getAllSiteAccountsTotals() {
             let totalDue = 0;
             let totalAdvance = 0;
+            let totalCashRecovered = 0;
+            let totalUpiRecovered = 0;
             let activeSites = 0;
 
             siteAccounts.forEach(acc => {
                 const s = computeSiteAccountSummary(acc);
                 totalAdvance += s.paidOrAdvanceTotal;
+                totalCashRecovered += s.paidCashTotal;
+                totalUpiRecovered += s.paidUpiTotal;
                 if (s.netBalance > 0) {
                     totalDue += s.netBalance;
                     activeSites += 1;
                 }
             });
 
-            return { totalDue, totalAdvance, activeSites };
+            return { totalDue, totalAdvance, totalCashRecovered, totalUpiRecovered, activeSites };
+        }
+
+        function getTodayRecoveredTotals() {
+            const todayStr = getTodayDDMMYYYY();
+            let cash = 0;
+            let upi = 0;
+            siteAccounts.forEach(acc => {
+                (acc.entries || []).forEach(en => {
+                    if (en.date === todayStr && (en.type === 'advance' || en.type === 'settlement')) {
+                        const amt = parseInt(en.amount, 10) || 0;
+                        if (normalizeMethod(en.paymentMethod) === 'upi') {
+                            upi += amt;
+                        } else {
+                            cash += amt;
+                        }
+                    }
+                });
+            });
+            return { cash, upi, total: cash + upi };
         }
 
         function findOrCreateSiteAccount(contractorName, siteName, phone = '') {
@@ -1240,6 +1371,22 @@
             renderCartCustomerSummary();
         }
 
+        function toggleFormPaymentMethod() {
+            const typeEl = document.getElementById('ledger-entry-type');
+            const methodBox = document.getElementById('ledger-payment-method-box');
+            const noteCol = document.getElementById('ledger-note-col');
+            if (!typeEl || !methodBox || !noteCol) return;
+
+            const isPaymentIn = typeEl.value === 'advance';
+            if (isPaymentIn) {
+                methodBox.classList.remove('hidden');
+                noteCol.className = 'sm:col-span-1';
+            } else {
+                methodBox.classList.add('hidden');
+                noteCol.className = 'sm:col-span-2';
+            }
+        }
+
         function updateHeaderSiteDueBadge() {
             const badge = document.getElementById('header-site-due-badge');
             if (!badge) return;
@@ -1258,6 +1405,7 @@
             if (siteInp && !siteInp.value && customerInfo.address) siteInp.value = customerInfo.address;
             if (phoneInp && !phoneInp.value && customerInfo.phone) phoneInp.value = customerInfo.phone;
 
+            toggleFormPaymentMethod();
             renderSiteLedgerModal();
             openModal('site-ledger-modal');
         }
@@ -1266,9 +1414,10 @@
             refreshContractorAndSiteDatalists();
             updateHeaderSiteDueBadge();
 
-            const { totalDue, totalAdvance, activeSites } = getAllSiteAccountsTotals();
+            const { totalDue, totalAdvance, totalCashRecovered, totalUpiRecovered, activeSites } = getAllSiteAccountsTotals();
             document.getElementById('ledger-total-due').textContent = `₹${totalDue}`;
             document.getElementById('ledger-total-advance').textContent = `₹${totalAdvance}`;
+            document.getElementById('ledger-cash-upi-sub').textContent = `💵 Cash: ₹${totalCashRecovered} • 📱 UPI: ₹${totalUpiRecovered}`;
             document.getElementById('ledger-active-sites-count').textContent = `${activeSites}`;
 
             const groupsContainer = document.getElementById('site-ledger-groups');
@@ -1322,14 +1471,15 @@
                         ? 'bg-rose-100 text-rose-800 border-rose-300'
                         : (isAdvanceExcess ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-stone-100 text-stone-700 border-stone-300');
 
-                    const entriesHtml = (sAcc.entries || []).slice(0, 12).map(en => {
+                    const entriesHtml = (sAcc.entries || []).slice(0, 15).map(en => {
                         const isCredit = en.type === 'credit';
                         const isAdv = en.type === 'advance';
+                        const methodTag = !isCredit ? ` (${formatMethodLabel(en.paymentMethod)})` : '';
                         const badge = isCredit
                             ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-extrabold text-[11px]">കടം +₹${en.amount}</span>`
                             : (isAdv
-                                ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold text-[11px]">അഡ്വാൻസ് -₹${en.amount}</span>`
-                                : `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-extrabold text-[11px]">സെറ്റിൽ -₹${en.amount}</span>`);
+                                ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold text-[11px]">അഡ്വാൻസ് -₹${en.amount}${methodTag}</span>`
+                                : `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-extrabold text-[11px]">തിരിച്ചു കിട്ടിയത് -₹${en.amount}${methodTag}</span>`);
 
                         return `
                             <div class="flex items-center justify-between gap-2 py-1.5 border-b border-stone-100 last:border-b-0 text-xs">
@@ -1352,7 +1502,7 @@
                                 <div>
                                     <span class="text-sm font-extrabold text-stone-900">🏗️ ${escapeHtml(sAcc.site)}</span>
                                     <div class="text-[11px] font-bold text-stone-500 mt-0.5">
-                                        കടം: ₹${sum.creditTotal} • അഡ്വാൻസ്/വരവ്: ₹${sum.paidOrAdvanceTotal}
+                                        കടം: ₹${sum.creditTotal} • തിരിച്ചു കിട്ടിയത്: ₹${sum.paidOrAdvanceTotal} (Cash: ₹${sum.paidCashTotal}, UPI: ₹${sum.paidUpiTotal})
                                     </div>
                                 </div>
                                 <span class="text-xs font-extrabold px-2.5 py-1 rounded-full border ${statusClass}">
@@ -1363,11 +1513,11 @@
                             <div class="max-h-40 overflow-y-auto pr-1">${entriesHtml || '<p class="text-xs text-stone-400">എൻട്രികൾ ഇല്ല</p>'}</div>
 
                             <div class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-stone-100">
-                                <button type="button" onclick="quickAddAdvanceToSite('${sAcc.id}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 cursor-pointer">
-                                    + അഡ്വാൻസ് ചേർക്കുക
+                                <button type="button" onclick="openPaymentEntryModal('${sAcc.id}', 'advance')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 cursor-pointer">
+                                    + അഡ്വാൻസ് (Cash/UPI)
                                 </button>
-                                <button type="button" onclick="quickPartialSettleSite('${sAcc.id}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 cursor-pointer">
-                                    ഭാഗിക തുക കുറയ്ക്കുക
+                                <button type="button" onclick="openPaymentEntryModal('${sAcc.id}', 'settlement')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 cursor-pointer">
+                                    ഭാഗിക തുക കുറയ്ക്കുക (Cash/UPI)
                                 </button>
                                 ${isPositiveDue ? `
                                     <button type="button" onclick="settleFullSiteAccount('${sAcc.id}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">
@@ -1388,11 +1538,11 @@
                             <div>
                                 <h3 class="text-base sm:text-lg font-extrabold text-stone-900">👷 ${escapeHtml(group.contractor)}</h3>
                                 <p class="text-xs font-bold text-stone-500">
-                                    ${group.phone ? `ഫോൺ: ${escapeHtml(group.phone)} • ` : ''}${group.sites.length} സൈറ്റുകൾ • ആകെ കടം: ₹${contractorCredit} • വരവ്: ₹${contractorPaid}
+                                    ${group.phone ? `ഫോൺ: ${escapeHtml(group.phone)} • ` : ''}${group.sites.length} സൈറ്റുകൾ • ആകെ കടം: ₹${contractorCredit} • തിരിച്ചു കിട്ടിയത്: ₹${contractorPaid}
                                 </p>
                             </div>
                             <span class="text-xs sm:text-sm font-extrabold px-3 py-1 rounded-full ${contractorNetDue > 0 ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'}">
-                                ആകെ കുടിശ്ശിക: ₹${contractorNetDue}
+                                ആകെ ബാക്കി: ₹${contractorNetDue}
                             </span>
                         </div>
                         <div class="space-y-2.5">${sitesHtml}</div>
@@ -1401,6 +1551,44 @@
             }).join('');
 
             lucide.createIcons();
+        }
+
+        function setPaymentEntryMethod(method) {
+            const normalized = normalizeMethod(method);
+            document.getElementById('pay-modal-method').value = normalized;
+            const cashBtn = document.getElementById('pay-method-btn-cash');
+            const upiBtn = document.getElementById('pay-method-btn-upi');
+
+            if (normalized === 'upi') {
+                upiBtn.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold border-2 bg-sky-600 text-white border-sky-700 cursor-pointer';
+                cashBtn.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold border-2 bg-stone-50 text-stone-700 border-stone-200 hover:bg-emerald-50 cursor-pointer';
+            } else {
+                cashBtn.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold border-2 bg-emerald-600 text-white border-emerald-700 cursor-pointer';
+                upiBtn.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold border-2 bg-stone-50 text-stone-700 border-stone-200 hover:bg-sky-50 cursor-pointer';
+            }
+        }
+
+        function openPaymentEntryModal(siteAccId, kind = 'settlement') {
+            const acc = siteAccounts.find(a => a.id === siteAccId);
+            if (!acc) return;
+            const sum = computeSiteAccountSummary(acc);
+
+            document.getElementById('pay-modal-acc-id').value = siteAccId;
+            document.getElementById('pay-modal-kind').value = kind === 'advance' ? 'advance' : 'settlement';
+            document.getElementById('pay-modal-title').textContent = kind === 'advance'
+                ? 'അഡ്വാൻസ് പണം ചേർക്കുക'
+                : 'ഭാഗിക കടം തിരിച്ചു കിട്ടിയത് ചേർക്കുക';
+            document.getElementById('pay-modal-subtitle').textContent = `${acc.contractor} • ${acc.site}`;
+            document.getElementById('pay-modal-current-due').textContent = sum.netBalance > 0
+                ? `₹${sum.netBalance}`
+                : (sum.netBalance < 0 ? `അഡ്വാൻസ് ₹${Math.abs(sum.netBalance)}` : '₹0');
+
+            document.getElementById('pay-modal-amount').value = '';
+            document.getElementById('pay-modal-note').value = kind === 'advance' ? 'അഡ്വാൻസ് വരവ്' : 'പാർസൽ കടം ഭാഗിക തിരിച്ചടവ്';
+            setPaymentEntryMethod('cash');
+
+            openModal('payment-entry-modal');
+            setTimeout(() => document.getElementById('pay-modal-amount')?.focus(), 80);
         }
 
         function openEditSiteEntryModal(siteAccId, entryId) {
@@ -1413,63 +1601,11 @@
             document.getElementById('edit-site-entry-id').value = entryId;
             document.getElementById('edit-site-entry-subtitle').textContent = `${acc.contractor} • ${acc.site} (${entry.date || ''})`;
             document.getElementById('edit-site-entry-type').value = entry.type || 'credit';
+            document.getElementById('edit-site-entry-method').value = normalizeMethod(entry.paymentMethod);
             document.getElementById('edit-site-entry-amount').value = entry.amount || 0;
             document.getElementById('edit-site-entry-note').value = entry.note || '';
 
             openModal('edit-site-entry-modal');
-        }
-
-        function quickAddAdvanceToSite(siteAccId) {
-            const acc = siteAccounts.find(a => a.id === siteAccId);
-            if (!acc) return;
-            const rawAmt = prompt(`${acc.contractor} - ${acc.site}\nലഭിച്ച അഡ്വാൻസ് തുക (₹) നൽകുക:`, '');
-            if (rawAmt === null) return;
-            const amt = parseInt(rawAmt, 10);
-            if (!amt || amt < 1) {
-                showToast('ശരിയായ തുക നൽകുക!');
-                return;
-            }
-            const rawNote = prompt('കുറിപ്പ് (ഓപ്ഷണൽ):', 'അഡ്വാൻസ് വരവ്');
-            if (rawNote === null) return;
-
-            acc.entries.unshift({
-                id: 'se-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-                date: getTodayDDMMYYYY(),
-                time: getCurrentTime12Hr(),
-                type: 'advance',
-                amount: amt,
-                note: (rawNote || '').trim() || 'അഡ്വാൻസ് വരവ്'
-            });
-
-            saveState();
-            renderSiteLedgerModal();
-            showToast(`${acc.site} അക്കൗണ്ടിൽ ₹${amt} അഡ്വാൻസ് ചേർത്തു!`);
-        }
-
-        function quickPartialSettleSite(siteAccId) {
-            const acc = siteAccounts.find(a => a.id === siteAccId);
-            if (!acc) return;
-            const sum = computeSiteAccountSummary(acc);
-            const rawAmt = prompt(`${acc.contractor} - ${acc.site} (നിലവിലെ ബാക്കി: ₹${sum.netBalance})\nഇപ്പോൾ തന്ന തുക (₹) നൽകുക:`, '');
-            if (rawAmt === null) return;
-            const amt = parseInt(rawAmt, 10);
-            if (!amt || amt < 1) {
-                showToast('ശരിയായ തുക നൽകുക!');
-                return;
-            }
-
-            acc.entries.unshift({
-                id: 'se-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-                date: getTodayDDMMYYYY(),
-                time: getCurrentTime12Hr(),
-                type: 'settlement',
-                amount: amt,
-                note: 'ഭാഗിക പേയ്മെന്റ്'
-            });
-
-            saveState();
-            renderSiteLedgerModal();
-            showToast(`${acc.site} അക്കൗണ്ടിൽ നിന്ന് ₹${amt} കുറച്ചു!`);
         }
 
         function settleFullSiteAccount(siteAccId) {
@@ -1481,21 +1617,30 @@
                 return;
             }
 
+            const methodInput = prompt(
+                `${acc.contractor} - ${acc.site}\nബാക്കി തുക: ₹${sum.netBalance}\nപേയ്‌മെന്റ് രീതി ഏതാണ്?\n1 = ക്യാഷ് (Cash)\n2 = യുപിഐ (UPI)`,
+                '1'
+            );
+            if (methodInput === null) return;
+            const chosenMethod = (String(methodInput).trim() === '2' || String(methodInput).trim().toLowerCase() === 'upi') ? 'upi' : 'cash';
+
             openConfirmDialog(
                 'മുഴുവൻ കടവും തീർക്കണോ?',
-                `${acc.contractor} - ${acc.site} എന്ന സൈറ്റിന്റെ ബാക്കി തുകയായ ₹${sum.netBalance} ലഭിച്ചതായി അടയാളപ്പെടുത്താൻ ഉറപ്പാണോ?`,
+                `${acc.contractor} - ${acc.site} എന്ന സൈറ്റിന്റെ ബാക്കി തുകയായ ₹${sum.netBalance} (${formatMethodLabel(chosenMethod)}) ലഭിച്ചതായി അടയാളപ്പെടുത്താൻ ഉറപ്പാണോ?`,
                 () => {
                     acc.entries.unshift({
                         id: 'se-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
                         date: getTodayDDMMYYYY(),
                         time: getCurrentTime12Hr(),
                         type: 'settlement',
+                        paymentMethod: chosenMethod,
                         amount: sum.netBalance,
-                        note: 'മുഴുവൻ കടം സെറ്റിൽമെന്റ്'
+                        note: `മുഴുവൻ കടം സെറ്റിൽമെന്റ് (${formatMethodLabel(chosenMethod)})`
                     });
                     saveState();
+                    renderHeader();
                     renderSiteLedgerModal();
-                    showToast(`${acc.site} കടം മുഴുവൻ തീർത്തു (₹${sum.netBalance})!`);
+                    showToast(`${acc.site} കടം ₹${sum.netBalance} (${formatMethodLabel(chosenMethod)}) തീർത്തു!`);
                 }
             );
         }
@@ -1505,6 +1650,7 @@
             if (!acc) return;
             acc.entries = (acc.entries || []).filter(e => e.id !== entryId);
             saveState();
+            renderHeader();
             renderSiteLedgerModal();
             showToast('എൻട്രി ഒഴിവാക്കി.');
         }
@@ -1523,13 +1669,14 @@
             text += `------------------------\n`;
 
             (acc.entries || []).slice(0, 12).forEach(en => {
-                const sign = en.type === 'credit' ? '+ കടം' : (en.type === 'advance' ? '- അഡ്വാൻസ്' : '- അടച്ചത്');
+                const mLabel = en.type !== 'credit' ? ` / ${formatMethodLabel(en.paymentMethod)}` : '';
+                const sign = en.type === 'credit' ? '+ കടം' : (en.type === 'advance' ? `- അഡ്വാൻസ്${mLabel}` : `- അടച്ചത്${mLabel}`);
                 text += `• ${en.date}: ${en.note || ''} (${sign}: *₹${en.amount}*)\n`;
             });
 
             text += `------------------------\n`;
             text += `ആകെ കടം: ₹${sum.creditTotal}\n`;
-            text += `അഡ്വാൻസ് / അടച്ചത്: ₹${sum.paidOrAdvanceTotal}\n`;
+            text += `തിരിച്ചു കിട്ടിയത്: ₹${sum.paidOrAdvanceTotal} (Cash: ₹${sum.paidCashTotal}, UPI: ₹${sum.paidUpiTotal})\n`;
             if (sum.netBalance > 0) {
                 text += `*ബാക്കി അടയ്ക്കാനുള്ളത്: ₹${sum.netBalance}*\n`;
             } else if (sum.netBalance < 0) {
@@ -2138,10 +2285,12 @@
             const todaysBills = completedBills.filter(b => b.date === todayStr);
             const cashTotal = todaysBills.filter(b => b.paymentMode !== 'credit').reduce((s, b) => s + b.total, 0);
             const creditTotal = todaysBills.filter(b => b.paymentMode === 'credit').reduce((s, b) => s + b.total, 0);
+            const recoveredToday = getTodayRecoveredTotals().total;
             const grandTotal = cashTotal + creditTotal;
 
             document.getElementById('live-cash-sales').textContent = `₹${cashTotal}`;
             document.getElementById('live-credit-sales').textContent = `₹${creditTotal}`;
+            document.getElementById('live-credit-recovered').textContent = `₹${recoveredToday}`;
             document.getElementById('live-total-sales').textContent = `₹${grandTotal} (${todaysBills.length})`;
         }
 
@@ -2509,10 +2658,15 @@
             const todaysBills = completedBills.filter(b => b.date === todayStr);
             const cashTotal = todaysBills.filter(b => b.paymentMode !== 'credit').reduce((s, b) => s + b.total, 0);
             const creditTotal = todaysBills.filter(b => b.paymentMode === 'credit').reduce((s, b) => s + b.total, 0);
+            const recovered = getTodayRecoveredTotals();
 
             document.getElementById('rep-cash-amount').textContent = `₹${cashTotal}`;
             document.getElementById('rep-credit-amount').textContent = `₹${creditTotal}`;
             document.getElementById('rep-total-amount').textContent = `₹${cashTotal + creditTotal}`;
+
+            document.getElementById('rep-recovered-total').textContent = `₹${recovered.total}`;
+            document.getElementById('rep-recovered-cash').textContent = `₹${recovered.cash}`;
+            document.getElementById('rep-recovered-upi').textContent = `₹${recovered.upi}`;
 
             const itemMap = {};
             todaysBills.forEach(bill => {
@@ -2597,6 +2751,7 @@
             const todaysBills = completedBills.filter(b => b.date === todayStr);
             const cashTotal = todaysBills.filter(b => b.paymentMode !== 'credit').reduce((s, b) => s + b.total, 0);
             const creditTotal = todaysBills.filter(b => b.paymentMode === 'credit').reduce((s, b) => s + b.total, 0);
+            const recovered = getTodayRecoveredTotals();
 
             const itemMap = {};
             todaysBills.forEach(bill => {
@@ -2636,6 +2791,7 @@
                     <div>ആകെ ബില്ലുകൾ: <b>${todaysBills.length}</b></div>
                     <div>റെഡി ക്യാഷ്: <b>₹${cashTotal}</b></div>
                     <div>കടം (Credit): <b>₹${creditTotal}</b></div>
+                    <div>കടം തിരിച്ചു കിട്ടിയത്: <b>₹${recovered.total}</b> (Cash: ₹${recovered.cash}, UPI: ₹${recovered.upi})</div>
                     <div style="font-size: 13px; font-weight: 800; margin-top: 2px;">ആകെ വിറ്റുവരവ്: ₹${cashTotal + creditTotal}</div>
                 </div>
             `;
@@ -2648,6 +2804,7 @@
             const todaysBills = completedBills.filter(b => b.date === todayStr);
             const cashTotal = todaysBills.filter(b => b.paymentMode !== 'credit').reduce((s, b) => s + b.total, 0);
             const creditTotal = todaysBills.filter(b => b.paymentMode === 'credit').reduce((s, b) => s + b.total, 0);
+            const recovered = getTodayRecoveredTotals();
             const creditBills = todaysBills.filter(b => b.paymentMode === 'credit');
 
             let text = `📊 *${shopInfo.name} - ദിവസത്തെ കണക്ക്*\n`;
@@ -2655,6 +2812,7 @@
             text += `🧾 ആകെ ബില്ലുകൾ: ${todaysBills.length}\n`;
             text += `💵 റെഡി ക്യാഷ്: *₹${cashTotal}*\n`;
             text += `📒 കടം (Credit): *₹${creditTotal}*\n`;
+            text += `🔄 കടം തിരിച്ചു കിട്ടിയത്: *₹${recovered.total}* (Cash: ₹${recovered.cash}, UPI: ₹${recovered.upi})\n`;
             text += `💰 *ആകെ വിറ്റുവരവ്: ₹${cashTotal + creditTotal}*\n`;
 
             if (creditBills.length > 0) {
@@ -2794,6 +2952,44 @@
         }
 
         function setupForms() {
+            document.getElementById('payment-entry-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const accId = document.getElementById('pay-modal-acc-id').value;
+                const kind = document.getElementById('pay-modal-kind').value === 'advance' ? 'advance' : 'settlement';
+                const amt = parseInt(document.getElementById('pay-modal-amount').value, 10);
+                const method = normalizeMethod(document.getElementById('pay-modal-method').value);
+                const rawNote = (document.getElementById('pay-modal-note').value || '').trim();
+
+                if (!amt || amt < 1) {
+                    showToast('ശരിയായ തുക നൽകുക!');
+                    return;
+                }
+
+                const acc = siteAccounts.find(a => a.id === accId);
+                if (!acc) return;
+
+                const defaultNote = kind === 'advance'
+                    ? `അഡ്വാൻസ് വരവ് (${formatMethodLabel(method)})`
+                    : `ഭാഗിക പേയ്മെന്റ് (${formatMethodLabel(method)})`;
+
+                acc.entries.unshift({
+                    id: 'se-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    date: getTodayDDMMYYYY(),
+                    time: getCurrentTime12Hr(),
+                    type: kind,
+                    paymentMethod: method,
+                    amount: amt,
+                    note: rawNote || defaultNote
+                });
+
+                saveState();
+                closeModal('payment-entry-modal');
+                renderHeader();
+                updateHeaderSiteDueBadge();
+                renderSiteLedgerModal();
+                showToast(`${acc.site} അക്കൗണ്ടിൽ ₹${amt} (${formatMethodLabel(method)}) ചേർത്തു!`);
+            });
+
             document.getElementById('edit-bill-form').addEventListener('submit', (e) => {
                 e.preventDefault();
                 const billNo = parseInt(document.getElementById('edit-bill-no-input').value, 10);
@@ -2834,6 +3030,7 @@
                 const accId = document.getElementById('edit-site-acc-id').value;
                 const entryId = document.getElementById('edit-site-entry-id').value;
                 const newType = document.getElementById('edit-site-entry-type').value;
+                const newMethod = normalizeMethod(document.getElementById('edit-site-entry-method').value);
                 const newAmount = parseInt(document.getElementById('edit-site-entry-amount').value, 10);
                 const newNote = (document.getElementById('edit-site-entry-note').value || '').trim();
 
@@ -2848,8 +3045,11 @@
                 if (!entry) return;
 
                 entry.type = newType;
+                entry.paymentMethod = newMethod;
                 entry.amount = newAmount;
-                entry.note = newNote || (newType === 'credit' ? 'കടം' : (newType === 'advance' ? 'അഡ്വാൻസ് വരവ്' : 'സെറ്റിൽമെന്റ്'));
+                entry.note = newNote || (newType === 'credit'
+                    ? 'കടം'
+                    : (newType === 'advance' ? `അഡ്വാൻസ് വരവ് (${formatMethodLabel(newMethod)})` : `സെറ്റിൽമെന്റ് (${formatMethodLabel(newMethod)})`));
 
                 if (entry.billNo && newType === 'credit') {
                     const linkedBill = completedBills.find(b => b.billNo === entry.billNo);
@@ -2872,6 +3072,7 @@
                 const site = (document.getElementById('ledger-site-name')?.value || '').trim();
                 const phone = (document.getElementById('ledger-phone')?.value || '').trim();
                 const entryType = document.getElementById('ledger-entry-type')?.value || 'credit';
+                const payMethod = normalizeMethod(document.getElementById('ledger-payment-method')?.value);
                 const amount = parseInt(document.getElementById('ledger-amount')?.value, 10);
                 const note = (document.getElementById('ledger-note')?.value || '').trim();
 
@@ -2880,19 +3081,22 @@
                     return;
                 }
 
+                const isAdv = entryType === 'advance';
                 const acc = findOrCreateSiteAccount(contractor, site, phone);
                 acc.entries.unshift({
                     id: 'se-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
                     date: getTodayDDMMYYYY(),
                     time: getCurrentTime12Hr(),
-                    type: entryType === 'advance' ? 'advance' : 'credit',
+                    type: isAdv ? 'advance' : 'credit',
+                    paymentMethod: isAdv ? payMethod : undefined,
                     amount,
-                    note: note || (entryType === 'advance' ? 'അഡ്വാൻസ് വരവ്' : 'പാർസൽ / കഞ്ഞി / ചോറ് കടം')
+                    note: note || (isAdv ? `അഡ്വാൻസ് വരവ് (${formatMethodLabel(payMethod)})` : 'പാർസൽ / കഞ്ഞി / ചോറ് കടം')
                 });
 
                 saveState();
                 document.getElementById('ledger-amount').value = '';
                 document.getElementById('ledger-note').value = '';
+                renderHeader();
                 updateHeaderSiteDueBadge();
                 renderSiteLedgerModal();
                 showToast(`${contractor} (${site}) അക്കൗണ്ടിൽ ചേർത്തു!`);
@@ -3017,14 +3221,15 @@
         window.openDailyReportModal = openDailyReportModal;
         window.openEditBillModal = openEditBillModal;
         window.openSiteLedgerModal = openSiteLedgerModal;
+        window.openPaymentEntryModal = openPaymentEntryModal;
+        window.setPaymentEntryMethod = setPaymentEntryMethod;
+        window.toggleFormPaymentMethod = toggleFormPaymentMethod;
         window.openEditSiteEntryModal = openEditSiteEntryModal;
         window.onCustomerContractorSelectChange = onCustomerContractorSelectChange;
         window.onCustomerSiteSelectChange = onCustomerSiteSelectChange;
         window.onLedgerContractorSelectChange = onLedgerContractorSelectChange;
         window.onLedgerSiteSelectChange = onLedgerSiteSelectChange;
         window.handleCustomerInputChange = handleCustomerInputChange;
-        window.quickAddAdvanceToSite = quickAddAdvanceToSite;
-        window.quickPartialSettleSite = quickPartialSettleSite;
         window.settleFullSiteAccount = settleFullSiteAccount;
         window.deleteSiteEntry = deleteSiteEntry;
         window.shareSiteStatementWhatsApp = shareSiteStatementWhatsApp;
