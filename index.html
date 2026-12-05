@@ -156,24 +156,28 @@
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                        <button onclick="openShopSettingsModal()" class="flex items-center gap-1 bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-600 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer" title="കടയുടെ പേര് / Shop ID / 4-അക്ക PIN മാറ്റുക">
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+                        <button onclick="openShopSettingsModal()" class="flex items-center justify-center gap-1 bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-600 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer" title="കടയുടെ പേര് / Shop ID / 4-അക്ക PIN മാറ്റുക">
                             <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                             <span>സെറ്റിംഗ്സ്</span>
                         </button>
-                        <button onclick="openAddItemModal()" class="flex items-center gap-1.5 bg-stone-800 hover:bg-stone-700 active:scale-95 text-amber-300 border border-stone-600 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+                        <button onclick="openAddItemModal()" class="flex items-center justify-center gap-1.5 bg-stone-800 hover:bg-stone-700 active:scale-95 text-amber-300 border border-stone-600 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
                             <i data-lucide="plus-circle" class="w-4 h-4"></i>
                             <span>പുതിയ ഐറ്റം</span>
                         </button>
-                        <button onclick="openDailyReportModal()" class="flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 active:scale-95 text-stone-950 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold shadow-xs transition cursor-pointer">
-                            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-                            <span>ഇന്നത്തെ കണക്ക്</span>
-                        </button>
 
-                        <a href="purchase-stock.html" class="flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border border-amber-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer" title="പർച്ചേസ് & സ്റ്റോക്ക് ബാക്കി">
-                            <i data-lucide="package-check" class="w-4 h-4"></i>
-                            <span>പർച്ചേസ് & സ്റ്റോക്ക് →</span>
-                        </a>
+                        <!-- Same-Line Pair: ഇന്നത്തെ കണക്ക് + പർച്ചേസ് & സ്റ്റോക്ക് → -->
+                        <div class="grid grid-cols-2 gap-1.5 w-full sm:w-auto sm:flex sm:items-center">
+                            <button onclick="openDailyReportModal()" class="flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-400 active:scale-95 text-stone-950 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold shadow-xs transition cursor-pointer whitespace-nowrap">
+                                <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
+                                <span>ഇന്നത്തെ കണക്ക്</span>
+                            </button>
+
+                            <a href="purchase-stock.html" class="flex items-center justify-center gap-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border border-amber-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer whitespace-nowrap" title="പർച്ചേസ് & സ്റ്റോക്ക് ബാക്കി">
+                                <i data-lucide="package-check" class="w-4 h-4 flex-shrink-0"></i>
+                                <span>പർച്ചേസ് & സ്റ്റോക്ക് →</span>
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -718,6 +722,9 @@
             appId: "1:1001726356903:web:9e6328c610f2ba869d1a82"
         };
 
+        const SHARED_SHOP_ID_KEY = 'shared_pos_shop_id_v1';
+        const SHARED_SHOP_INFO_KEY = 'shared_hotel_shop_info_v1';
+
         const KEYS = {
             SHOP: 'kerala_hotel_pos_shop_v1',
             MENU: 'kerala_hotel_pos_menu_v1',
@@ -942,7 +949,7 @@
             return cleanNote ? `${itemId}::${cleanNote}` : itemId;
         }
 
-        let shopInfo = { name: 'മിനു കാറ്ററിംഗ്', place: 'കോളയാട് / കണ്ണൂർ' };
+        let shopInfo = { name: 'മലബാർ ഹോട്ടൽ & ടീ ഷോപ്പ്', place: 'പേരളശ്ശേരി / കണ്ണൂർ' };
         let bizConfig = {
             tableCount: 15,
             shopId: 'malabar-default',
@@ -984,6 +991,37 @@
 
         function isValidFourDigitPin(pin) {
             return /^\d{4}$/.test(String(pin || '').trim());
+        }
+
+        function clearOldShopDataWhenSwitching(nextShopId) {
+            tableOrders = {};
+            tableOrderTimes = {};
+            kitchenStatus = {};
+            holdSlots = { h1: null, h2: null, h3: null };
+            parcelInfo = { name: '', phone: '', address: '' };
+            completedBills = [];
+            parcelCreditReceived = [];
+            billSequence = 101;
+            activeTableId = 't1';
+            activeSeatId = 's1';
+            mergedTableIds = [];
+            justClearedOrdersAt = Date.now();
+            syncParcelInputs();
+            try {
+                localStorage.setItem(SHARED_SHOP_ID_KEY, nextShopId);
+            } catch (e) {}
+        }
+
+        function syncSharedShopStorage() {
+            try {
+                const cleanShopId = (bizConfig.shopId || 'malabar-default').trim();
+                localStorage.setItem(SHARED_SHOP_ID_KEY, cleanShopId);
+                localStorage.setItem(SHARED_SHOP_INFO_KEY, JSON.stringify({
+                    name: shopInfo.name || '',
+                    place: shopInfo.place || '',
+                    shopId: cleanShopId
+                }));
+            } catch (e) {}
         }
 
         function getOpenModalId() {
@@ -1506,7 +1544,8 @@
                 firestoreDb = getFirestore(app);
                 cloudReady = true;
 
-                const shopDocRef = doc(firestoreDb, 'shops', bizConfig.shopId || 'malabar-default');
+                const activeShopId = (bizConfig.shopId || 'malabar-default').trim();
+                const shopDocRef = doc(firestoreDb, 'shops', activeShopId);
                 const initialSnap = await getDoc(shopDocRef);
 
                 if (initialSnap.exists()) {
@@ -1518,13 +1557,13 @@
                             name: remoteData.shopInfo?.name || shopInfo.name,
                             place: remoteData.shopInfo?.place || shopInfo.place,
                             tableCount: normalizeTableCount(remoteData.tableCount || bizConfig.tableCount || 15),
-                            shopId: bizConfig.shopId,
+                            shopId: activeShopId,
                             shopPin: '',
                             staffPin: remoteData.staffPin || '',
                             expectedShopPin: (remoteData.shopPin || '').trim(),
                             expectedStaffPin: (remoteData.staffPin || '').trim()
                         };
-                        openPinVerificationModal(bizConfig.shopId);
+                        openPinVerificationModal(activeShopId);
                         return;
                     }
                     applyRemoteShopData(remoteData);
@@ -1590,8 +1629,10 @@
             }
             try {
                 pruneEmptyOrdersAndKitchen();
-                const shopDocRef = doc(firestoreDb, 'shops', bizConfig.shopId || 'malabar-default');
+                const activeShopId = (bizConfig.shopId || 'malabar-default').trim();
+                const shopDocRef = doc(firestoreDb, 'shops', activeShopId);
                 await setDoc(shopDocRef, {
+                    shopId: activeShopId,
                     shopInfo,
                     tableCount: normalizeTableCount(bizConfig.tableCount),
                     shopPin: bizConfig.shopPin || '',
@@ -1680,8 +1721,25 @@
                     bizConfig.firebase = Object.assign({ ...DEFAULT_FIREBASE_CONFIG }, parsedBiz.firebase || {});
                 }
 
+                const sharedShopId = (localStorage.getItem(SHARED_SHOP_ID_KEY) || '').trim();
+                const prevShopId = (bizConfig.shopId || 'malabar-default').trim();
+                if (sharedShopId) {
+                    bizConfig.shopId = sharedShopId;
+                } else {
+                    localStorage.setItem(SHARED_SHOP_ID_KEY, prevShopId);
+                }
+
                 const savedShop = localStorage.getItem(KEYS.SHOP);
                 if (savedShop) shopInfo = Object.assign({}, shopInfo, JSON.parse(savedShop));
+
+                const sharedShopInfoRaw = localStorage.getItem(SHARED_SHOP_INFO_KEY);
+                if (sharedShopInfoRaw) {
+                    const parsedSharedInfo = JSON.parse(sharedShopInfoRaw);
+                    if (!sharedShopId || !parsedSharedInfo.shopId || parsedSharedInfo.shopId === sharedShopId) {
+                        if (parsedSharedInfo.name) shopInfo.name = parsedSharedInfo.name;
+                        if (parsedSharedInfo.place !== undefined) shopInfo.place = parsedSharedInfo.place;
+                    }
+                }
 
                 const savedMenu = localStorage.getItem(KEYS.MENU);
                 menuItems = savedMenu ? JSON.parse(savedMenu) : [...DEFAULT_MENU];
@@ -1711,6 +1769,8 @@
 
                 const savedSeq = localStorage.getItem(KEYS.BILL_SEQ);
                 if (savedSeq) billSequence = parseInt(savedSeq, 10) || 101;
+
+                syncSharedShopStorage();
             } catch (e) {
                 console.error('Storage load error:', e);
                 menuItems = [...DEFAULT_MENU];
@@ -1721,6 +1781,7 @@
             try {
                 pruneEmptyOrdersAndKitchen();
                 bizConfig.tableCount = normalizeTableCount(bizConfig.tableCount);
+                bizConfig.shopId = (bizConfig.shopId || 'malabar-default').trim() || 'malabar-default';
                 localStorage.setItem(KEYS.BIZ_CONFIG, JSON.stringify(bizConfig));
                 localStorage.setItem(KEYS.SHOP, JSON.stringify(shopInfo));
                 localStorage.setItem(KEYS.MENU, JSON.stringify(menuItems));
@@ -1732,6 +1793,7 @@
                 localStorage.setItem(KEYS.BILLS, JSON.stringify(completedBills));
                 localStorage.setItem(KEYS.PARCEL_CREDIT_RECEIVED, JSON.stringify(parcelCreditReceived));
                 localStorage.setItem(KEYS.BILL_SEQ, String(billSequence));
+                syncSharedShopStorage();
             } catch (e) {
                 console.error('Storage save error:', e);
             }
@@ -3159,10 +3221,11 @@
         function openShopSettingsModal() {
             const fb = getActiveFirebaseConfig();
             const currentCount = normalizeTableCount(bizConfig.tableCount);
+            const activeShopId = (localStorage.getItem(SHARED_SHOP_ID_KEY) || bizConfig.shopId || 'malabar-default').trim();
             document.getElementById('setting-hotel-name').value = shopInfo.name;
             document.getElementById('setting-hotel-place').value = shopInfo.place;
             setTableCountInputs(currentCount);
-            document.getElementById('setting-shop-id').value = bizConfig.shopId || 'malabar-default';
+            document.getElementById('setting-shop-id').value = activeShopId;
             document.getElementById('setting-shop-pin').value = bizConfig.shopPin || '';
             document.getElementById('setting-staff-pin').value = bizConfig.staffPin || '';
 
@@ -3287,6 +3350,8 @@
                 const shopId = (document.getElementById('setting-shop-id').value || 'malabar-default').trim().replace(/\s+/g, '-').toLowerCase();
                 const shopPin = (document.getElementById('setting-shop-pin').value || '').trim();
                 const staffPin = (document.getElementById('setting-staff-pin').value || '').trim();
+                const prevShopId = (localStorage.getItem(SHARED_SHOP_ID_KEY) || bizConfig.shopId || 'malabar-default').trim();
+                const shopChanged = prevShopId !== shopId;
 
                 if (!name) return;
 
@@ -3325,6 +3390,7 @@
                                     place,
                                     tableCount,
                                     shopId,
+                                    shopChanged,
                                     shopPin,
                                     staffPin: existingStaffPin,
                                     expectedShopPin: existingShopPin,
@@ -3342,6 +3408,10 @@
                     }
                 }
 
+                if (shopChanged) {
+                    clearOldShopDataWhenSwitching(shopId);
+                }
+
                 shopInfo = { name, place };
                 bizConfig = {
                     tableCount,
@@ -3355,7 +3425,9 @@
                 saveLocalOnly();
                 renderAll();
                 closeModal('shop-settings-modal');
-                showToast(`${tableCount} ടേബിൾ & വിവരങ്ങൾ സേവ് ചെയ്തു.`);
+                showToast(shopChanged
+                    ? `Shop ID "${shopId}"-ലേക്ക് മാറ്റി; പഴയ ഡാറ്റ ക്ലിയർ ചെയ്തു.`
+                    : `${tableCount} ടേബിൾ & വിവരങ്ങൾ സേവ് ചെയ്തു.`);
                 await initFirebaseSync();
                 await pushToFirestore();
             });
@@ -3401,6 +3473,10 @@
                 if (!validShop && !validStaff) {
                     showToast('തെറ്റായ PIN! വീണ്ടും ശ്രമിക്കുക.');
                     return;
+                }
+
+                if (pendingSettingsDraft.shopChanged) {
+                    clearOldShopDataWhenSwitching(pendingSettingsDraft.shopId);
                 }
 
                 shopInfo = {
