@@ -339,11 +339,11 @@
     <div id="thermal-print-area"></div>
 
     <!-- Payment Recovery / Advance / Partial Settlement Modal (Cash / UPI) -->
-    <div id="payment-entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-2 border-emerald-400 space-y-4">
-            <div class="flex items-center justify-between pb-2.5 border-b border-stone-200">
+    <div id="payment-entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full p-4 sm:p-6 shadow-2xl border-2 border-emerald-400 space-y-3.5 my-auto max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-2.5 border-b border-stone-200 sticky top-0 bg-white z-10">
                 <div>
-                    <h2 id="pay-modal-title" class="text-lg font-extrabold text-stone-900">പണം തിരിച്ചു കിട്ടിയത് രേഖപ്പെടുത്തുക</h2>
+                    <h2 id="pay-modal-title" class="text-base sm:text-lg font-extrabold text-stone-900">പണം തിരിച്ചു കിട്ടിയത് രേഖപ്പെടുത്തുക</h2>
                     <p id="pay-modal-subtitle" class="text-xs font-bold text-stone-500 mt-0.5"></p>
                 </div>
                 <button type="button" onclick="closeModal('payment-entry-modal')" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer">
@@ -351,18 +351,18 @@
                 </button>
             </div>
 
-            <form id="payment-entry-form" class="space-y-3.5">
+            <form id="payment-entry-form" class="space-y-3">
                 <input type="hidden" id="pay-modal-acc-id">
                 <input type="hidden" id="pay-modal-kind">
 
-                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-center justify-between">
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-2.5 flex items-center justify-between">
                     <span class="text-xs font-extrabold text-amber-950">നിലവിലെ ബാക്കി തുക (Balance Due):</span>
                     <span id="pay-modal-current-due" class="text-base font-extrabold text-rose-700">₹0</span>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-extrabold text-stone-700 mb-1">കിട്ടിയ തുക (₹) *</label>
-                    <input type="number" id="pay-modal-amount" min="1" step="1" required placeholder="ഉദാ: 200" class="w-full px-3.5 py-2.5 text-base font-extrabold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <label for="pay-modal-amount" class="block text-xs font-extrabold text-stone-700 mb-1">കിട്ടിയ തുക (₹) *</label>
+                    <input type="number" id="pay-modal-amount" min="1" step="1" inputmode="numeric" required placeholder="ഇവിടെ തുക ടൈപ്പ് ചെയ്യുക (ഉദാ: 100)" class="w-full px-3.5 py-2.5 text-base font-extrabold bg-amber-50/40 border-2 border-emerald-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
 
                 <div>
@@ -379,7 +379,7 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-extrabold text-stone-700 mb-1">കുറിപ്പ് (ഓപ്ഷണൽ)</label>
+                    <label for="pay-modal-note" class="block text-xs font-extrabold text-stone-700 mb-1">കുറിപ്പ് (ഓപ്ഷണൽ)</label>
                     <input type="text" id="pay-modal-note" placeholder="ഉദാ: പാർസൽ കടം ഭാഗിക തിരിച്ചടവ്" class="w-full px-3 py-2 text-xs sm:text-sm font-semibold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
 
@@ -392,8 +392,8 @@
     </div>
 
     <!-- Edit Saved Bill Modal (Daily Report) -->
-    <div id="edit-bill-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-2 border-amber-300 space-y-4">
+    <div id="edit-bill-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-2 border-amber-300 space-y-4 my-auto max-h-[88vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-2.5 border-b border-stone-200">
                 <div>
                     <h2 id="edit-bill-modal-title" class="text-lg font-extrabold text-stone-900">ബിൽ തിരുത്തുക</h2>
@@ -427,8 +427,8 @@
     </div>
 
     <!-- Edit Site Ledger Entry Modal -->
-    <div id="edit-site-entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-2 border-amber-300 space-y-4">
+    <div id="edit-site-entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-2 border-amber-300 space-y-4 my-auto max-h-[88vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-2.5 border-b border-stone-200">
                 <div>
                     <h2 class="text-lg font-extrabold text-stone-900">സൈറ്റ് എൻട്രി തിരുത്തുക</h2>
@@ -474,8 +474,8 @@
     </div>
 
     <!-- Variation Picker Modal -->
-    <div id="variation-picker-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/70 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-stone-200 space-y-4">
+    <div id="variation-picker-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/70 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-stone-200 space-y-4 my-auto max-h-[88vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-2.5 border-b border-stone-200">
                 <div>
                     <h2 id="var-modal-title" class="text-lg font-extrabold text-stone-900">വേരിയേഷൻ തിരഞ്ഞെടുക്കുക</h2>
@@ -512,7 +512,7 @@
 
     <!-- Contractor & Multi-Site Credit / Advance / Settlement Modal -->
     <div id="site-ledger-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl max-w-4xl w-full p-5 sm:p-6 shadow-2xl border-2 border-amber-300 my-auto max-h-[92vh] flex flex-col">
+        <div class="bg-white rounded-3xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl border-2 border-amber-300 my-auto max-h-[90vh] flex flex-col">
             <div class="flex items-center justify-between gap-2 pb-3 border-b border-stone-200">
                 <div>
                     <h2 class="text-lg sm:text-xl font-extrabold text-stone-900">മേസ്തിരി / സൈറ്റ് കടം, അഡ്വാൻസ് & സെറ്റിൽമെന്റ്</h2>
@@ -612,7 +612,7 @@
 
     <!-- Modal 1: Daily Sales & Credit Report -->
     <div id="daily-report-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/70 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-stone-200 my-auto max-h-[92vh] flex flex-col">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-stone-200 my-auto max-h-[90vh] flex flex-col">
             <div class="flex items-center justify-between pb-3 border-b border-stone-200">
                 <div>
                     <h2 class="text-xl font-extrabold text-stone-900">ഇന്നത്തെ വിറ്റുവരവ് & കടം റിപ്പോർട്ട്</h2>
@@ -707,8 +707,8 @@
     </div>
 
     <!-- Modal 2: Add / Edit / Delete Menu Items -->
-    <div id="add-item-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/70 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-stone-200 max-h-[90vh] flex flex-col">
+    <div id="add-item-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/70 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-stone-200 my-auto max-h-[90vh] flex flex-col">
             <div class="flex items-center justify-between pb-3 border-b border-stone-200">
                 <h2 class="text-lg font-extrabold text-stone-900">മെനു ക്രമീകരിക്കുക</h2>
                 <button onclick="closeModal('add-item-modal')" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer">
@@ -761,8 +761,8 @@
     </div>
 
     <!-- Modal 3: Business Shop & Hidden Firebase Config Settings -->
-    <div id="shop-settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/70 backdrop-blur-xs p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-stone-200 my-auto max-h-[92vh] overflow-y-auto">
+    <div id="shop-settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/70 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-stone-200 my-auto max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-stone-200">
                 <h2 class="text-lg font-extrabold text-stone-900">സ്ഥാപനത്തിന്റെ വിവരങ്ങൾ & Shop ID</h2>
                 <button onclick="closeModal('shop-settings-modal')" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer">
@@ -853,6 +853,9 @@
             appId: "1:1001726356903:web:9e6328c610f2ba869d1a82"
         };
 
+        const SHARED_SHOP_ID_KEY = 'shared_pos_shop_id_v1';
+        const SHARED_SHOP_INFO_KEY = 'shared_hotel_shop_info_v1';
+
         const KEYS = {
             SHOP: 'kerala_parcel_pos_shop_v1',
             MENU: 'kerala_parcel_pos_menu_v1',
@@ -868,11 +871,29 @@
         };
 
         const MAIN_SHOP_STORAGE_KEYS = [
+            SHARED_SHOP_INFO_KEY,
             'kerala_pos_shop_v1',
             'malabar_pos_shop_v1',
             'hotel_pos_shop_v1',
             'pos_shop_info_v1',
             'shopInfo'
+        ];
+
+        const OPERATIONAL_STORAGE_KEYS_TO_WIPE = [
+            'kerala_pos_bills_v1',
+            'kerala_pos_seq_v1',
+            'kerala_pos_holds_v1',
+            'kerala_pos_order_v1',
+            'kerala_pos_tables_v1',
+            'kerala_pos_credits_v1',
+            'kerala_pos_stock_v1',
+            KEYS.ORDER,
+            KEYS.CUST,
+            KEYS.HOLDS,
+            KEYS.BILLS,
+            KEYS.BILL_SEQ,
+            KEYS.SITE_ACCOUNTS,
+            KEYS.SAVED_CONTRACTORS
         ];
 
         const VARIATION_GROUPS = {
@@ -942,6 +963,40 @@
         let pushTimer = null;
         let justSwitchedShopAt = 0;
 
+        function normalizeShopId(rawId) {
+            return String(rawId || 'malabar-default')
+                .trim()
+                .replace(/\s+/g, '-')
+                .toLowerCase() || 'malabar-default';
+        }
+
+        function syncShopIdFromShared() {
+            try {
+                const sharedId = (localStorage.getItem(SHARED_SHOP_ID_KEY) || '').trim();
+                if (sharedId) {
+                    const clean = normalizeShopId(sharedId);
+                    bizConfig.shopId = clean;
+                    return clean;
+                }
+            } catch (e) {}
+            const fallback = normalizeShopId(bizConfig.shopId || 'malabar-default');
+            bizConfig.shopId = fallback;
+            try {
+                localStorage.setItem(SHARED_SHOP_ID_KEY, fallback);
+            } catch (e) {}
+            return fallback;
+        }
+
+        function setSharedShopId(newShopId) {
+            const clean = normalizeShopId(newShopId);
+            bizConfig.shopId = clean;
+            try {
+                localStorage.setItem(SHARED_SHOP_ID_KEY, clean);
+                localStorage.setItem(KEYS.BIZ_CONFIG, JSON.stringify(bizConfig));
+            } catch (e) {}
+            return clean;
+        }
+
         function setSyncBadge(statusType) {
             const badge = document.getElementById('cloud-sync-badge');
             if (!badge) return;
@@ -977,12 +1032,14 @@
                     if (extracted && (extracted.name !== shopInfo.name || extracted.place !== shopInfo.place)) {
                         shopInfo = { ...shopInfo, ...extracted };
                         updated = true;
+                        break;
                     }
                 } catch (e) {}
             }
             if (updated) {
                 try {
                     localStorage.setItem(KEYS.SHOP, JSON.stringify(shopInfo));
+                    localStorage.setItem(SHARED_SHOP_INFO_KEY, JSON.stringify(shopInfo));
                 } catch (e) {}
             }
             return updated;
@@ -990,7 +1047,13 @@
 
         function writeShopInfoToMainStorage(info) {
             const payload = { name: info.name, place: info.place };
+            try {
+                localStorage.setItem(SHARED_SHOP_INFO_KEY, JSON.stringify(payload));
+                localStorage.setItem(KEYS.SHOP, JSON.stringify(payload));
+            } catch (e) {}
+
             MAIN_SHOP_STORAGE_KEYS.forEach(key => {
+                if (key === SHARED_SHOP_INFO_KEY) return;
                 try {
                     const existing = localStorage.getItem(key);
                     if (existing) {
@@ -1008,7 +1071,7 @@
             } catch (e) {}
         }
 
-        function resetShopOperationalData() {
+        function resetShopOperationalData(newShopName, newShopPlace, newShopId) {
             currentOrder = {};
             deliveryCharge = 0;
             syncDeliveryChargeInput();
@@ -1019,7 +1082,22 @@
             billSequence = 101;
             siteAccounts = [];
             savedContractors = [];
+            customTagsByGroup = {};
+
+            shopInfo = {
+                name: (newShopName || newShopId || 'പുതിയ ഹോട്ടൽ').trim(),
+                place: (newShopPlace || '').trim()
+            };
+            setSharedShopId(newShopId);
             justSwitchedShopAt = Date.now();
+
+            OPERATIONAL_STORAGE_KEYS_TO_WIPE.forEach(k => {
+                try { localStorage.removeItem(k); } catch (e) {}
+            });
+            try { localStorage.removeItem(KEYS.CUSTOM_TAGS); } catch (e) {}
+
+            writeShopInfoToMainStorage(shopInfo);
+            saveLocalOnly();
         }
 
         /* ---------------- Delivery / Auto Charge Helpers ---------------- */
@@ -1482,10 +1560,10 @@
                                 : `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-extrabold text-[11px]">തിരിച്ചു കിട്ടിയത് -₹${en.amount}${methodTag}</span>`);
 
                         return `
-                            <div class="flex items-center justify-between gap-2 py-1.5 border-b border-stone-100 last:border-b-0 text-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-stone-100 last:border-b-0 text-xs">
                                 <div class="min-w-0 flex-1">
-                                    <span class="font-bold text-stone-500">${escapeHtml(en.date || '')}</span>
-                                    <span class="font-semibold text-stone-800 ml-1.5">${escapeHtml(en.note || '')}</span>
+                                    <span class="font-bold text-stone-500 whitespace-nowrap">${escapeHtml(en.date || '')}</span>
+                                    <span class="font-semibold text-stone-800 ml-1.5 break-words">${escapeHtml(en.note || '')}</span>
                                 </div>
                                 <div class="flex items-center gap-1.5 flex-shrink-0">
                                     ${badge}
@@ -1588,7 +1666,6 @@
             setPaymentEntryMethod('cash');
 
             openModal('payment-entry-modal');
-            setTimeout(() => document.getElementById('pay-modal-amount')?.focus(), 80);
         }
 
         function openEditSiteEntryModal(siteAccId, entryId) {
@@ -1885,7 +1962,7 @@
         }
 
         function getBaseShopId() {
-            return (bizConfig.shopId || 'malabar-default').trim() || 'malabar-default';
+            return normalizeShopId(syncShopIdFromShared());
         }
 
         function getParcelDocId() {
@@ -1926,15 +2003,18 @@
 
                 if (parcelSnap.exists()) {
                     const data = parcelSnap.data();
-                    const parcelShop = extractShopInfoFromRaw(data);
-                    if (parcelShop) shopInfo = { ...shopInfo, ...parcelShop };
-                    if (Array.isArray(data.menuItems)) menuItems = data.menuItems;
+                    const recentlySwitched = (Date.now() - justSwitchedShopAt) < 4000;
 
-                    const recentlySwitched = (Date.now() - justSwitchedShopAt) < 3500;
                     if (!recentlySwitched) {
+                        const parcelShop = extractShopInfoFromRaw(data);
+                        if (parcelShop && parcelShop.name) {
+                            shopInfo = { ...shopInfo, ...parcelShop };
+                            writeShopInfoToMainStorage(shopInfo);
+                        }
+                        if (Array.isArray(data.menuItems)) menuItems = data.menuItems;
                         if (data.currentOrder) currentOrder = data.currentOrder;
                         if (data.customTagsByGroup && typeof data.customTagsByGroup === 'object') {
-                            customTagsByGroup = Object.assign({}, customTagsByGroup, data.customTagsByGroup);
+                            customTagsByGroup = Object.assign({}, data.customTagsByGroup);
                         }
                         if (Array.isArray(data.siteAccounts)) siteAccounts = data.siteAccounts;
                         if (Array.isArray(data.savedContractors)) savedContractors = data.savedContractors;
@@ -2003,8 +2083,18 @@
             return new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
         }
 
-        window.addEventListener('storage', (e) => {
+        window.addEventListener('storage', async (e) => {
             if (!e.key) return;
+            if (e.key === SHARED_SHOP_ID_KEY) {
+                const prevId = bizConfig.shopId;
+                const nextId = syncShopIdFromShared();
+                if (nextId !== prevId) {
+                    resetShopOperationalData(shopInfo.name, shopInfo.place, nextId);
+                    renderAll();
+                    await initFirebaseSync();
+                }
+                return;
+            }
             if (MAIN_SHOP_STORAGE_KEYS.includes(e.key) || e.key === KEYS.SHOP) {
                 if (syncShopInfoFromMainStorage()) {
                     renderHeader();
@@ -2028,6 +2118,7 @@
 
         document.addEventListener('DOMContentLoaded', async () => {
             loadState();
+            syncShopIdFromShared();
             syncShopInfoFromMainStorage();
             document.getElementById('header-date').textContent = getTodayDDMMYYYY();
             updateOwnerPanelUI();
@@ -2052,6 +2143,7 @@
                         firebase: Object.assign({ ...DEFAULT_FIREBASE_CONFIG }, parsedBiz.firebase || {})
                     });
                 }
+                syncShopIdFromShared();
 
                 const savedShop = localStorage.getItem(KEYS.SHOP);
                 if (savedShop) {
@@ -2092,6 +2184,7 @@
 
         function saveLocalOnly() {
             try {
+                localStorage.setItem(SHARED_SHOP_ID_KEY, normalizeShopId(bizConfig.shopId));
                 localStorage.setItem(KEYS.BIZ_CONFIG, JSON.stringify(bizConfig));
                 localStorage.setItem(KEYS.SHOP, JSON.stringify(shopInfo));
                 localStorage.setItem(KEYS.MENU, JSON.stringify(menuItems));
@@ -2933,6 +3026,7 @@
         }
 
         function openShopSettingsModal() {
+            syncShopIdFromShared();
             syncShopInfoFromMainStorage();
             const fb = getActiveFirebaseConfig();
             document.getElementById('setting-hotel-name').value = shopInfo.name;
@@ -2982,11 +3076,16 @@
                     note: rawNote || defaultNote
                 });
 
+                if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                    document.activeElement.blur();
+                }
+
                 saveState();
                 closeModal('payment-entry-modal');
                 renderHeader();
                 updateHeaderSiteDueBadge();
                 renderSiteLedgerModal();
+                openModal('site-ledger-modal');
                 showToast(`${acc.site} അക്കൗണ്ടിൽ ₹${amt} (${formatMethodLabel(method)}) ചേർത്തു!`);
             });
 
@@ -3129,7 +3228,7 @@
                 e.preventDefault();
                 const name = document.getElementById('setting-hotel-name').value.trim();
                 const place = document.getElementById('setting-hotel-place').value.trim();
-                const shopId = (document.getElementById('setting-shop-id').value || 'malabar-default').trim().replace(/\s+/g, '-').toLowerCase();
+                const shopId = normalizeShopId(document.getElementById('setting-shop-id').value || 'malabar-default');
 
                 const apiKey = (document.getElementById('setting-fb-apikey').value || '').trim();
                 const projectId = (document.getElementById('setting-fb-projectid').value || '').trim();
@@ -3138,8 +3237,9 @@
 
                 if (!name) return;
 
-                const isSwitchingShop = shopId !== bizConfig.shopId;
-                shopInfo = { name, place };
+                const prevShopId = getBaseShopId();
+                const isSwitchingShop = shopId !== prevShopId;
+
                 bizConfig = {
                     shopId,
                     firebase: {
@@ -3153,14 +3253,17 @@
                 };
 
                 if (isSwitchingShop) {
-                    resetShopOperationalData();
+                    resetShopOperationalData(name, place, shopId);
+                } else {
+                    shopInfo = { name, place };
+                    setSharedShopId(shopId);
+                    writeShopInfoToMainStorage(shopInfo);
+                    saveLocalOnly();
                 }
 
-                writeShopInfoToMainStorage(shopInfo);
-                saveLocalOnly();
                 renderAll();
                 closeModal('shop-settings-modal');
-                showToast('സ്ഥാപനത്തിന്റെ വിവരങ്ങൾ & Firebase സേവ് ചെയ്തു.');
+                showToast('സ്ഥാപനത്തിന്റെ വിവരങ്ങൾ & Shop ID സേവ് ചെയ്തു.');
                 await initFirebaseSync();
                 await pushToFirestore();
             });
@@ -3168,15 +3271,19 @@
 
         function openModal(id) {
             const el = document.getElementById(id);
+            if (!el) return;
             el.classList.remove('hidden');
             el.classList.add('flex');
+            el.style.display = 'flex';
             lucide.createIcons();
         }
 
         function closeModal(id) {
             const el = document.getElementById(id);
+            if (!el) return;
             el.classList.add('hidden');
             el.classList.remove('flex');
+            el.style.display = 'none';
         }
 
         function openConfirmDialog(title, msg, onYes) {
