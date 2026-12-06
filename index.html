@@ -1529,6 +1529,14 @@
             if (reqStaffPin && localPin === reqStaffPin) return true;
             return false;
         }
+const PAUSED_SHOP_IDS = [
+    // 7 ദിവസത്തെ ട്രയൽ കഴിഞ്ഞ് വാർഷിക പ്ലാൻ എടുക്കാത്ത Shop ID-കൾ ഇവിടെ ചേർക്കാം
+];
+
+function isShopPaused(shopId) {
+    const cleanId = String(shopId || '').trim().toLowerCase();
+    return PAUSED_SHOP_IDS.map(id => String(id).trim().toLowerCase()).includes(cleanId);
+}
 
         async function initFirebaseSync() {
             const cfg = getActiveFirebaseConfig();
@@ -1545,6 +1553,15 @@
                 cloudReady = true;
 
                 const activeShopId = (bizConfig.shopId || 'malabar-default').trim();
+                if (isShopPaused(activeShopId)) {
+    cloudReady = false;
+    setSyncBadge('offline');
+    if (typeof showToast === 'function') {
+        showToast('ട്രയൽ കാലാവധി കഴിഞ്ഞു. വാർഷിക പ്ലാൻ പുതുക്കുക.');
+    }
+    return;
+}
+
                 const shopDocRef = doc(firestoreDb, 'shops', activeShopId);
                 const initialSnap = await getDoc(shopDocRef);
 
