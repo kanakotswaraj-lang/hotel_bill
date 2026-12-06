@@ -1012,16 +1012,19 @@
         function extractShopInfoFromRaw(rawObj) {
             if (!rawObj || typeof rawObj !== 'object') return null;
             const target = rawObj.shopInfo && typeof rawObj.shopInfo === 'object' ? rawObj.shopInfo : rawObj;
-            const name = (target.name || target.hotelName || target.shopName || '').trim();
-            const place = (target.place || target.location || target.address || '').trim();
+            const name = String(target.name ?? target.hotelName ?? target.shopName ?? '').trim();
+            const place = String(target.place ?? target.location ?? target.address ?? '').trim();
             if (!name && !place) return null;
             return {
                 name: name || shopInfo.name,
-                place: place || shopInfo.place
+                place: place
             };
         }
 
         function syncShopInfoFromMainStorage() {
+            if ((Date.now() - justSwitchedShopAt) < 10000) {
+                return false;
+            }
             let updated = false;
             for (const key of MAIN_SHOP_STORAGE_KEYS) {
                 try {
@@ -1029,7 +1032,7 @@
                     if (!raw) continue;
                     const parsed = JSON.parse(raw);
                     const extracted = extractShopInfoFromRaw(parsed);
-                    if (extracted && (extracted.name !== shopInfo.name || extracted.place !== shopInfo.place)) {
+                    if (extracted && extracted.name && (extracted.name !== shopInfo.name || extracted.place !== shopInfo.place)) {
                         shopInfo = { ...shopInfo, ...extracted };
                         updated = true;
                         break;
@@ -1046,7 +1049,10 @@
         }
 
         function writeShopInfoToMainStorage(info) {
-            const payload = { name: info.name, place: info.place };
+            const payload = {
+                name: String(info.name || '').trim(),
+                place: String(info.place || '').trim()
+            };
             try {
                 localStorage.setItem(SHARED_SHOP_INFO_KEY, JSON.stringify(payload));
                 localStorage.setItem(KEYS.SHOP, JSON.stringify(payload));
@@ -1064,11 +1070,9 @@
                             return;
                         }
                     }
+                    localStorage.setItem(key, JSON.stringify(payload));
                 } catch (e) {}
             });
-            try {
-                localStorage.setItem('kerala_pos_shop_v1', JSON.stringify(payload));
-            } catch (e) {}
         }
 
         function resetShopOperationalData(newShopName, newShopPlace, newShopId) {
@@ -1085,8 +1089,8 @@
             customTagsByGroup = {};
 
             shopInfo = {
-                name: (newShopName || newShopId || 'പുതിയ ഹോട്ടൽ').trim(),
-                place: (newShopPlace || '').trim()
+                name: String(newShopName || newShopId || 'പുതിയ ഹോട്ടൽ').trim(),
+                place: String(newShopPlace || '').trim()
             };
             setSharedShopId(newShopId);
             justSwitchedShopAt = Date.now();
@@ -2005,7 +2009,7 @@
 
                 if (parcelSnap.exists()) {
                     const data = parcelSnap.data();
-                    const recentlySwitched = (Date.now() - justSwitchedShopAt) < 4000;
+                    const recentlySwitched = (Date.now() - justSwitchedShopAt) < 10000;
 
                     if (!recentlySwitched) {
                         const parcelShop = extractShopInfoFromRaw(data);
@@ -2023,6 +2027,8 @@
                         if (data.holdSlots) holdSlots = Object.assign({ h1: null, h2: null, h3: null }, data.holdSlots);
                         if (Array.isArray(data.completedBills)) completedBills = data.completedBills;
                         if (data.billSequence) billSequence = parseInt(data.billSequence, 10) || billSequence;
+                    } else {
+                        writeShopInfoToMainStorage(shopInfo);
                     }
                     saveLocalOnly();
                     renderAll();
@@ -2373,8 +2379,14 @@
         }
 
         function renderHeader() {
-            document.getElementById('header-hotel-name').textContent = shopInfo.name;
-            document.getElementById('header-hotel-place').textContent = `${shopInfo.place} • പാർസൽ സർവീസ്`;
+            const nameEl = document.getElementById('header-hotel-name');
+            const placeEl = document.getElementById('header-hotel-place');
+            if (nameEl) nameEl.textContent = shopInfo.name || '';
+            if (placeEl) {
+                placeEl.textContent = shopInfo.place
+                    ? `${shopInfo.place} • പാർസൽ സർവീസ്`
+                    : 'പാർസൽ സർവീസ്';
+            }
 
             const todayStr = getTodayDDMMYYYY();
             const todaysBills = completedBills.filter(b => b.date === todayStr);
@@ -3031,8 +3043,8 @@
             syncShopIdFromShared();
             syncShopInfoFromMainStorage();
             const fb = getActiveFirebaseConfig();
-            document.getElementById('setting-hotel-name').value = shopInfo.name;
-            document.getElementById('setting-hotel-place').value = shopInfo.place;
+            document.getElementById('setting-hotel-name').value = shopInfo.name || '';
+            document.getElementById('setting-hotel-place').value = shopInfo.place || '';
             document.getElementById('setting-shop-id').value = bizConfig.shopId || 'malabar-default';
             document.getElementById('setting-fb-apikey').value = fb.apiKey || '';
             document.getElementById('setting-fb-projectid').value = fb.projectId || '';
@@ -3235,14 +3247,19 @@
 
             document.getElementById('shop-settings-form').addEventListener('submit', async (e) => {
                 e.preventDefault();
-                const name = document.getElementById('setting-hotel-name').value.trim();
-                const place = document.getElementById('setting-hotel-place').value.trim();
-                const shopId = normalizeShopId(document.getElementById('setting-shop-id').value || 'malabar-default');
+                if (pushTimer) {
+                    clearTimeout(pushTimer);
+                    pushTimer = null;
+                }
 
-                const apiKey = (document.getElementById('setting-fb-apikey').value || '').trim();
-                const projectId = (document.getElementById('setting-fb-projectid').value || '').trim();
-                const authDomain = (document.getElementById('setting-fb-authdomain').value || (projectId ? `${projectId}.firebaseapp.com` : '')).trim();
-                const appId = (document.getElementById('setting-fb-appid').value || '').trim();
+                const name = (document.getElementById('setting-hotel-name')?.value || '').trim();
+                const place = (document.getElementById('setting-hotel-place')?.value || '').trim();
+                const shopId = normalizeShopId(document.getElementById('setting-shop-id')?.value || 'malabar-default');
+
+                const apiKey = (document.getElementById('setting-fb-apikey')?.value || '').trim();
+                const projectId = (document.getElementById('setting-fb-projectid')?.value || '').trim();
+                const authDomain = (document.getElementById('setting-fb-authdomain')?.value || (projectId ? `${projectId}.firebaseapp.com` : '')).trim();
+                const appId = (document.getElementById('setting-fb-appid')?.value || '').trim();
 
                 if (!name) return;
 
@@ -3270,9 +3287,14 @@
                     saveLocalOnly();
                 }
 
+                shopInfo = { name, place };
+                writeShopInfoToMainStorage(shopInfo);
+                saveLocalOnly();
+
                 renderAll();
                 closeModal('shop-settings-modal');
-                showToast('സ്ഥാപനത്തിന്റെ വിവരങ്ങൾ & Shop ID സേവ് ചെയ്തു.');
+                showToast(`"${name}" (${shopId}) സേവ് ചെയ്തു.`);
+
                 await initFirebaseSync();
                 await pushToFirestore();
             });
