@@ -339,7 +339,7 @@
     <div id="thermal-print-area"></div>
 
     <!-- Payment Recovery / Advance / Partial Settlement Modal (Cash / UPI) -->
-    <div id="payment-entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+    <div id="payment-entry-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl max-w-md w-full p-4 sm:p-6 shadow-2xl border-2 border-emerald-400 space-y-3.5 my-auto max-h-[88vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-2.5 border-b border-stone-200 sticky top-0 bg-white z-10">
                 <div>
@@ -392,7 +392,7 @@
     </div>
 
     <!-- Edit Saved Bill Modal (Daily Report) -->
-    <div id="edit-bill-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+    <div id="edit-bill-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-2 border-amber-300 space-y-4 my-auto max-h-[88vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-2.5 border-b border-stone-200">
                 <div>
@@ -427,7 +427,7 @@
     </div>
 
     <!-- Edit Site Ledger Entry Modal -->
-    <div id="edit-site-entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+    <div id="edit-site-entry-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-2 border-amber-300 space-y-4 my-auto max-h-[88vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-2.5 border-b border-stone-200">
                 <div>
@@ -825,7 +825,7 @@
     </div>
 
     <!-- Custom Confirmation Modal -->
-    <div id="confirm-dialog" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-4">
+    <div id="confirm-dialog" class="fixed inset-0 z-[70] hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center border border-stone-200">
             <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3">
                 <i data-lucide="alert-triangle" class="w-6 h-6"></i>
@@ -1554,20 +1554,20 @@
                         const isAdv = en.type === 'advance';
                         const methodTag = !isCredit ? ` (${formatMethodLabel(en.paymentMethod)})` : '';
                         const badge = isCredit
-                            ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-extrabold text-[11px]">കടം +₹${en.amount}</span>`
+                            ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-extrabold text-[11px] whitespace-nowrap">കടം +₹${en.amount}</span>`
                             : (isAdv
-                                ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold text-[11px]">അഡ്വാൻസ് -₹${en.amount}${methodTag}</span>`
-                                : `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-extrabold text-[11px]">തിരിച്ചു കിട്ടിയത് -₹${en.amount}${methodTag}</span>`);
+                                ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold text-[11px] whitespace-nowrap">അഡ്വാൻസ് -₹${en.amount}${methodTag}</span>`
+                                : `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-extrabold text-[11px] whitespace-nowrap">തിരിച്ചു കിട്ടിയത് -₹${en.amount}${methodTag}</span>`);
 
                         return `
-                            <div class="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-stone-100 last:border-b-0 text-xs">
-                                <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between gap-2 py-2 border-b border-stone-100 last:border-b-0 text-xs">
+                                <div class="min-w-0 flex-1 overflow-hidden">
                                     <span class="font-bold text-stone-500 whitespace-nowrap">${escapeHtml(en.date || '')}</span>
-                                    <span class="font-semibold text-stone-800 ml-1.5 break-words">${escapeHtml(en.note || '')}</span>
+                                    <span class="font-semibold text-stone-800 ml-1.5 whitespace-nowrap">${escapeHtml(en.note || '')}</span>
                                 </div>
                                 <div class="flex items-center gap-1.5 flex-shrink-0">
                                     ${badge}
-                                    <button type="button" onclick="openEditSiteEntryModal('${sAcc.id}', '${en.id}')" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-[11px] cursor-pointer" title="എൻട്രി എഡിറ്റ് ചെയ്യുക">എഡിറ്റ്</button>
+                                    <button type="button" onclick="openEditSiteEntryModal('${sAcc.id}', '${en.id}')" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-[11px] whitespace-nowrap cursor-pointer" title="എൻട്രി എഡിറ്റ് ചെയ്യുക">എഡിറ്റ്</button>
                                     <button type="button" onclick="deleteSiteEntry('${sAcc.id}', '${en.id}')" class="text-stone-400 hover:text-rose-600 px-1 cursor-pointer" title="എൻട്രി ഒഴിവാക്കുക">×</button>
                                 </div>
                             </div>
@@ -1588,7 +1588,7 @@
                                 </span>
                             </div>
 
-                            <div class="max-h-40 overflow-y-auto pr-1">${entriesHtml || '<p class="text-xs text-stone-400">എൻട്രികൾ ഇല്ല</p>'}</div>
+                            <div class="max-h-40 overflow-y-auto overflow-x-auto pr-1">${entriesHtml || '<p class="text-xs text-stone-400">എൻട്രികൾ ഇല്ല</p>'}</div>
 
                             <div class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-stone-100">
                                 <button type="button" onclick="openPaymentEntryModal('${sAcc.id}', 'advance')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 cursor-pointer">
@@ -1717,6 +1717,7 @@
                     saveState();
                     renderHeader();
                     renderSiteLedgerModal();
+                    openModal('site-ledger-modal');
                     showToast(`${acc.site} കടം ₹${sum.netBalance} (${formatMethodLabel(chosenMethod)}) തീർത്തു!`);
                 }
             );
@@ -1729,6 +1730,7 @@
             saveState();
             renderHeader();
             renderSiteLedgerModal();
+            openModal('site-ledger-modal');
             showToast('എൻട്രി ഒഴിവാക്കി.');
         }
 
@@ -3086,6 +3088,9 @@
                 updateHeaderSiteDueBadge();
                 renderSiteLedgerModal();
                 openModal('site-ledger-modal');
+                setTimeout(() => {
+                    openModal('site-ledger-modal');
+                }, 0);
                 showToast(`${acc.site} അക്കൗണ്ടിൽ ₹${amt} (${formatMethodLabel(method)}) ചേർത്തു!`);
             });
 
@@ -3162,6 +3167,10 @@
                 renderHeader();
                 updateHeaderSiteDueBadge();
                 renderSiteLedgerModal();
+                openModal('site-ledger-modal');
+                setTimeout(() => {
+                    openModal('site-ledger-modal');
+                }, 0);
                 showToast('സൈറ്റ് എൻട്രി പുതുക്കി സേവ് ചെയ്തു!');
             });
 
