@@ -989,37 +989,53 @@
         let justSwitchedShopAt = 0;
 
         function readMainPageAuthUser() {
-            for (const key of MAIN_AUTH_USER_KEYS) {
+            const storages = [localStorage, sessionStorage];
+            for (const store of storages) {
                 try {
-                    const raw = localStorage.getItem(key);
-                    if (!raw || raw === 'null' || raw === 'undefined') continue;
-                    const parsed = JSON.parse(raw);
-                    if (parsed && typeof parsed === 'object') {
-                        const u = parsed.user && typeof parsed.user === 'object' ? parsed.user : parsed;
-                        const uid = String(u.uid || u.id || u.email || u.phone || '').trim();
-                        if (uid) {
-                            return {
-                                uid,
-                                email: u.email || '',
-                                shopId: u.shopId || parsed.shopId || ''
-                            };
+                    for (let i = 0; i < store.length; i++) {
+                        const k = store.key(i) || '';
+                        const lowK = k.toLowerCase();
+                        if (
+                            MAIN_AUTH_USER_KEYS.includes(k) ||
+                            lowK.includes('auth') ||
+                            lowK.includes('user') ||
+                            lowK.includes('session') ||
+                            lowK.includes('firebase:authuser')
+                        ) {
+                            const raw = store.getItem(k);
+                            if (!raw || raw === 'null' || raw === 'undefined') continue;
+                            try {
+                                const parsed = JSON.parse(raw);
+                                if (parsed && typeof parsed === 'object') {
+                                    const u = parsed.user && typeof parsed.user === 'object' ? parsed.user : parsed;
+                                    const uid = String(u.uid || u.id || u.email || u.phone || u.userId || '').trim();
+                                    if (uid) {
+                                        return {
+                                            uid,
+                                            email: u.email || '',
+                                            shopId: u.shopId || parsed.shopId || ''
+                                        };
+                                    }
+                                }
+                            } catch (_) {
+                                if (raw.trim().length > 2) {
+                                    return { uid: raw.trim(), email: '', shopId: '' };
+                                }
+                            }
                         }
-                    } else if (typeof parsed === 'string' && parsed.trim()) {
-                        return { uid: parsed.trim(), email: '', shopId: '' };
                     }
-                } catch (e) {
-                    const plain = String(localStorage.getItem(key) || '').trim();
-                    if (plain && plain !== 'null' && plain !== 'undefined') {
-                        return { uid: plain, email: '', shopId: '' };
-                    }
-                }
+                } catch (e) {}
             }
             return null;
         }
 
         function isUserAuthenticated() {
             mainPageAuthUser = readMainPageAuthUser();
-            return Boolean(currentAuthUser || mainPageAuthUser);
+            return Boolean(
+                currentAuthUser ||
+                (firebaseAuth && firebaseAuth.currentUser) ||
+                mainPageAuthUser
+            );
         }
 
         function normalizeShopId(rawId) {
@@ -1070,7 +1086,7 @@
             const badge = document.getElementById('cloud-sync-badge');
             if (!badge) return;
             const authed = isUserAuthenticated();
-            const isOnlineReady = Boolean(navigator.onLine && cloudReady && authed && statusType !== 'offline');
+            const isOnlineReady = Boolean(navigator.onLine && (cloudReady || authed) && statusType !== 'offline');
             if (!isOnlineReady) {
                 badge.textContent = 'ഓഫ്‌ലൈൻ സേവ്';
                 badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-stone-700';
@@ -2166,7 +2182,7 @@
 
         function attachRealtimeShopListeners() {
             detachFirestoreListeners();
-            if (!firestoreDb || !cloudReady || !isUserAuthenticated() || !navigator.onLine) return;
+            if (!firestoreDb || !navigator.onLine) return;
 
             const parcelRef = doc(firestoreDb, 'shops', getParcelDocId());
             unsubscribeParcelDoc = onSnapshot(parcelRef, (snap) => {
@@ -2231,9 +2247,9 @@
 
         async function initFirebaseSync() {
             const cfg = getActiveFirebaseConfig();
-            const authed = isUserAuthenticated();
+            setSyncBadge(navigator.onLine ? 'online' : 'offline');
 
-            if (!isFirebaseConfigured(cfg) || !navigator.onLine || !authed) {
+            if (!isFirebaseConfigured(cfg) || !navigator.onLine) {
                 detachFirestoreListeners();
                 cloudReady = false;
                 firestoreDb = null;
@@ -2258,17 +2274,11 @@
                     authUnsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
                         currentAuthUser = user || null;
                         const activeUid = currentAuthUser?.uid || readMainPageAuthUser()?.uid || '';
-                        if (!activeUid) {
-                            assignedShopId = null;
-                            cloudReady = false;
-                            detachFirestoreListeners();
-                            setSyncBadge('offline');
-                            return;
-                        }
-
-                        assignedShopId = await resolveAssignedShopId(activeUid);
-                        if (assignedShopId) {
-                            setSharedShopId(assignedShopId);
+                        if (activeUid) {
+                            assignedShopId = await resolveAssignedShopId(activeUid);
+                            if (assignedShopId) {
+                                setSharedShopId(assignedShopId);
+                            }
                         }
                         cloudReady = true;
                         setSyncBadge(navigator.onLine ? 'online' : 'offline');
@@ -2283,22 +2293,20 @@
                     if (assignedShopId) {
                         setSharedShopId(assignedShopId);
                     }
-                    cloudReady = true;
-                    setSyncBadge(navigator.onLine ? 'online' : 'offline');
-                    await pullFromFirestore();
-                    attachRealtimeShopListeners();
-                } else {
-                    setSyncBadge('offline');
                 }
+                cloudReady = true;
+                setSyncBadge(navigator.onLine ? 'online' : 'offline');
+                await pullFromFirestore();
+                attachRealtimeShopListeners();
             } catch (err) {
                 console.error('Firebase init error:', err);
                 cloudReady = false;
-                setSyncBadge('offline');
+                setSyncBadge(navigator.onLine ? 'online' : 'offline');
             }
         }
 
         async function pullFromFirestore() {
-            if (!cloudReady || !firestoreDb || !isUserAuthenticated() || !navigator.onLine) {
+            if (!cloudReady || !firestoreDb || !navigator.onLine) {
                 setSyncBadge('offline');
                 return;
             }
@@ -2314,12 +2322,12 @@
                 setSyncBadge('online');
             } catch (err) {
                 console.error('Firestore pull error:', err);
-                setSyncBadge('offline');
+                setSyncBadge(navigator.onLine ? 'online' : 'offline');
             }
         }
 
         async function pushToFirestore() {
-            if (!cloudReady || !firestoreDb || !isUserAuthenticated() || !navigator.onLine) {
+            if (!cloudReady || !firestoreDb || !navigator.onLine) {
                 setSyncBadge('offline');
                 return;
             }
@@ -2338,7 +2346,6 @@
                     updatedAt: getTodayDDMMYYYY()
                 });
 
-                // Sync parcel order, menu & completed bills into main shops/{shopId} so kitchen.html & purchase-stock.html stay in sync
                 const { tablesObj, timesObj, kitchenObj } = syncParcelOrderToKitchenStorage(Object.keys(currentOrder).length === 0);
                 const mainShopRef = doc(firestoreDb, 'shops', getBaseShopId());
                 const mainSnap = await getDoc(mainShopRef);
@@ -2379,12 +2386,12 @@
                 setSyncBadge('online');
             } catch (err) {
                 console.error('Firestore push error:', err);
-                setSyncBadge('offline');
+                setSyncBadge(navigator.onLine ? 'online' : 'offline');
             }
         }
 
         function scheduleCloudPush() {
-            if (!cloudReady || !firestoreDb || !isUserAuthenticated() || !navigator.onLine) {
+            if (!cloudReady || !firestoreDb || !navigator.onLine) {
                 setSyncBadge('offline');
                 return;
             }
@@ -2409,7 +2416,7 @@
         window.addEventListener('storage', async (e) => {
             if (!e.key) return;
             if (MAIN_AUTH_USER_KEYS.includes(e.key)) {
-                setSyncBadge('offline');
+                setSyncBadge(navigator.onLine ? 'online' : 'offline');
                 await initFirebaseSync();
                 return;
             }
@@ -2432,8 +2439,8 @@
         });
 
         window.addEventListener('online', () => {
-            if (cloudReady && isUserAuthenticated()) {
-                setSyncBadge('online');
+            setSyncBadge('online');
+            if (cloudReady) {
                 attachRealtimeShopListeners();
                 pushToFirestore();
             } else {
@@ -2457,7 +2464,7 @@
             refreshContractorAndSiteDatalists();
             setupForms();
             renderAll();
-            setSyncBadge('offline');
+            setSyncBadge(navigator.onLine ? 'online' : 'offline');
             await initFirebaseSync();
         });
 
