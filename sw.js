@@ -1,8 +1,10 @@
-const CACHE_NAME = 'muthalali-kanakku-v1';
+const CACHE_NAME = 'muthalali-kanakku-v2';
 
 const CORE_ASSETS = [
     './',
     './index.html',
+    './kitchen.html',
+    './parcel.html',
     './purchase-stock.html',
     'https://cdn.tailwindcss.com',
     'https://unpkg.com/lucide@latest',
@@ -37,8 +39,15 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(req.url);
 
-    // Firebase / Firestore API calls shouldn't be served stale from cache
-    if (url.hostname.includes('firestore.googleapis.com') || url.hostname.includes('googleapis.com/google.firestore')) {
+    // Firebase / Firestore / Auth API calls shouldn't be served stale from cache
+    const isFirebaseApi =
+        url.hostname.includes('firestore.googleapis.com') ||
+        url.hostname.includes('googleapis.com/google.firestore') ||
+        url.hostname.includes('identitytoolkit.googleapis.com') ||
+        url.hostname.includes('securetoken.googleapis.com') ||
+        url.hostname.includes('firebaseio.com');
+
+    if (isFirebaseApi) {
         return;
     }
 
@@ -53,7 +62,15 @@ self.addEventListener('fetch', (event) => {
                     }
                     return res;
                 })
-                .catch(() => caches.match(req).then((cached) => cached || caches.match('./purchase-stock.html') || caches.match('./index.html')))
+                .catch(() =>
+                    caches.match(req).then((cached) =>
+                        cached ||
+                        caches.match('./index.html') ||
+                        caches.match('./kitchen.html') ||
+                        caches.match('./parcel.html') ||
+                        caches.match('./purchase-stock.html')
+                    )
+                )
         );
         return;
     }
