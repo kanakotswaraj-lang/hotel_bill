@@ -122,7 +122,7 @@
 
                     <div class="flex items-center gap-1.5 bg-stone-800 px-2.5 py-1.5 rounded-xl border border-stone-700">
                         <i data-lucide="calendar" class="w-4 h-4 text-amber-400"></i>
-                        <span id="header-date" class="text-xs sm:text-sm font-extrabold text-stone-100">29-11-2026</span>
+                        <span id="header-date" class="text-xs sm:text-sm font-extrabold text-stone-100">12-12-2026</span>
                     </div>
                 </div>
             </div>
@@ -130,10 +130,16 @@
             <!-- Supplier / Counter Quick Bar -->
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-extrabold text-amber-300">പാർസൽ ഓർഡർ ബില്ലിംഗ്</span>
-                <a href="index.html" class="flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border border-amber-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
-                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                    <span>മെയിൻ ബില്ലിംഗ്</span>
-                </a>
+                <div class="flex items-center gap-2">
+                    <a href="kitchen.html" class="flex items-center gap-1.5 bg-orange-500 hover:bg-orange-400 active:scale-95 text-stone-950 border border-orange-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+                        <i data-lucide="chef-hat" class="w-4 h-4"></i>
+                        <span>കിച്ചൻ ബോർഡ്</span>
+                    </a>
+                    <a href="index.html" class="flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border border-amber-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        <span>മെയിൻ ബില്ലിംഗ്</span>
+                    </a>
+                </div>
             </div>
 
             <!-- Collapsible Owner / Accounts Section (Hidden by Default) -->
@@ -443,7 +449,7 @@
                 <input type="hidden" id="edit-site-entry-id">
                 <div>
                     <label class="block text-xs font-extrabold text-stone-700 mb-1">എൻട്രി തരം</label>
-                    <select id="edit-site-entry-type" class="w-full px-3 py-2 text-xs sm:text-sm font-extrabold border border-stone-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <select id="edit-site-entry-type" onchange="toggleEditSiteMethod()" class="w-full px-3 py-2 text-xs sm:text-sm font-extrabold border border-stone-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
                         <option value="credit">📒 കടം / പാർസൽ (+ തുക)</option>
                         <option value="advance">💵 അഡ്വാൻസ് വരവ് (- കുറയ്ക്കും)</option>
                         <option value="settlement">✓ സെറ്റിൽമെന്റ് (- കുറയ്ക്കും)</option>
@@ -612,7 +618,7 @@
             <div class="flex items-center justify-between pb-3 border-b border-stone-200">
                 <div>
                     <h2 class="text-xl font-extrabold text-stone-900">ഇന്നത്തെ വിറ്റുവരവ് & കടം റിപ്പോർട്ട്</h2>
-                    <p id="report-date-subtitle" class="text-xs font-bold text-stone-500 mt-0.5">തീയതി: 29-11-2026</p>
+                    <p id="report-date-subtitle" class="text-xs font-bold text-stone-500 mt-0.5">തീയതി: 12-12-2026</p>
                 </div>
                 <button onclick="closeModal('daily-report-modal')" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -829,7 +835,7 @@
         </div>
     </div>
 
-    <!-- Firebase SDK (Modular v11) + Auth-Aware Offline-First Parcel/Credit/Site Ledger POS Logic -->
+    <!-- Firebase SDK (Modular v11) + Kitchen Live Sync + Main-Page Auth Synced Parcel/Credit/Site Ledger POS Logic -->
     <script type="module">
         import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
@@ -847,6 +853,15 @@
         const SHARED_SHOP_ID_KEY = 'shared_pos_shop_id_v1';
         const SHARED_SHOP_INFO_KEY = 'shared_hotel_shop_info_v1';
         const PARCEL_SHARED_SUMMARY_KEY = 'kerala_parcel_pos_summary_v1';
+        const MAIN_AUTH_USER_KEYS = [
+            'kerala_pos_auth_user_v1',
+            'pos_auth_user_v1',
+            'hotel_pos_auth_v1',
+            'loggedInUser',
+            'currentUser',
+            'authUser',
+            'userSession'
+        ];
 
         const KEYS = {
             SHOP: 'kerala_parcel_pos_shop_v1',
@@ -859,7 +874,11 @@
             BIZ_CONFIG: 'kerala_parcel_pos_biz_cfg_v1',
             CUSTOM_TAGS: 'kerala_parcel_pos_custom_tags_v1',
             SITE_ACCOUNTS: 'kerala_parcel_pos_site_accounts_v1',
-            SAVED_CONTRACTORS: 'kerala_parcel_pos_saved_contractors_v1'
+            SAVED_CONTRACTORS: 'kerala_parcel_pos_saved_contractors_v1',
+            MAIN_TABLES: 'kerala_hotel_pos_tables_v1',
+            MAIN_TABLE_TIMES: 'kerala_hotel_pos_table_times_v1',
+            MAIN_KITCHEN: 'kerala_hotel_pos_kitchen_v1',
+            MAIN_PARCEL: 'kerala_hotel_pos_parcel_v1'
         };
 
         const MAIN_SHOP_STORAGE_KEYS = [
@@ -956,10 +975,45 @@
         let firestoreDb = null;
         let firebaseAuth = null;
         let currentAuthUser = null;
+        let mainPageAuthUser = null;
         let assignedShopId = null;
         let cloudReady = false;
         let pushTimer = null;
         let justSwitchedShopAt = 0;
+
+        function readMainPageAuthUser() {
+            for (const key of MAIN_AUTH_USER_KEYS) {
+                try {
+                    const raw = localStorage.getItem(key);
+                    if (!raw || raw === 'null' || raw === 'undefined') continue;
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        const u = parsed.user && typeof parsed.user === 'object' ? parsed.user : parsed;
+                        const uid = String(u.uid || u.id || u.email || u.phone || '').trim();
+                        if (uid) {
+                            return {
+                                uid,
+                                email: u.email || '',
+                                shopId: u.shopId || parsed.shopId || ''
+                            };
+                        }
+                    } else if (typeof parsed === 'string' && parsed.trim()) {
+                        return { uid: parsed.trim(), email: '', shopId: '' };
+                    }
+                } catch (e) {
+                    const plain = String(localStorage.getItem(key) || '').trim();
+                    if (plain && plain !== 'null' && plain !== 'undefined') {
+                        return { uid: plain, email: '', shopId: '' };
+                    }
+                }
+            }
+            return null;
+        }
+
+        function isUserAuthenticated() {
+            mainPageAuthUser = readMainPageAuthUser();
+            return Boolean(currentAuthUser || mainPageAuthUser);
+        }
 
         function normalizeShopId(rawId) {
             return String(rawId || 'malabar-default')
@@ -972,6 +1026,12 @@
             if (assignedShopId) {
                 bizConfig.shopId = assignedShopId;
                 return assignedShopId;
+            }
+            const mainAuth = readMainPageAuthUser();
+            if (mainAuth && mainAuth.shopId) {
+                const cleanAuthShop = normalizeShopId(mainAuth.shopId);
+                bizConfig.shopId = cleanAuthShop;
+                return cleanAuthShop;
             }
             try {
                 const sharedId = (localStorage.getItem(SHARED_SHOP_ID_KEY) || '').trim();
@@ -1002,13 +1062,55 @@
         function setSyncBadge(statusType) {
             const badge = document.getElementById('cloud-sync-badge');
             if (!badge) return;
-            const isOnlineReady = Boolean(navigator.onLine && cloudReady && currentAuthUser && statusType !== 'offline');
+            const authed = isUserAuthenticated();
+            const isOnlineReady = Boolean(navigator.onLine && cloudReady && authed && statusType !== 'offline');
             if (!isOnlineReady) {
                 badge.textContent = 'ഓഫ്‌ലൈൻ സേവ്';
                 badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-stone-700';
             } else {
                 badge.textContent = 'ഓൺലൈൻ സേവ്';
                 badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white border border-emerald-400 shadow-xs';
+            }
+        }
+
+        function syncParcelOrderToKitchenStorage(clearParcel = false) {
+            try {
+                const rawTables = localStorage.getItem(KEYS.MAIN_TABLES);
+                const tablesObj = rawTables ? JSON.parse(rawTables) : {};
+                const rawTimes = localStorage.getItem(KEYS.MAIN_TABLE_TIMES);
+                const timesObj = rawTimes ? JSON.parse(rawTimes) : {};
+                const rawKitchen = localStorage.getItem(KEYS.MAIN_KITCHEN);
+                const kitchenObj = rawKitchen ? JSON.parse(rawKitchen) : {};
+
+                const activeItems = {};
+                if (!clearParcel) {
+                    Object.entries(currentOrder || {}).forEach(([k, q]) => {
+                        const qty = parseInt(q, 10) || 0;
+                        if (qty > 0) activeItems[k] = qty;
+                    });
+                }
+
+                if (Object.keys(activeItems).length > 0) {
+                    tablesObj.parcel = { s1: activeItems, s2: {}, s3: {}, s4: {} };
+                    if (!timesObj.parcel) timesObj.parcel = getCurrentTime12Hr();
+                    if (!kitchenObj.parcel) kitchenObj.parcel = 'new';
+                } else {
+                    delete tablesObj.parcel;
+                    delete timesObj.parcel;
+                    delete kitchenObj.parcel;
+                }
+
+                localStorage.setItem(KEYS.MAIN_TABLES, JSON.stringify(tablesObj));
+                localStorage.setItem(KEYS.MAIN_TABLE_TIMES, JSON.stringify(timesObj));
+                localStorage.setItem(KEYS.MAIN_KITCHEN, JSON.stringify(kitchenObj));
+                localStorage.setItem(KEYS.MAIN_PARCEL, JSON.stringify({
+                    name: customerInfo.name || '',
+                    phone: customerInfo.phone || '',
+                    address: customerInfo.address || ''
+                }));
+                return { tablesObj, timesObj, kitchenObj };
+            } catch (e) {
+                return { tablesObj: {}, timesObj: {}, kitchenObj: {} };
             }
         }
 
@@ -1126,6 +1228,7 @@
                 try { localStorage.removeItem(k); } catch (e) {}
             });
             try { localStorage.removeItem(KEYS.CUSTOM_TAGS); } catch (e) {}
+            syncParcelOrderToKitchenStorage(true);
 
             writeShopInfoToMainStorage(shopInfo);
             saveLocalOnly();
@@ -1494,6 +1597,13 @@
             }
         }
 
+        function toggleEditSiteMethod() {
+            const typeEl = document.getElementById('edit-site-entry-type');
+            const wrapEl = document.getElementById('edit-site-method-wrap');
+            if (!typeEl || !wrapEl) return;
+            wrapEl.style.display = typeEl.value === 'credit' ? 'none' : 'block';
+        }
+
         function updateHeaderSiteDueBadge() {
             const badge = document.getElementById('header-site-due-badge');
             if (!badge) return;
@@ -1710,6 +1820,7 @@
             document.getElementById('edit-site-entry-method').value = normalizeMethod(entry.paymentMethod);
             document.getElementById('edit-site-entry-amount').value = entry.amount || 0;
             document.getElementById('edit-site-entry-note').value = entry.note || '';
+            toggleEditSiteMethod();
 
             openModal('edit-site-entry-modal');
         }
@@ -2014,8 +2125,9 @@
 
         async function initFirebaseSync() {
             const cfg = getActiveFirebaseConfig();
+            const authed = isUserAuthenticated();
 
-            if (!isFirebaseConfigured(cfg) || !navigator.onLine) {
+            if (!isFirebaseConfigured(cfg) || !navigator.onLine || !authed) {
                 cloudReady = false;
                 firestoreDb = null;
                 setSyncBadge('offline');
@@ -2038,14 +2150,15 @@
 
                     authUnsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
                         currentAuthUser = user || null;
-                        if (!currentAuthUser) {
+                        const activeUid = currentAuthUser?.uid || readMainPageAuthUser()?.uid || '';
+                        if (!activeUid) {
                             assignedShopId = null;
                             cloudReady = false;
                             setSyncBadge('offline');
                             return;
                         }
 
-                        assignedShopId = await resolveAssignedShopId(currentAuthUser.uid);
+                        assignedShopId = await resolveAssignedShopId(activeUid);
                         if (assignedShopId) {
                             setSharedShopId(assignedShopId);
                         }
@@ -2053,9 +2166,11 @@
                         setSyncBadge(navigator.onLine ? 'online' : 'offline');
                         await pullFromFirestore();
                     });
-                } else if (firebaseAuth?.currentUser) {
-                    currentAuthUser = firebaseAuth.currentUser;
-                    assignedShopId = await resolveAssignedShopId(currentAuthUser.uid);
+                }
+
+                const activeUid = firebaseAuth?.currentUser?.uid || readMainPageAuthUser()?.uid || '';
+                if (activeUid) {
+                    assignedShopId = await resolveAssignedShopId(activeUid);
                     if (assignedShopId) {
                         setSharedShopId(assignedShopId);
                     }
@@ -2073,7 +2188,7 @@
         }
 
         async function pullFromFirestore() {
-            if (!cloudReady || !firestoreDb || !currentAuthUser || !navigator.onLine) {
+            if (!cloudReady || !firestoreDb || !isUserAuthenticated() || !navigator.onLine) {
                 setSyncBadge('offline');
                 return;
             }
@@ -2117,7 +2232,7 @@
         }
 
         async function pushToFirestore() {
-            if (!cloudReady || !firestoreDb || !currentAuthUser || !navigator.onLine) {
+            if (!cloudReady || !firestoreDb || !isUserAuthenticated() || !navigator.onLine) {
                 setSyncBadge('offline');
                 return;
             }
@@ -2135,6 +2250,24 @@
                     billSequence,
                     updatedAt: getTodayDDMMYYYY()
                 });
+
+                // Sync parcel order & menu into main shops/{shopId} so kitchen.html sees live parcel orders
+                const { tablesObj, timesObj, kitchenObj } = syncParcelOrderToKitchenStorage(Object.keys(currentOrder).length === 0);
+                const mainShopRef = doc(firestoreDb, 'shops', getBaseShopId());
+                await setDoc(mainShopRef, {
+                    shopInfo,
+                    menuItems,
+                    tableOrders: tablesObj,
+                    tableOrderTimes: timesObj,
+                    kitchenStatus: kitchenObj,
+                    parcelInfo: {
+                        name: customerInfo.name || '',
+                        phone: customerInfo.phone || '',
+                        address: customerInfo.address || ''
+                    },
+                    lastSyncedAt: Date.now()
+                }, { merge: true });
+
                 setSyncBadge('online');
             } catch (err) {
                 console.error('Firestore push error:', err);
@@ -2143,7 +2276,7 @@
         }
 
         function scheduleCloudPush() {
-            if (!cloudReady || !firestoreDb || !currentAuthUser || !navigator.onLine) {
+            if (!cloudReady || !firestoreDb || !isUserAuthenticated() || !navigator.onLine) {
                 setSyncBadge('offline');
                 return;
             }
@@ -2167,6 +2300,11 @@
 
         window.addEventListener('storage', async (e) => {
             if (!e.key) return;
+            if (MAIN_AUTH_USER_KEYS.includes(e.key)) {
+                setSyncBadge('offline');
+                await initFirebaseSync();
+                return;
+            }
             if (e.key === SHARED_SHOP_ID_KEY) {
                 const prevId = bizConfig.shopId;
                 const nextId = syncShopIdFromShared();
@@ -2186,7 +2324,7 @@
         });
 
         window.addEventListener('online', () => {
-            if (cloudReady && currentAuthUser) {
+            if (cloudReady && isUserAuthenticated()) {
                 setSyncBadge('online');
                 pushToFirestore();
             } else {
@@ -2264,7 +2402,7 @@
             }
         }
 
-        function saveLocalOnly() {
+        function saveLocalOnly(clearKitchenParcel = false) {
             try {
                 localStorage.setItem(SHARED_SHOP_ID_KEY, normalizeShopId(bizConfig.shopId));
                 localStorage.setItem(KEYS.BIZ_CONFIG, JSON.stringify(bizConfig));
@@ -2278,12 +2416,13 @@
                 localStorage.setItem(KEYS.HOLDS, JSON.stringify(holdSlots));
                 localStorage.setItem(KEYS.BILLS, JSON.stringify(completedBills));
                 localStorage.setItem(KEYS.BILL_SEQ, String(billSequence));
+                syncParcelOrderToKitchenStorage(clearKitchenParcel);
                 publishParcelSummaryForMainPage();
             } catch (e) {}
         }
 
-        function saveState() {
-            saveLocalOnly();
+        function saveState(clearKitchenParcel = false) {
+            saveLocalOnly(clearKitchenParcel);
             scheduleCloudPush();
         }
 
@@ -2410,7 +2549,7 @@
             syncDeliveryChargeInput();
             customerInfo = { name: '', phone: '', address: '', paymentMode: 'cash' };
             syncCustomerInputs();
-            saveState();
+            saveState(true);
             renderAll();
             showToast('ഓർഡർ ഹോൾഡിലേക്ക് മാറ്റി വെച്ചു!');
         }
@@ -2636,7 +2775,7 @@
                     syncDeliveryChargeInput();
                     customerInfo = { name: '', phone: '', address: '', paymentMode: 'cash' };
                     syncCustomerInputs();
-                    saveState();
+                    saveState(true);
                     renderAll();
                     showToast('ഓർഡർ ഒഴിവാക്കി.');
                 }
@@ -2773,7 +2912,7 @@
             syncDeliveryChargeInput();
             customerInfo = { name: '', phone: '', address: '', paymentMode: 'cash' };
             syncCustomerInputs();
-            saveState();
+            saveState(true);
             renderAll();
 
             showToast(`ബിൽ #${bill.billNo} (${bill.paymentMode === 'credit' ? 'സൈറ്റ് കടത്തിൽ ചേർത്തു' : 'റെഡി ക്യാഷ്'}) സേവ് ചെയ്തു!`);
@@ -3096,7 +3235,7 @@
                 () => {
                     menuItems = [];
                     currentOrder = {};
-                    saveState();
+                    saveState(true);
                     renderManageMenuList();
                     renderMenuGrid();
                     renderCart();
@@ -3175,9 +3314,6 @@
                 updateHeaderSiteDueBadge();
                 renderSiteLedgerModal();
                 openModal('site-ledger-modal');
-                setTimeout(() => {
-                    openModal('site-ledger-modal');
-                }, 0);
                 showToast(`${acc.site} അക്കൗണ്ടിൽ ₹${amt} (${formatMethodLabel(method)}) ചേർത്തു!`);
             });
 
@@ -3236,7 +3372,7 @@
                 if (!entry) return;
 
                 entry.type = newType;
-                entry.paymentMethod = newMethod;
+                entry.paymentMethod = newType === 'credit' ? undefined : newMethod;
                 entry.amount = newAmount;
                 entry.note = newNote || (newType === 'credit'
                     ? 'കടം'
@@ -3255,9 +3391,6 @@
                 updateHeaderSiteDueBadge();
                 renderSiteLedgerModal();
                 openModal('site-ledger-modal');
-                setTimeout(() => {
-                    openModal('site-ledger-modal');
-                }, 0);
                 showToast('സൈറ്റ് എൻട്രി പുതുക്കി സേവ് ചെയ്തു!');
             });
 
@@ -3437,6 +3570,7 @@
         window.openPaymentEntryModal = openPaymentEntryModal;
         window.setPaymentEntryMethod = setPaymentEntryMethod;
         window.toggleFormPaymentMethod = toggleFormPaymentMethod;
+        window.toggleEditSiteMethod = toggleEditSiteMethod;
         window.openEditSiteEntryModal = openEditSiteEntryModal;
         window.onCustomerContractorSelectChange = onCustomerContractorSelectChange;
         window.onCustomerSiteSelectChange = onCustomerSiteSelectChange;
