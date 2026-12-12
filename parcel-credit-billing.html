@@ -839,7 +839,7 @@
         </div>
     </div>
 
-    <!-- Firebase SDK (Modular v11) + Kitchen/Stock/Main Live Sync -->
+    <!-- Firebase SDK (Modular v11) + Auth-Aware Online/Offline Sync -->
     <script type="module">
         import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
@@ -983,10 +983,35 @@
         let firebaseAuth = null;
         let currentAuthUser = null;
         let mainPageAuthUser = null;
+        let authResolved = false;
         let assignedShopId = null;
         let cloudReady = false;
         let pushTimer = null;
         let justSwitchedShopAt = 0;
+
+        function clearStoredAuthKeys() {
+            const storages = [localStorage, sessionStorage];
+            for (const store of storages) {
+                try {
+                    const keysToRemove = [];
+                    for (let i = 0; i < store.length; i++) {
+                        const k = store.key(i) || '';
+                        const lowK = k.toLowerCase();
+                        if (
+                            MAIN_AUTH_USER_KEYS.includes(k) ||
+                            lowK.includes('auth') ||
+                            lowK.includes('session') ||
+                            lowK.includes('firebase:authuser')
+                        ) {
+                            keysToRemove.push(k);
+                        }
+                    }
+                    keysToRemove.forEach((k) => store.removeItem(k));
+                } catch (e) {}
+            }
+            mainPageAuthUser = null;
+            assignedShopId = null;
+        }
 
         function readMainPageAuthUser() {
             const storages = [localStorage, sessionStorage];
@@ -1030,12 +1055,14 @@
         }
 
         function isUserAuthenticated() {
+            if (currentAuthUser || (firebaseAuth && firebaseAuth.currentUser)) {
+                return true;
+            }
+            if (authResolved && !currentAuthUser) {
+                return false;
+            }
             mainPageAuthUser = readMainPageAuthUser();
-            return Boolean(
-                currentAuthUser ||
-                (firebaseAuth && firebaseAuth.currentUser) ||
-                mainPageAuthUser
-            );
+            return Boolean(mainPageAuthUser);
         }
 
         function normalizeShopId(rawId) {
@@ -1086,8 +1113,9 @@
             const badge = document.getElementById('cloud-sync-badge');
             if (!badge) return;
             const authed = isUserAuthenticated();
-            const isOnlineReady = Boolean(navigator.onLine && (cloudReady || authed) && statusType !== 'offline');
-            if (!isOnlineReady) {
+            const isOnlineAndLoggedIn = Boolean(navigator.onLine && authed && statusType !== 'offline');
+
+            if (!isOnlineAndLoggedIn) {
                 badge.textContent = 'ഓഫ്‌ലൈൻ സേവ്';
                 badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-stone-700';
             } else {
@@ -2182,7 +2210,7 @@
 
         function attachRealtimeShopListeners() {
             detachFirestoreListeners();
-            if (!firestoreDb || !navigator.onLine) return;
+            if (!firestoreDb || !navigator.onLine || !isUserAuthenticated()) return;
 
             const parcelRef = doc(firestoreDb, 'shops', getParcelDocId());
             unsubscribeParcelDoc = onSnapshot(parcelRef, (snap) => {
@@ -2247,7 +2275,7 @@
 
         async function initFirebaseSync() {
             const cfg = getActiveFirebaseConfig();
-            setSyncBadge(navigator.onLine ? 'online' : 'offline');
+            setSyncBadge(navigator.onLine && isUserAuthenticated() ? 'online' : 'offline');
 
             if (!isFirebaseConfigured(cfg) || !navigator.onLine) {
                 detachFirestoreListeners();
@@ -2272,19 +2300,33 @@
                     firebaseAuth = getAuth(firebaseApp);
 
                     authUnsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
+                        authResolved = true;
                         currentAuthUser = user || null;
-                        const activeUid = currentAuthUser?.uid || readMainPageAuthUser()?.uid || '';
-                        if (activeUid) {
-                            assignedShopId = await resolveAssignedShopId(activeUid);
-                            if (assignedShopId) {
-                                setSharedShopId(assignedShopId);
-                            }
+
+                        if (!currentAuthUser) {
+                            clearStoredAuthKeys();
+                            detachFirestoreListeners();
+                            cloudReady = false;
+                            setSyncBadge('offline');
+                            return;
+                        }
+
+                        assignedShopId = await resolveAssignedShopId(currentAuthUser.uid);
+                        if (assignedShopId) {
+                            setSharedShopId(assignedShopId);
                         }
                         cloudReady = true;
                         setSyncBadge(navigator.onLine ? 'online' : 'offline');
                         await pullFromFirestore();
                         attachRealtimeShopListeners();
                     });
+                }
+
+                if (!isUserAuthenticated()) {
+                    detachFirestoreListeners();
+                    cloudReady = false;
+                    setSyncBadge('offline');
+                    return;
                 }
 
                 const activeUid = firebaseAuth?.currentUser?.uid || readMainPageAuthUser()?.uid || '';
@@ -2301,12 +2343,12 @@
             } catch (err) {
                 console.error('Firebase init error:', err);
                 cloudReady = false;
-                setSyncBadge(navigator.onLine ? 'online' : 'offline');
+                setSyncBadge('offline');
             }
         }
 
         async function pullFromFirestore() {
-            if (!cloudReady || !firestoreDb || !navigator.onLine) {
+            if (!cloudReady || !firestoreDb || !navigator.onLine || !isUserAuthenticated()) {
                 setSyncBadge('offline');
                 return;
             }
@@ -2322,12 +2364,12 @@
                 setSyncBadge('online');
             } catch (err) {
                 console.error('Firestore pull error:', err);
-                setSyncBadge(navigator.onLine ? 'online' : 'offline');
+                setSyncBadge('offline');
             }
         }
 
         async function pushToFirestore() {
-            if (!cloudReady || !firestoreDb || !navigator.onLine) {
+            if (!cloudReady || !firestoreDb || !navigator.onLine || !isUserAuthenticated()) {
                 setSyncBadge('offline');
                 return;
             }
@@ -2386,12 +2428,12 @@
                 setSyncBadge('online');
             } catch (err) {
                 console.error('Firestore push error:', err);
-                setSyncBadge(navigator.onLine ? 'online' : 'offline');
+                setSyncBadge('offline');
             }
         }
 
         function scheduleCloudPush() {
-            if (!cloudReady || !firestoreDb || !navigator.onLine) {
+            if (!cloudReady || !firestoreDb || !navigator.onLine || !isUserAuthenticated()) {
                 setSyncBadge('offline');
                 return;
             }
@@ -2415,9 +2457,23 @@
 
         window.addEventListener('storage', async (e) => {
             if (!e.key) return;
-            if (MAIN_AUTH_USER_KEYS.includes(e.key)) {
-                setSyncBadge(navigator.onLine ? 'online' : 'offline');
-                await initFirebaseSync();
+            const lowK = e.key.toLowerCase();
+            if (
+                MAIN_AUTH_USER_KEYS.includes(e.key) ||
+                lowK.includes('auth') ||
+                lowK.includes('session') ||
+                lowK.includes('firebase:authuser')
+            ) {
+                const mainUserNow = readMainPageAuthUser();
+                if (!mainUserNow && (!firebaseAuth || !firebaseAuth.currentUser)) {
+                    currentAuthUser = null;
+                    detachFirestoreListeners();
+                    cloudReady = false;
+                    setSyncBadge('offline');
+                } else {
+                    setSyncBadge(navigator.onLine ? 'online' : 'offline');
+                    await initFirebaseSync();
+                }
                 return;
             }
             if (e.key === SHARED_SHOP_ID_KEY) {
@@ -2439,12 +2495,16 @@
         });
 
         window.addEventListener('online', () => {
-            setSyncBadge('online');
-            if (cloudReady) {
-                attachRealtimeShopListeners();
-                pushToFirestore();
+            if (isUserAuthenticated()) {
+                setSyncBadge('online');
+                if (cloudReady) {
+                    attachRealtimeShopListeners();
+                    pushToFirestore();
+                } else {
+                    initFirebaseSync();
+                }
             } else {
-                initFirebaseSync();
+                setSyncBadge('offline');
             }
         });
 
@@ -2464,7 +2524,7 @@
             refreshContractorAndSiteDatalists();
             setupForms();
             renderAll();
-            setSyncBadge(navigator.onLine ? 'online' : 'offline');
+            setSyncBadge(navigator.onLine && isUserAuthenticated() ? 'online' : 'offline');
             await initFirebaseSync();
         });
 
