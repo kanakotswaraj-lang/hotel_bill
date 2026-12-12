@@ -109,6 +109,11 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <button id="auth-action-btn" type="button" onclick="handleAuthHeaderButton()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-400 text-stone-950 border border-amber-300 cursor-pointer" title="Firebase ലോഗിൻ / സൈൻ ഔട്ട്">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span id="auth-action-label">ലോഗിൻ</span>
+                    </button>
+
                     <button id="owner-panel-toggle-btn" type="button" onclick="toggleOwnerPanel()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/50 cursor-pointer" title="മുതലാളി / കണക്ക് ഭാഗം കാണുക അല്ലെങ്കിൽ മറയ്ക്കുക">
                         <i data-lucide="user-cog" class="w-4 h-4"></i>
                         <span id="owner-panel-toggle-label">മുതലാളി / കണക്ക്</span>
@@ -368,6 +373,34 @@
 
     </main>
 
+    <!-- Firebase Auth Login Modal (Email/Password) -->
+    <div id="auth-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/80 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-amber-300">
+            <div class="text-center mb-4">
+                <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center mx-auto mb-2.5">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-lg font-extrabold text-stone-900">Firebase ലോഗിൻ (Email / Password)</h3>
+                <p class="text-xs font-bold text-stone-500 mt-1">നിങ്ങളുടെ കടയുടെ അക്കൗണ്ടിൽ സൈൻ-ഇൻ ചെയ്യുക</p>
+            </div>
+
+            <form id="auth-login-form" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-extrabold text-stone-700 mb-1">ഇമെയിൽ (Email) *</label>
+                    <input type="email" id="auth-email-input" required placeholder="shop@example.com" class="w-full px-3.5 py-2.5 text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-extrabold text-stone-700 mb-1">പാസ്‌വേഡ് (Password) *</label>
+                    <input type="password" id="auth-password-input" required placeholder="പാസ്‌വേഡ് നൽകുക" class="w-full px-3.5 py-2.5 text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div class="flex items-center gap-2 pt-2">
+                    <button type="button" onclick="closeModal('auth-login-modal')" class="flex-1 py-2.5 rounded-xl text-sm font-bold bg-stone-100 hover:bg-stone-200 text-stone-700 cursor-pointer">അടയ്ക്കുക</button>
+                    <button id="auth-login-submit-btn" type="submit" class="flex-1 py-2.5 rounded-xl text-sm font-extrabold bg-stone-900 hover:bg-stone-800 text-amber-300 cursor-pointer">ലോഗിൻ ചെയ്യുക</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Variation / Quick Note Selector Modal -->
     <div id="variation-picker-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-2 border-amber-300">
@@ -614,8 +647,8 @@
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-extrabold text-stone-700 mb-1">Shop ID (കടയുടെ ഐഡി)</label>
-                        <input type="text" id="setting-shop-id" placeholder="ഉദാ: shop-peravoor-01" class="w-full px-3 py-2.5 text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <label class="block text-xs font-extrabold text-stone-700 mb-1">Shop ID (userShops-ൽ അനുവദിച്ചത്)</label>
+                        <input type="text" id="setting-shop-id" placeholder="ഉദാ: malabar-tea-shop" class="w-full px-3 py-2.5 text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
                     </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -708,9 +741,10 @@
         </div>
     </div>
 
-    <!-- Firebase SDK (Modular v11) + Low-Read Offline-First POS Logic -->
+    <!-- Firebase SDK (Modular v11) + Auth + userShops/{uid} + Low-Read Offline-First POS Logic -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+        import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
         const DEFAULT_FIREBASE_CONFIG = {
@@ -818,6 +852,7 @@
         ];
 
         const MODAL_IDS = [
+            'auth-login-modal',
             'variation-picker-modal',
             'kitchen-view-modal',
             'daily-report-modal',
@@ -979,6 +1014,10 @@
 
         let audioCtx = null;
         let wakeLockSentinel = null;
+        let firebaseAppInstance = null;
+        let firebaseAuthInstance = null;
+        let currentAuthUser = null;
+        let authorizedShopIdFromUserShops = null;
         let firestoreDb = null;
         let cloudReady = false;
         let pendingSettingsDraft = null;
@@ -1014,7 +1053,7 @@
 
         function syncSharedShopStorage() {
             try {
-                const cleanShopId = (bizConfig.shopId || 'malabar-default').trim();
+                const cleanShopId = (authorizedShopIdFromUserShops || bizConfig.shopId || 'malabar-default').trim();
                 localStorage.setItem(SHARED_SHOP_ID_KEY, cleanShopId);
                 localStorage.setItem(SHARED_SHOP_INFO_KEY, JSON.stringify({
                     name: shopInfo.name || '',
@@ -1068,6 +1107,9 @@
             if (mode === 'online') {
                 badge.textContent = 'ഓൺലൈൻ സേവ്';
                 badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white border border-emerald-400 shadow-xs';
+            } else if (mode === 'auth_required') {
+                badge.textContent = 'ലോഗിൻ ആവശ്യമാണ്';
+                badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-900 text-amber-200 border border-amber-600';
             } else if (mode === 'pin_required') {
                 badge.textContent = 'PIN ആവശ്യമാണ്';
                 badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-950 text-rose-300 border border-rose-700';
@@ -1075,6 +1117,44 @@
                 badge.textContent = 'ഓഫ്‌ലൈൻ സേവ്';
                 badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-stone-700';
             }
+        }
+
+        function updateAuthHeaderButton() {
+            const btn = document.getElementById('auth-action-btn');
+            const label = document.getElementById('auth-action-label');
+            if (!btn || !label) return;
+            if (currentAuthUser) {
+                label.textContent = 'സൈൻ ഔട്ട്';
+                btn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-stone-800 hover:bg-rose-900 text-amber-200 border border-stone-600 cursor-pointer';
+            } else {
+                label.textContent = 'ലോഗിൻ';
+                btn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-400 text-stone-950 border border-amber-300 cursor-pointer';
+            }
+        }
+
+        function openAuthLoginModal() {
+            const emailEl = document.getElementById('auth-email-input');
+            const passEl = document.getElementById('auth-password-input');
+            if (emailEl && currentAuthUser?.email) emailEl.value = currentAuthUser.email;
+            if (passEl) passEl.value = '';
+            openModal('auth-login-modal');
+        }
+
+        async function handleAuthHeaderButton() {
+            if (currentAuthUser && firebaseAuthInstance) {
+                try {
+                    await signOut(firebaseAuthInstance);
+                    authorizedShopIdFromUserShops = null;
+                    cloudReady = false;
+                    setSyncBadge('auth_required');
+                    showToast('സൈൻ ഔട്ട് ചെയ്തു.');
+                } catch (e) {
+                    console.error('Sign out error:', e);
+                    showToast('സൈൻ ഔട്ട് ചെയ്യാൻ കഴിഞ്ഞില്ല.');
+                }
+                return;
+            }
+            openAuthLoginModal();
         }
 
         function quickEditHotelNamePlace() {
@@ -1465,6 +1545,8 @@
                 }
                 if (navigator.onLine && cloudReady) {
                     setSyncBadge('online');
+                } else if (navigator.onLine && !currentAuthUser) {
+                    setSyncBadge('auth_required');
                 } else {
                     setSyncBadge('offline');
                 }
@@ -1475,6 +1557,8 @@
             if (cloudReady) {
                 setSyncBadge('online');
                 pushToFirestore();
+            } else if (currentAuthUser) {
+                initFirebaseSync();
             }
         });
 
@@ -1518,6 +1602,12 @@
             );
         }
 
+        function getOrInitFirebaseApp(cfg, appName = 'pos-main-app') {
+            const existing = getApps().find(a => a.name === appName);
+            if (existing) return existing;
+            return initializeApp(cfg, appName);
+        }
+
         function checkPinAuthorized(remoteData) {
             const reqShopPin = (remoteData?.shopPin || '').trim();
             const reqStaffPin = (remoteData?.staffPin || '').trim();
@@ -1529,14 +1619,54 @@
             if (reqStaffPin && localPin === reqStaffPin) return true;
             return false;
         }
-const PAUSED_SHOP_IDS = [
-    // 7 ദിവസത്തെ ട്രയൽ കഴിഞ്ഞ് വാർഷിക പ്ലാൻ എടുക്കാത്ത Shop ID-കൾ ഇവിടെ ചേർക്കാം
-];
 
-function isShopPaused(shopId) {
-    const cleanId = String(shopId || '').trim().toLowerCase();
-    return PAUSED_SHOP_IDS.map(id => String(id).trim().toLowerCase()).includes(cleanId);
-}
+        const PAUSED_SHOP_IDS = [
+            // 7 ദിവസത്തെ ട്രയൽ കഴിഞ്ഞ് വാർഷിക പ്ലാൻ എടുക്കാത്ത Shop ID-കൾ ഇവിടെ ചേർക്കാം
+        ];
+
+        function isShopPaused(shopId) {
+            const cleanId = String(shopId || '').trim().toLowerCase();
+            return PAUSED_SHOP_IDS.map(id => String(id).trim().toLowerCase()).includes(cleanId);
+        }
+
+        async function resolveShopIdFromUserShops(db, uid) {
+            if (!db || !uid) return null;
+            const mappingSnap = await getDoc(doc(db, 'userShops', uid));
+            if (!mappingSnap.exists()) return null;
+            const mappedShopId = String(mappingSnap.data()?.shopId || '').trim();
+            return mappedShopId || null;
+        }
+
+        function ensureAuthStateListener() {
+            const cfg = getActiveFirebaseConfig();
+            if (!isFirebaseConfigured(cfg)) return;
+
+            const app = getOrInitFirebaseApp(cfg, 'pos-main-app');
+            firestoreDb = getFirestore(app);
+            if (!firebaseAuthInstance) {
+                firebaseAuthInstance = getAuth(app);
+                onAuthStateChanged(firebaseAuthInstance, async (user) => {
+                    currentAuthUser = user || null;
+                    updateAuthHeaderButton();
+                    lucide.createIcons();
+
+                    if (!currentAuthUser) {
+                        authorizedShopIdFromUserShops = null;
+                        cloudReady = false;
+                        if (navigator.onLine) {
+                            setSyncBadge('auth_required');
+                        } else {
+                            setSyncBadge('offline');
+                        }
+                        return;
+                    }
+
+                    if (navigator.onLine) {
+                        await initFirebaseSync();
+                    }
+                });
+            }
+        }
 
         async function initFirebaseSync() {
             const cfg = getActiveFirebaseConfig();
@@ -1548,21 +1678,54 @@ function isShopPaused(shopId) {
             }
 
             try {
-                const app = initializeApp(cfg, `pos-${bizConfig.shopId || 'default'}-${Date.now()}`);
+                const app = getOrInitFirebaseApp(cfg, 'pos-main-app');
                 firestoreDb = getFirestore(app);
+                if (!firebaseAuthInstance) {
+                    firebaseAuthInstance = getAuth(app);
+                }
+
+                const activeUser = firebaseAuthInstance.currentUser || currentAuthUser;
+                if (!activeUser) {
+                    authorizedShopIdFromUserShops = null;
+                    cloudReady = false;
+                    setSyncBadge('auth_required');
+                    return;
+                }
+
+                currentAuthUser = activeUser;
+                updateAuthHeaderButton();
+
+                const mappedShopId = await resolveShopIdFromUserShops(firestoreDb, activeUser.uid);
+                if (!mappedShopId) {
+                    authorizedShopIdFromUserShops = null;
+                    cloudReady = false;
+                    setSyncBadge('auth_required');
+                    showToast('ഈ യൂസറിന് userShops-ൽ shopId അനുവദിച്ചിട്ടില്ല!');
+                    return;
+                }
+
+                const requestedShopId = (bizConfig.shopId || '').trim();
+                if (requestedShopId && requestedShopId !== mappedShopId) {
+                    showToast(`സുരക്ഷയ്ക്കായി അനുവദിക്കപ്പെട്ട Shop ID ("${mappedShopId}") ഉപയോഗിക്കുന്നു.`);
+                }
+
+                authorizedShopIdFromUserShops = mappedShopId;
+                const shopChanged = requestedShopId && requestedShopId !== mappedShopId;
+                if (shopChanged) {
+                    clearOldShopDataWhenSwitching(mappedShopId);
+                }
+                bizConfig.shopId = mappedShopId;
+                syncSharedShopStorage();
+
+                if (isShopPaused(mappedShopId)) {
+                    cloudReady = false;
+                    setSyncBadge('offline');
+                    showToast('ട്രയൽ കാലാവധി കഴിഞ്ഞു. വാർഷിക പ്ലാൻ പുതുക്കുക.');
+                    return;
+                }
+
                 cloudReady = true;
-
-                const activeShopId = (bizConfig.shopId || 'malabar-default').trim();
-                if (isShopPaused(activeShopId)) {
-    cloudReady = false;
-    setSyncBadge('offline');
-    if (typeof showToast === 'function') {
-        showToast('ട്രയൽ കാലാവധി കഴിഞ്ഞു. വാർഷിക പ്ലാൻ പുതുക്കുക.');
-    }
-    return;
-}
-
-                const shopDocRef = doc(firestoreDb, 'shops', activeShopId);
+                const shopDocRef = doc(firestoreDb, 'shops', mappedShopId);
                 const initialSnap = await getDoc(shopDocRef);
 
                 if (initialSnap.exists()) {
@@ -1574,13 +1737,13 @@ function isShopPaused(shopId) {
                             name: remoteData.shopInfo?.name || shopInfo.name,
                             place: remoteData.shopInfo?.place || shopInfo.place,
                             tableCount: normalizeTableCount(remoteData.tableCount || bizConfig.tableCount || 15),
-                            shopId: activeShopId,
+                            shopId: mappedShopId,
                             shopPin: '',
                             staffPin: remoteData.staffPin || '',
                             expectedShopPin: (remoteData.shopPin || '').trim(),
                             expectedStaffPin: (remoteData.staffPin || '').trim()
                         };
-                        openPinVerificationModal(activeShopId);
+                        openPinVerificationModal(mappedShopId);
                         return;
                     }
                     applyRemoteShopData(remoteData);
@@ -1640,13 +1803,18 @@ function isShopPaused(shopId) {
         }
 
         async function pushToFirestore() {
+            if (!currentAuthUser || !authorizedShopIdFromUserShops) {
+                setSyncBadge(navigator.onLine ? 'auth_required' : 'offline');
+                return;
+            }
             if (!cloudReady || !firestoreDb || !navigator.onLine) {
                 setSyncBadge('offline');
                 return;
             }
             try {
                 pruneEmptyOrdersAndKitchen();
-                const activeShopId = (bizConfig.shopId || 'malabar-default').trim();
+                const activeShopId = authorizedShopIdFromUserShops.trim();
+                bizConfig.shopId = activeShopId;
                 const shopDocRef = doc(firestoreDb, 'shops', activeShopId);
                 await setDoc(shopDocRef, {
                     shopId: activeShopId,
@@ -1672,6 +1840,10 @@ function isShopPaused(shopId) {
         }
 
         function scheduleCloudPush() {
+            if (!currentAuthUser || !authorizedShopIdFromUserShops) {
+                setSyncBadge(navigator.onLine ? 'auth_required' : 'offline');
+                return;
+            }
             if (!cloudReady || !firestoreDb || !navigator.onLine) {
                 setSyncBadge('offline');
                 return;
@@ -1700,12 +1872,14 @@ function isShopPaused(shopId) {
             document.getElementById('header-date').textContent = getTodayDDMMYYYY();
             updateSoundButtonUI();
             updateOwnerPanelUI();
+            updateAuthHeaderButton();
             syncParcelInputs();
             setupForms();
             renderAll();
             if (soundEnabled) {
                 requestScreenWakeLock();
             }
+            ensureAuthStateListener();
             await initFirebaseSync();
         });
 
@@ -1798,7 +1972,7 @@ function isShopPaused(shopId) {
             try {
                 pruneEmptyOrdersAndKitchen();
                 bizConfig.tableCount = normalizeTableCount(bizConfig.tableCount);
-                bizConfig.shopId = (bizConfig.shopId || 'malabar-default').trim() || 'malabar-default';
+                bizConfig.shopId = (authorizedShopIdFromUserShops || bizConfig.shopId || 'malabar-default').trim() || 'malabar-default';
                 localStorage.setItem(KEYS.BIZ_CONFIG, JSON.stringify(bizConfig));
                 localStorage.setItem(KEYS.SHOP, JSON.stringify(shopInfo));
                 localStorage.setItem(KEYS.MENU, JSON.stringify(menuItems));
@@ -3238,7 +3412,7 @@ function isShopPaused(shopId) {
         function openShopSettingsModal() {
             const fb = getActiveFirebaseConfig();
             const currentCount = normalizeTableCount(bizConfig.tableCount);
-            const activeShopId = (localStorage.getItem(SHARED_SHOP_ID_KEY) || bizConfig.shopId || 'malabar-default').trim();
+            const activeShopId = (authorizedShopIdFromUserShops || localStorage.getItem(SHARED_SHOP_ID_KEY) || bizConfig.shopId || 'malabar-default').trim();
             document.getElementById('setting-hotel-name').value = shopInfo.name;
             document.getElementById('setting-hotel-place').value = shopInfo.place;
             setTableCountInputs(currentCount);
@@ -3317,6 +3491,36 @@ function isShopPaused(shopId) {
         }
 
         function setupForms() {
+            document.getElementById('auth-login-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const email = (document.getElementById('auth-email-input')?.value || '').trim();
+                const password = document.getElementById('auth-password-input')?.value || '';
+                if (!email || !password) return;
+
+                const cfg = getActiveFirebaseConfig();
+                if (!isFirebaseConfigured(cfg) || !navigator.onLine) {
+                    showToast('ഇന്റർനെറ്റ് കണക്ഷൻ അല്ലെങ്കിൽ Firebase കോൺഫിഗറേഷൻ പരിശോധിക്കുക.');
+                    return;
+                }
+
+                try {
+                    const app = getOrInitFirebaseApp(cfg, 'pos-main-app');
+                    firestoreDb = getFirestore(app);
+                    if (!firebaseAuthInstance) {
+                        firebaseAuthInstance = getAuth(app);
+                    }
+                    const cred = await signInWithEmailAndPassword(firebaseAuthInstance, email, password);
+                    currentAuthUser = cred.user;
+                    updateAuthHeaderButton();
+                    closeModal('auth-login-modal');
+                    showToast('ലോഗിൻ വിജയകരമായി! കടയുടെ വിവരങ്ങൾ എടുക്കുന്നു...');
+                    await initFirebaseSync();
+                } catch (err) {
+                    console.error('Auth login error:', err);
+                    showToast('ലോഗിൻ പരാജയപ്പെട്ടു! ഇമെയിലും പാസ്‌വേഡും ശരിയാണോ എന്ന് പരിശോധിക്കുക.');
+                }
+            });
+
             document.getElementById('add-item-form').addEventListener('submit', (e) => {
                 e.preventDefault();
                 const name = document.getElementById('new-item-name').value.trim();
@@ -3364,11 +3568,9 @@ function isShopPaused(shopId) {
                 const name = document.getElementById('setting-hotel-name').value.trim();
                 const place = document.getElementById('setting-hotel-place').value.trim();
                 const tableCount = resolveSubmittedTableCount();
-                const shopId = (document.getElementById('setting-shop-id').value || 'malabar-default').trim().replace(/\s+/g, '-').toLowerCase();
+                const enteredShopId = (document.getElementById('setting-shop-id').value || 'malabar-default').trim().replace(/\s+/g, '-').toLowerCase();
                 const shopPin = (document.getElementById('setting-shop-pin').value || '').trim();
                 const staffPin = (document.getElementById('setting-staff-pin').value || '').trim();
-                const prevShopId = (localStorage.getItem(SHARED_SHOP_ID_KEY) || bizConfig.shopId || 'malabar-default').trim();
-                const shopChanged = prevShopId !== shopId;
 
                 if (!name) return;
 
@@ -3386,12 +3588,21 @@ function isShopPaused(shopId) {
                     appId: (document.getElementById('setting-fb-appid')?.value || '').trim() || DEFAULT_FIREBASE_CONFIG.appId
                 };
 
-                if (navigator.onLine) {
-                    try {
-                        const tempApp = initializeApp(nextFirebase, `check-${Date.now()}`);
-                        const tempDb = getFirestore(tempApp);
-                        const snap = await getDoc(doc(tempDb, 'shops', shopId));
+                let effectiveShopId = enteredShopId;
+                if (currentAuthUser && firestoreDb && navigator.onLine) {
+                    const mappedShopId = await resolveShopIdFromUserShops(firestoreDb, currentAuthUser.uid);
+                    if (mappedShopId) {
+                        effectiveShopId = mappedShopId;
+                        authorizedShopIdFromUserShops = mappedShopId;
+                    }
+                }
 
+                const prevShopId = (localStorage.getItem(SHARED_SHOP_ID_KEY) || bizConfig.shopId || 'malabar-default').trim();
+                const shopChanged = prevShopId !== effectiveShopId;
+
+                if (currentAuthUser && firestoreDb && navigator.onLine && effectiveShopId) {
+                    try {
+                        const snap = await getDoc(doc(firestoreDb, 'shops', effectiveShopId));
                         if (snap.exists()) {
                             const existingData = snap.data();
                             const existingShopPin = (existingData.shopPin || '').trim();
@@ -3406,7 +3617,7 @@ function isShopPaused(shopId) {
                                     name,
                                     place,
                                     tableCount,
-                                    shopId,
+                                    shopId: effectiveShopId,
                                     shopChanged,
                                     shopPin,
                                     staffPin: existingStaffPin,
@@ -3415,7 +3626,7 @@ function isShopPaused(shopId) {
                                     firebase: nextFirebase
                                 };
                                 closeModal('shop-settings-modal');
-                                openPinVerificationModal(shopId);
+                                openPinVerificationModal(effectiveShopId);
                                 showToast('ഈ Shop ID-ക്ക് മറ്റൊരു PIN ആണ് ഉള്ളത്!');
                                 return;
                             }
@@ -3426,13 +3637,13 @@ function isShopPaused(shopId) {
                 }
 
                 if (shopChanged) {
-                    clearOldShopDataWhenSwitching(shopId);
+                    clearOldShopDataWhenSwitching(effectiveShopId);
                 }
 
                 shopInfo = { name, place };
                 bizConfig = {
                     tableCount,
-                    shopId,
+                    shopId: effectiveShopId,
                     shopPin,
                     staffPin,
                     firebase: nextFirebase
@@ -3442,9 +3653,7 @@ function isShopPaused(shopId) {
                 saveLocalOnly();
                 renderAll();
                 closeModal('shop-settings-modal');
-                showToast(shopChanged
-                    ? `Shop ID "${shopId}"-ലേക്ക് മാറ്റി; പഴയ ഡാറ്റ ക്ലിയർ ചെയ്തു.`
-                    : `${tableCount} ടേബിൾ & വിവരങ്ങൾ സേവ് ചെയ്തു.`);
+                showToast(`${tableCount} ടേബിൾ & വിവരങ്ങൾ സേവ് ചെയ്തു.`);
                 await initFirebaseSync();
                 await pushToFirestore();
             });
@@ -3588,6 +3797,7 @@ function isShopPaused(shopId) {
                 .replace(/'/g, '&#039;');
         }
 
+        window.handleAuthHeaderButton = handleAuthHeaderButton;
         window.quickEditHotelNamePlace = quickEditHotelNamePlace;
         window.toggleOwnerPanel = toggleOwnerPanel;
         window.toggleSeatSplitBar = toggleSeatSplitBar;
