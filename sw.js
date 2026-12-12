@@ -4,7 +4,7 @@ const CORE_ASSETS = [
     './',
     './index.html',
     './kitchen.html',
-    './parcel.html',
+    './parcel-credit-billing.html,
     './purchase-stock.html',
     'https://cdn.tailwindcss.com',
     'https://unpkg.com/lucide@latest',
