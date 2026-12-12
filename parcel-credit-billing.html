@@ -88,7 +88,7 @@
     <!-- Compact Header: Order Navigation + Collapsible Owner/Accounts Panel -->
     <header class="bg-stone-900 text-white shadow-md z-20">
         <div class="max-w-7xl mx-auto px-3 sm:px-5 py-1.5 space-y-1.5">
-            <!-- Row 1: Compact Shop Info, Sync Status, Site/Advance, Owner Toggle & Date -->
+            <!-- Row 1: Compact Shop Info, Sync Status, Site/Advance & Owner Toggle -->
             <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-stone-800">
                 <div class="flex items-center gap-2 min-w-0">
                     <div class="w-8 h-8 rounded-lg bg-amber-500 text-stone-950 flex items-center justify-center font-extrabold flex-shrink-0">
@@ -119,25 +119,23 @@
                         <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
                         <span id="owner-panel-toggle-label">മുതലാളി / കണക്ക്</span>
                     </button>
-
-                    <div class="flex items-center gap-1 bg-stone-800 px-2 py-1 rounded-lg border border-stone-700">
-                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-amber-400"></i>
-                        <span id="header-date" class="text-[11px] sm:text-xs font-extrabold text-stone-100">12-12-2026</span>
-                    </div>
                 </div>
             </div>
 
-            <!-- Compact Supplier / Counter Quick Bar -->
+            <!-- Row 2: Parcel Order Billing Title + Date on Same Line & Quick Nav Buttons -->
             <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="text-[11px] font-extrabold text-amber-300">പാർസൽ ഓർഡർ ബില്ലിംഗ്</span>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs sm:text-sm font-extrabold text-amber-300">പാർസൽ ഓർഡർ ബില്ലിംഗ്</span>
+                    <div class="flex items-center gap-1 bg-stone-800 px-2 py-0.5 rounded-lg border border-stone-700">
+                        <i data-lucide="calendar" class="w-3 h-3 text-amber-400"></i>
+                        <span id="header-date" class="text-[11px] font-extrabold text-stone-100">12-12-2026</span>
+                    </div>
+                </div>
+
                 <div class="flex items-center gap-1.5 flex-wrap">
                     <a href="kitchen.html" class="flex items-center gap-1 bg-orange-500 hover:bg-orange-400 active:scale-95 text-stone-950 border border-orange-300 px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition cursor-pointer">
                         <i data-lucide="chef-hat" class="w-3.5 h-3.5"></i>
                         <span>കിച്ചൻ ബോർഡ്</span>
-                    </a>
-                    <a href="purchase-stock.html" class="flex items-center gap-1 bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-stone-950 border border-emerald-300 px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition cursor-pointer">
-                        <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-                        <span>സ്റ്റോക്ക് & പർച്ചേസ്</span>
                     </a>
                     <a href="index.html" class="flex items-center gap-1 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border border-amber-300 px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition cursor-pointer">
                         <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
@@ -2193,6 +2191,7 @@
                 return;
             }
 
+            setSyncBadge('online');
             const shopFromUser = await resolveAssignedShopId(currentAuthUser.uid);
             if (shopFromUser) {
                 assignedShopId = shopFromUser;
@@ -2240,11 +2239,13 @@
                     firestoreDb = getFirestore(firebaseApp);
                     firebaseAuth = getAuth(firebaseApp);
 
+                    if (typeof firebaseAuth.authStateReady === 'function') {
+                        await firebaseAuth.authStateReady();
+                    }
+
                     if (firebaseAuth.currentUser) {
                         currentAuthUser = firebaseAuth.currentUser;
                         setSyncBadge('online');
-                    } else {
-                        handleAuthSignOutCleanup();
                     }
 
                     authUnsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
@@ -2254,16 +2255,20 @@
                             handleAuthSignOutCleanup();
                         }
                     });
+                } else if (typeof firebaseAuth?.authStateReady === 'function') {
+                    await firebaseAuth.authStateReady();
                 }
 
                 if (firebaseAuth && firebaseAuth.currentUser) {
                     await activateAuthenticatedCloudSession(firebaseAuth.currentUser);
-                } else {
+                } else if (!currentAuthUser) {
                     handleAuthSignOutCleanup();
                 }
             } catch (err) {
                 console.error('Firebase init error:', err);
-                handleAuthSignOutCleanup();
+                if (!currentAuthUser) {
+                    handleAuthSignOutCleanup();
+                }
             }
         }
 
@@ -2392,6 +2397,27 @@
                     renderHeader();
                     lucide.createIcons();
                 }
+            }
+            if (hasFirebaseAuthUser()) {
+                setSyncBadge('online');
+            }
+        });
+
+        window.addEventListener('focus', async () => {
+            if (firebaseAuth?.currentUser) {
+                currentAuthUser = firebaseAuth.currentUser;
+                setSyncBadge('online');
+            }
+            await initFirebaseSync();
+        });
+
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState === 'visible') {
+                if (firebaseAuth?.currentUser) {
+                    currentAuthUser = firebaseAuth.currentUser;
+                    setSyncBadge('online');
+                }
+                await initFirebaseSync();
             }
         });
 
