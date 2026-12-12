@@ -397,8 +397,9 @@
     </div>
 
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+        import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
         const DEFAULT_FIREBASE_CONFIG = {
             apiKey: "AIzaSyCp5gTgS8RiEhMb9zXmoy4sxsaMLDZWiUk",
@@ -408,6 +409,18 @@
             messagingSenderId: "1001726356903",
             appId: "1:1001726356903:web:9e6328c610f2ba869d1a82"
         };
+
+        const SHARED_SHOP_ID_KEY = 'shared_pos_shop_id_v1';
+        const SHARED_SHOP_INFO_KEY = 'shared_hotel_shop_info_v1';
+        const MAIN_AUTH_USER_KEYS = [
+            'kerala_pos_auth_user_v1',
+            'pos_auth_user_v1',
+            'hotel_pos_auth_v1',
+            'loggedInUser',
+            'currentUser',
+            'authUser',
+            'userSession'
+        ];
 
         const KEYS = {
             SHOP: 'kerala_hotel_pos_shop_v1',
@@ -444,7 +457,107 @@
         let activePurchaseFilter = 'all';
         let ownerUnlocked = false;
         let firestoreDb = null;
+        let firebaseAuth = null;
+        let authUnsubscribe = null;
+        let unsubscribeShopDoc = null;
         let cloudReady = false;
+
+        function normalizeShopId(rawId) {
+            return String(rawId || 'malabar-default')
+                .trim()
+                .replace(/\s+/g, '-')
+                .toLowerCase() || 'malabar-default';
+        }
+
+        function readMainPageAuthUser() {
+            for (const key of MAIN_AUTH_USER_KEYS) {
+                try {
+                    const raw = localStorage.getItem(key);
+                    if (!raw || raw === 'null' || raw === 'undefined') continue;
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        const u = parsed.user && typeof parsed.user === 'object' ? parsed.user : parsed;
+                        const uid = String(u.uid || u.id || u.email || u.phone || '').trim();
+                        if (uid) {
+                            return {
+                                uid,
+                                email: u.email || '',
+                                shopId: u.shopId || parsed.shopId || ''
+                            };
+                        }
+                    } else if (typeof parsed === 'string' && parsed.trim()) {
+                        return { uid: parsed.trim(), email: '', shopId: '' };
+                    }
+                } catch (e) {
+                    const plain = String(localStorage.getItem(key) || '').trim();
+                    if (plain && plain !== 'null' && plain !== 'undefined') {
+                        return { uid: plain, email: '', shopId: '' };
+                    }
+                }
+            }
+            return null;
+        }
+
+        function syncShopIdFromShared() {
+            const mainAuth = readMainPageAuthUser();
+            if (mainAuth && mainAuth.shopId) {
+                const clean = normalizeShopId(mainAuth.shopId);
+                bizConfig.shopId = clean;
+                try { localStorage.setItem(SHARED_SHOP_ID_KEY, clean); } catch (e) {}
+                return clean;
+            }
+            try {
+                const sharedId = (localStorage.getItem(SHARED_SHOP_ID_KEY) || '').trim();
+                if (sharedId) {
+                    const clean = normalizeShopId(sharedId);
+                    bizConfig.shopId = clean;
+                    return clean;
+                }
+            } catch (e) {}
+            const fallback = normalizeShopId(bizConfig.shopId || 'malabar-default');
+            bizConfig.shopId = fallback;
+            try { localStorage.setItem(SHARED_SHOP_ID_KEY, fallback); } catch (e) {}
+            return fallback;
+        }
+
+        function setSharedShopId(newShopId) {
+            const clean = normalizeShopId(newShopId);
+            bizConfig.shopId = clean;
+            try {
+                localStorage.setItem(SHARED_SHOP_ID_KEY, clean);
+                localStorage.setItem(KEYS.BIZ_CONFIG, JSON.stringify(bizConfig));
+            } catch (e) {}
+            return clean;
+        }
+
+        function syncShopInfoFromShared() {
+            for (const k of [SHARED_SHOP_INFO_KEY, KEYS.SHOP]) {
+                try {
+                    const raw = localStorage.getItem(k);
+                    if (!raw) continue;
+                    const parsed = JSON.parse(raw);
+                    const target = parsed && parsed.shopInfo ? parsed.shopInfo : parsed;
+                    const name = String(target?.name ?? target?.hotelName ?? target?.shopName ?? '').trim();
+                    const place = String(target?.place ?? target?.location ?? target?.address ?? '').trim();
+                    if (name) {
+                        shopInfo = { name, place: place || shopInfo.place || '' };
+                        return true;
+                    }
+                } catch (e) {}
+            }
+            return false;
+        }
+
+        function writeShopInfoToShared(info) {
+            const payload = {
+                name: String(info.name || '').trim(),
+                place: String(info.place || '').trim()
+            };
+            try {
+                localStorage.setItem(SHARED_SHOP_INFO_KEY, JSON.stringify(payload));
+                localStorage.setItem(KEYS.SHOP, JSON.stringify(payload));
+            } catch (e) {}
+        }
 
         function getTodayDDMMYYYY() {
             const d = new Date();
@@ -477,8 +590,11 @@
                     bizConfig.firebase = Object.assign({ ...DEFAULT_FIREBASE_CONFIG }, parsed.firebase || {});
                 }
 
+                syncShopIdFromShared();
+
                 const rawShop = localStorage.getItem(KEYS.SHOP);
                 if (rawShop) shopInfo = Object.assign({}, shopInfo, JSON.parse(rawShop));
+                syncShopInfoFromShared();
 
                 const rawMenu = localStorage.getItem(KEYS.MENU);
                 menuItems = rawMenu ? JSON.parse(rawMenu) : [];
@@ -501,7 +617,10 @@
 
         function saveLocalData() {
             try {
+                localStorage.setItem(SHARED_SHOP_ID_KEY, normalizeShopId(bizConfig.shopId));
                 localStorage.setItem(KEYS.BIZ_CONFIG, JSON.stringify(bizConfig));
+                localStorage.setItem(KEYS.SHOP, JSON.stringify(shopInfo));
+                localStorage.setItem(SHARED_SHOP_INFO_KEY, JSON.stringify(shopInfo));
                 localStorage.setItem(KEYS.PURCHASES, JSON.stringify(purchases));
                 localStorage.setItem(KEYS.STOCK_ITEMS, JSON.stringify(stockItems));
                 localStorage.setItem(KEYS.CREDIT_PAID, JSON.stringify(creditPaidEntries));
@@ -510,35 +629,102 @@
             }
         }
 
+        function applyRemoteShopPayload(data) {
+            if (!data || typeof data !== 'object') return;
+            if (data.shopInfo && data.shopInfo.name) {
+                shopInfo = {
+                    name: String(data.shopInfo.name).trim(),
+                    place: String(data.shopInfo.place || shopInfo.place || '').trim()
+                };
+                writeShopInfoToShared(shopInfo);
+            }
+            if (data.shopPin) bizConfig.shopPin = data.shopPin;
+            if (data.staffPin) bizConfig.staffPin = data.staffPin;
+            if (data.tableCount) bizConfig.tableCount = parseInt(data.tableCount, 10) || bizConfig.tableCount;
+            if (Array.isArray(data.menuItems)) {
+                menuItems = data.menuItems;
+                localStorage.setItem(KEYS.MENU, JSON.stringify(menuItems));
+            }
+            if (Array.isArray(data.completedBills)) {
+                completedBills = data.completedBills;
+                localStorage.setItem(KEYS.BILLS, JSON.stringify(completedBills));
+            }
+            if (Array.isArray(data.purchases)) purchases = data.purchases;
+            if (Array.isArray(data.stockItems)) stockItems = data.stockItems;
+            if (Array.isArray(data.creditPaid)) creditPaidEntries = data.creditPaid;
+            saveLocalData();
+        }
+
+        async function resolveAssignedShopId(uid) {
+            if (!firestoreDb || !uid) return null;
+            try {
+                const snap = await getDoc(doc(firestoreDb, 'userShops', uid));
+                if (snap.exists() && snap.data()?.shopId) {
+                    return normalizeShopId(snap.data().shopId);
+                }
+            } catch (err) {
+                console.error('userShops lookup error:', err);
+            }
+            return null;
+        }
+
         async function initCloudSync() {
+            if (unsubscribeShopDoc) {
+                unsubscribeShopDoc();
+                unsubscribeShopDoc = null;
+            }
             const cfg = Object.assign({ ...DEFAULT_FIREBASE_CONFIG }, bizConfig.firebase || {});
+            const shopId = normalizeShopId(syncShopIdFromShared());
+
             if (!navigator.onLine || !cfg.apiKey || !cfg.projectId) {
                 cloudReady = false;
                 updateSyncBadge('offline');
                 return;
             }
+
             try {
-                const app = initializeApp(cfg, `ps-${bizConfig.shopId}-${Date.now()}`);
+                const appName = `ps-${cfg.projectId}`;
+                const app = getApps().find(a => a.name === appName) || initializeApp(cfg, appName);
                 firestoreDb = getFirestore(app);
-                const ref = doc(firestoreDb, 'shops', bizConfig.shopId || 'malabar-default');
+                firebaseAuth = getAuth(app);
+
+                if (!authUnsubscribe) {
+                    authUnsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
+                        const activeUid = user?.uid || readMainPageAuthUser()?.uid || '';
+                        if (activeUid) {
+                            const assigned = await resolveAssignedShopId(activeUid);
+                            if (assigned && assigned !== normalizeShopId(bizConfig.shopId)) {
+                                setSharedShopId(assigned);
+                                await initCloudSync();
+                            }
+                        }
+                    });
+                }
+
+                const activeUid = firebaseAuth?.currentUser?.uid || readMainPageAuthUser()?.uid || '';
+                let targetShopId = shopId;
+                if (activeUid) {
+                    const assigned = await resolveAssignedShopId(activeUid);
+                    if (assigned) {
+                        targetShopId = setSharedShopId(assigned);
+                    }
+                }
+
+                const ref = doc(firestoreDb, 'shops', targetShopId);
                 const snap = await getDoc(ref);
                 if (snap.exists()) {
-                    const data = snap.data();
-                    if (data.shopInfo && data.shopInfo.name) shopInfo = data.shopInfo;
-                    if (data.shopPin) bizConfig.shopPin = data.shopPin;
-                    if (Array.isArray(data.menuItems)) menuItems = data.menuItems;
-                    if (Array.isArray(data.completedBills)) {
-                        completedBills = data.completedBills;
-                        localStorage.setItem(KEYS.BILLS, JSON.stringify(completedBills));
-                    }
-                    if (Array.isArray(data.purchases)) purchases = data.purchases;
-                    if (Array.isArray(data.stockItems)) stockItems = data.stockItems;
-                    if (Array.isArray(data.creditPaid)) creditPaidEntries = data.creditPaid;
-                    saveLocalData();
+                    applyRemoteShopPayload(snap.data());
                 }
+
                 cloudReady = true;
                 updateSyncBadge('online');
                 if (ownerUnlocked) renderAll();
+
+                unsubscribeShopDoc = onSnapshot(ref, (docSnap) => {
+                    if (!docSnap.exists()) return;
+                    applyRemoteShopPayload(docSnap.data());
+                    if (ownerUnlocked) renderAll();
+                });
             } catch (err) {
                 console.error('Cloud sync error:', err);
                 cloudReady = false;
@@ -548,13 +734,15 @@
 
         async function pushCloudData() {
             saveLocalData();
+            const shopId = normalizeShopId(syncShopIdFromShared());
             if (!cloudReady || !firestoreDb || !navigator.onLine) {
                 updateSyncBadge('offline');
                 return;
             }
             try {
-                const ref = doc(firestoreDb, 'shops', bizConfig.shopId || 'malabar-default');
+                const ref = doc(firestoreDb, 'shops', shopId);
                 await setDoc(ref, {
+                    shopInfo,
                     purchases,
                     stockItems,
                     creditPaid: creditPaidEntries,
@@ -572,10 +760,10 @@
             const el = document.getElementById('ps-sync-badge');
             if (!el) return;
             if (mode === 'online') {
-                el.textContent = 'ഓൺലൈൻ സേവ്';
+                el.textContent = `ഓൺലൈൻ സേവ് (${normalizeShopId(bizConfig.shopId)})`;
                 el.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white border border-emerald-400';
             } else {
-                el.textContent = 'ഓഫ്‌ലൈൻ സേവ്';
+                el.textContent = `ഓഫ്‌ലൈൻ സേവ് (${normalizeShopId(bizConfig.shopId)})`;
                 el.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-stone-700';
             }
         }
@@ -664,6 +852,7 @@
         }
 
         function syncSalesFromBills(notify = false) {
+            loadLocalData();
             renderAll();
             if (notify) {
                 showToast('ഇന്നത്തെ വിൽപ്പന കണക്ക് ബില്ലുകളിൽ നിന്ന് പുതുക്കി!');
@@ -671,8 +860,10 @@
         }
 
         function renderAll() {
+            syncShopInfoFromShared();
+            const currentShopId = normalizeShopId(syncShopIdFromShared());
             document.getElementById('ps-shop-name').textContent = `${shopInfo.name} — സ്റ്റോക്ക് & പർച്ചേസ്`;
-            document.getElementById('ps-shop-meta').textContent = `${shopInfo.place || ''} • Shop ID: ${bizConfig.shopId}`;
+            document.getElementById('ps-shop-meta').textContent = `${shopInfo.place || ''} • Shop ID: ${currentShopId}`;
             document.getElementById('ps-today-date').textContent = getTodayDDMMYYYY();
 
             const datalist = document.getElementById('menu-suggestions');
@@ -1102,6 +1293,22 @@
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#039;');
         }
+
+        window.addEventListener('storage', async (e) => {
+            if (!e.key) return;
+            if (e.key === SHARED_SHOP_ID_KEY || MAIN_AUTH_USER_KEYS.includes(e.key)) {
+                const prevId = normalizeShopId(bizConfig.shopId);
+                const nextId = syncShopIdFromShared();
+                if (nextId !== prevId) {
+                    await initCloudSync();
+                }
+                return;
+            }
+            if (e.key === SHARED_SHOP_INFO_KEY || e.key === KEYS.SHOP || e.key === KEYS.BILLS) {
+                loadLocalData();
+                if (ownerUnlocked) renderAll();
+            }
+        });
 
         window.syncSalesFromBills = syncSalesFromBills;
         window.setPurchaseFilter = setPurchaseFilter;
