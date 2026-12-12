@@ -130,10 +130,14 @@
             <!-- Supplier / Counter Quick Bar -->
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-extrabold text-amber-300">പാർസൽ ഓർഡർ ബില്ലിംഗ്</span>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                     <a href="kitchen.html" class="flex items-center gap-1.5 bg-orange-500 hover:bg-orange-400 active:scale-95 text-stone-950 border border-orange-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
                         <i data-lucide="chef-hat" class="w-4 h-4"></i>
                         <span>കിച്ചൻ ബോർഡ്</span>
+                    </a>
+                    <a href="purchase-stock.html" class="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-stone-950 border border-emerald-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                        <span>സ്റ്റോക്ക് & പർച്ചേസ്</span>
                     </a>
                     <a href="index.html" class="flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border border-amber-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer">
                         <i data-lucide="arrow-left" class="w-4 h-4"></i>
@@ -835,11 +839,11 @@
         </div>
     </div>
 
-    <!-- Firebase SDK (Modular v11) + Kitchen Live Sync + Main-Page Auth Synced Parcel/Credit/Site Ledger POS Logic -->
+    <!-- Firebase SDK (Modular v11) + Kitchen/Stock/Main Live Sync -->
     <script type="module">
         import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
         const DEFAULT_FIREBASE_CONFIG = {
             apiKey: "AIzaSyCp5gTgS8RiEhMb9zXmoy4sxsaMLDZWiUk",
@@ -875,6 +879,7 @@
             CUSTOM_TAGS: 'kerala_parcel_pos_custom_tags_v1',
             SITE_ACCOUNTS: 'kerala_parcel_pos_site_accounts_v1',
             SAVED_CONTRACTORS: 'kerala_parcel_pos_saved_contractors_v1',
+            MAIN_BILLS: 'kerala_hotel_pos_bills_v1',
             MAIN_TABLES: 'kerala_hotel_pos_tables_v1',
             MAIN_TABLE_TIMES: 'kerala_hotel_pos_table_times_v1',
             MAIN_KITCHEN: 'kerala_hotel_pos_kitchen_v1',
@@ -972,6 +977,8 @@
         let firebaseApp = null;
         let activeAppSignature = '';
         let authUnsubscribe = null;
+        let unsubscribeParcelDoc = null;
+        let unsubscribeMainShopDoc = null;
         let firestoreDb = null;
         let firebaseAuth = null;
         let currentAuthUser = null;
@@ -1111,6 +1118,29 @@
                 return { tablesObj, timesObj, kitchenObj };
             } catch (e) {
                 return { tablesObj: {}, timesObj: {}, kitchenObj: {} };
+            }
+        }
+
+        function appendBillToMainBillsStorage(bill) {
+            if (!bill) return [];
+            try {
+                const rawMain = localStorage.getItem(KEYS.MAIN_BILLS);
+                const mainBills = rawMain ? JSON.parse(rawMain) : [];
+                const arr = Array.isArray(mainBills) ? mainBills : [];
+                const tagBill = Object.assign({}, bill, {
+                    source: bill.source || 'parcel',
+                    displayId: bill.displayId || `P-${bill.billNo}`
+                });
+                const existsIdx = arr.findIndex(b => b.date === tagBill.date && b.billNo === tagBill.billNo && b.source === 'parcel');
+                if (existsIdx >= 0) {
+                    arr[existsIdx] = tagBill;
+                } else {
+                    arr.unshift(tagBill);
+                }
+                localStorage.setItem(KEYS.MAIN_BILLS, JSON.stringify(arr));
+                return arr;
+            } catch (e) {
+                return completedBills;
             }
         }
 
@@ -2110,6 +2140,17 @@
             return `${getBaseShopId()}_parcel`;
         }
 
+        function detachFirestoreListeners() {
+            if (typeof unsubscribeParcelDoc === 'function') {
+                unsubscribeParcelDoc();
+                unsubscribeParcelDoc = null;
+            }
+            if (typeof unsubscribeMainShopDoc === 'function') {
+                unsubscribeMainShopDoc();
+                unsubscribeMainShopDoc = null;
+            }
+        }
+
         async function resolveAssignedShopId(uid) {
             if (!firestoreDb || !uid) return null;
             try {
@@ -2123,11 +2164,77 @@
             return null;
         }
 
+        function attachRealtimeShopListeners() {
+            detachFirestoreListeners();
+            if (!firestoreDb || !cloudReady || !isUserAuthenticated() || !navigator.onLine) return;
+
+            const parcelRef = doc(firestoreDb, 'shops', getParcelDocId());
+            unsubscribeParcelDoc = onSnapshot(parcelRef, (snap) => {
+                if (!snap.exists()) return;
+                applyParcelRemotePayload(snap.data());
+            });
+
+            const mainRef = doc(firestoreDb, 'shops', getBaseShopId());
+            unsubscribeMainShopDoc = onSnapshot(mainRef, (snap) => {
+                if (!snap.exists()) return;
+                applyMainShopRemotePayload(snap.data());
+            });
+        }
+
+        function applyMainShopRemotePayload(mainData) {
+            if (!mainData || typeof mainData !== 'object') return;
+            const recentlySwitched = (Date.now() - justSwitchedShopAt) < 10000;
+            if (recentlySwitched) return;
+
+            const mainShop = extractShopInfoFromRaw(mainData);
+            if (mainShop && mainShop.name) {
+                shopInfo = { ...shopInfo, ...mainShop };
+                writeShopInfoToMainStorage(shopInfo);
+            }
+            if (Array.isArray(mainData.menuItems)) {
+                menuItems = mainData.menuItems;
+                localStorage.setItem(KEYS.MENU, JSON.stringify(menuItems));
+            }
+            if (Array.isArray(mainData.completedBills)) {
+                try {
+                    localStorage.setItem(KEYS.MAIN_BILLS, JSON.stringify(mainData.completedBills));
+                } catch (e) {}
+            }
+            renderAll();
+        }
+
+        function applyParcelRemotePayload(data) {
+            if (!data || typeof data !== 'object') return;
+            const recentlySwitched = (Date.now() - justSwitchedShopAt) < 10000;
+            if (!recentlySwitched) {
+                const parcelShop = extractShopInfoFromRaw(data);
+                if (parcelShop && parcelShop.name) {
+                    shopInfo = { ...shopInfo, ...parcelShop };
+                    writeShopInfoToMainStorage(shopInfo);
+                }
+                if (Array.isArray(data.menuItems)) menuItems = data.menuItems;
+                if (data.currentOrder) currentOrder = data.currentOrder;
+                if (data.customTagsByGroup && typeof data.customTagsByGroup === 'object') {
+                    customTagsByGroup = Object.assign({}, data.customTagsByGroup);
+                }
+                if (Array.isArray(data.siteAccounts)) siteAccounts = data.siteAccounts;
+                if (Array.isArray(data.savedContractors)) savedContractors = data.savedContractors;
+                if (data.holdSlots) holdSlots = Object.assign({ h1: null, h2: null, h3: null }, data.holdSlots);
+                if (Array.isArray(data.completedBills)) completedBills = data.completedBills;
+                if (data.billSequence) billSequence = parseInt(data.billSequence, 10) || billSequence;
+            } else {
+                writeShopInfoToMainStorage(shopInfo);
+            }
+            saveLocalOnly();
+            renderAll();
+        }
+
         async function initFirebaseSync() {
             const cfg = getActiveFirebaseConfig();
             const authed = isUserAuthenticated();
 
             if (!isFirebaseConfigured(cfg) || !navigator.onLine || !authed) {
+                detachFirestoreListeners();
                 cloudReady = false;
                 firestoreDb = null;
                 setSyncBadge('offline');
@@ -2154,6 +2261,7 @@
                         if (!activeUid) {
                             assignedShopId = null;
                             cloudReady = false;
+                            detachFirestoreListeners();
                             setSyncBadge('offline');
                             return;
                         }
@@ -2165,6 +2273,7 @@
                         cloudReady = true;
                         setSyncBadge(navigator.onLine ? 'online' : 'offline');
                         await pullFromFirestore();
+                        attachRealtimeShopListeners();
                     });
                 }
 
@@ -2177,6 +2286,7 @@
                     cloudReady = true;
                     setSyncBadge(navigator.onLine ? 'online' : 'offline');
                     await pullFromFirestore();
+                    attachRealtimeShopListeners();
                 } else {
                     setSyncBadge('offline');
                 }
@@ -2197,30 +2307,7 @@
                 const parcelSnap = await getDoc(parcelRef);
 
                 if (parcelSnap.exists()) {
-                    const data = parcelSnap.data();
-                    const recentlySwitched = (Date.now() - justSwitchedShopAt) < 10000;
-
-                    if (!recentlySwitched) {
-                        const parcelShop = extractShopInfoFromRaw(data);
-                        if (parcelShop && parcelShop.name) {
-                            shopInfo = { ...shopInfo, ...parcelShop };
-                            writeShopInfoToMainStorage(shopInfo);
-                        }
-                        if (Array.isArray(data.menuItems)) menuItems = data.menuItems;
-                        if (data.currentOrder) currentOrder = data.currentOrder;
-                        if (data.customTagsByGroup && typeof data.customTagsByGroup === 'object') {
-                            customTagsByGroup = Object.assign({}, data.customTagsByGroup);
-                        }
-                        if (Array.isArray(data.siteAccounts)) siteAccounts = data.siteAccounts;
-                        if (Array.isArray(data.savedContractors)) savedContractors = data.savedContractors;
-                        if (data.holdSlots) holdSlots = Object.assign({ h1: null, h2: null, h3: null }, data.holdSlots);
-                        if (Array.isArray(data.completedBills)) completedBills = data.completedBills;
-                        if (data.billSequence) billSequence = parseInt(data.billSequence, 10) || billSequence;
-                    } else {
-                        writeShopInfoToMainStorage(shopInfo);
-                    }
-                    saveLocalOnly();
-                    renderAll();
+                    applyParcelRemotePayload(parcelSnap.data());
                 } else {
                     await pushToFirestore();
                 }
@@ -2251,15 +2338,36 @@
                     updatedAt: getTodayDDMMYYYY()
                 });
 
-                // Sync parcel order & menu into main shops/{shopId} so kitchen.html sees live parcel orders
+                // Sync parcel order, menu & completed bills into main shops/{shopId} so kitchen.html & purchase-stock.html stay in sync
                 const { tablesObj, timesObj, kitchenObj } = syncParcelOrderToKitchenStorage(Object.keys(currentOrder).length === 0);
                 const mainShopRef = doc(firestoreDb, 'shops', getBaseShopId());
+                const mainSnap = await getDoc(mainShopRef);
+                const existingMainBills = mainSnap.exists() && Array.isArray(mainSnap.data()?.completedBills)
+                    ? mainSnap.data().completedBills
+                    : [];
+
+                const mergedBillsMap = new Map();
+                existingMainBills.forEach(b => {
+                    const key = `${b.date || ''}|${b.billNo || ''}|${b.source || 'main'}`;
+                    mergedBillsMap.set(key, b);
+                });
+                completedBills.forEach(b => {
+                    const tagged = Object.assign({}, b, {
+                        source: b.source || 'parcel',
+                        displayId: b.displayId || `P-${b.billNo}`
+                    });
+                    const key = `${tagged.date || ''}|${tagged.billNo || ''}|parcel`;
+                    mergedBillsMap.set(key, tagged);
+                });
+                const mergedBills = Array.from(mergedBillsMap.values());
+
                 await setDoc(mainShopRef, {
                     shopInfo,
                     menuItems,
                     tableOrders: tablesObj,
                     tableOrderTimes: timesObj,
                     kitchenStatus: kitchenObj,
+                    completedBills: mergedBills,
                     parcelInfo: {
                         name: customerInfo.name || '',
                         phone: customerInfo.phone || '',
@@ -2326,6 +2434,7 @@
         window.addEventListener('online', () => {
             if (cloudReady && isUserAuthenticated()) {
                 setSyncBadge('online');
+                attachRealtimeShopListeners();
                 pushToFirestore();
             } else {
                 initFirebaseSync();
@@ -2333,6 +2442,7 @@
         });
 
         window.addEventListener('offline', () => {
+            detachFirestoreListeners();
             setSyncBadge('offline');
         });
 
@@ -2820,6 +2930,8 @@
 
             return {
                 billNo: billSequence,
+                displayId: `P-${billSequence}`,
+                source: 'parcel',
                 date: getTodayDDMMYYYY(),
                 time: getCurrentTime12Hr(),
                 customerName: customerInfo.name || 'Walk-in Customer',
@@ -2906,6 +3018,7 @@
             }
 
             completedBills.unshift(bill);
+            appendBillToMainBillsStorage(bill);
             billSequence += 1;
             currentOrder = {};
             deliveryCharge = 0;
@@ -3335,6 +3448,7 @@
                 bill.customerName = custName;
                 bill.customerAddress = custAddr;
                 bill.total = newTotal;
+                appendBillToMainBillsStorage(bill);
 
                 if (custName && custName !== 'Walk-in Customer') {
                     rememberContractorName(custName);
@@ -3382,6 +3496,7 @@
                     const linkedBill = completedBills.find(b => b.billNo === entry.billNo);
                     if (linkedBill) {
                         linkedBill.total = newAmount;
+                        appendBillToMainBillsStorage(linkedBill);
                     }
                 }
 
@@ -3608,6 +3723,17 @@
         window.selectVariationTag = selectVariationTag;
         window.confirmPlainVariationItem = confirmPlainVariationItem;
         window.confirmCustomVariationNote = confirmCustomVariationNote;
+    </script>
+
+    <!-- Service Worker Registration for Offline Access -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch((err) => {
+                    console.log('SW registration skipped:', err);
+                });
+            });
+        }
     </script>
 </body>
 </html>
