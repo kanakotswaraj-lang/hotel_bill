@@ -1098,21 +1098,82 @@
             }
             return false;
         }
+        function hasSharedLoginFlag() {
+            try {
+                const raw = localStorage.getItem(SHARED_AUTH_SESSION_KEY);
+                if (!raw) return false;
+                const clean = raw.trim();
+                if (!clean || clean === '0' || clean === 'false' || clean === 'null' || clean === 'undefined') {
+                    return false;
+                }
+                if (clean === '1' || clean === 'true') return true;
+                const parsed = JSON.parse(clean);
+                if (!parsed || typeof parsed !== 'object') return false;
+                if (parsed.loggedIn === false || parsed.isLoggedIn === false || parsed.signedOut === true) {
+                    return false;
+                }
+                return Boolean(parsed.loggedIn === true || parsed.isLoggedIn === true || parsed.uid || parsed.email);
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function setSharedLoginFlag(user) {
+            try {
+                if (user) {
+                    localStorage.setItem(SHARED_AUTH_SESSION_KEY, JSON.stringify({
+                        loggedIn: true,
+                        uid: user.uid || '',
+                        email: user.email || '',
+                        updatedAt: Date.now()
+                    }));
+                } else {
+                    localStorage.removeItem(SHARED_AUTH_SESSION_KEY);
+                }
+            } catch (e) {}
+        }
+
+        function isUserLoggedIn() {
+            if (hasSharedLoginFlag()) {
+                return true;
+            }
+            if (currentAuthUser || (firebaseAuth && firebaseAuth.currentUser)) {
+                return true;
+            }
+            return false;
+        }
 
         function refreshOnlineOfflineBadge(forceOffline = false) {
             const badge = document.getElementById('cloud-sync-badge');
             if (!badge) return;
 
+            const baseLayoutCls = 'inline-flex items-center justify-center leading-none align-middle text-[11px] font-extrabold px-2.5 py-1 rounded-full';
             const isOnline = Boolean(navigator.onLine) && !forceOffline && isUserLoggedIn();
+
             if (isOnline) {
                 badge.textContent = 'ഓൺലൈൻ സേവ്';
-                badge.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white border border-emerald-400 shadow-xs';
+                badge.className = `${baseLayoutCls} bg-emerald-600 text-white border border-emerald-400 shadow-xs`;
             } else {
                 badge.textContent = 'ഓഫ്‌ലൈൻ സേവ്';
-                badge.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-stone-700';
+                badge.className = `${baseLayoutCls} bg-stone-800 text-amber-300 border border-stone-700`;
             }
         }
 
+        function handleAuthSignOutCleanup() {
+            if (pushTimer) {
+                clearTimeout(pushTimer);
+                pushTimer = null;
+            }
+            currentAuthUser = null;
+            mainPageAuthUser = null;
+            assignedShopId = null;
+            cloudReady = false;
+            setSharedLoginFlag(null);
+            detachFirestoreListeners();
+            refreshOnlineOfflineBadge(true);
+        }
+
+        
         function normalizePaymentMode(mode) {
             if (mode === 'credit') return 'credit';
             if (mode === 'upi') return 'upi';
@@ -2549,9 +2610,13 @@
             return new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
         }
 
-        window.addEventListener('storage', async (e) => {
+              window.addEventListener('storage', async (e) => {
             if (!e.key) return;
             if (e.key === SHARED_AUTH_SESSION_KEY) {
+                if (!hasSharedLoginFlag()) {
+                    handleAuthSignOutCleanup();
+                    return;
+                }
                 refreshOnlineOfflineBadge();
                 await initFirebaseSync();
                 return;
@@ -2574,6 +2639,7 @@
             }
             refreshOnlineOfflineBadge();
         });
+
 
         window.addEventListener('focus', async () => {
             refreshOnlineOfflineBadge();
