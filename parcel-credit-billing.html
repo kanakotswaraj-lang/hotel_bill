@@ -100,7 +100,7 @@
                             <button type="button" onclick="openShopSettingsModal()" class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-stone-800 hover:bg-amber-500/20 text-amber-300 border border-stone-700 transition cursor-pointer" title="കടയുടെ പേരും സ്ഥലവും മാറ്റുക">
                                 <i data-lucide="pencil" class="w-3 h-3"></i>
                             </button>
-                            <span id="cloud-sync-badge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-stone-700">
+                            <span id="cloud-sync-badge" class="inline-flex items-center justify-center leading-none align-middle text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-stone-800 text-amber-300 border border-stone-700">
                                 ഓഫ്‌ലൈൻ സേവ്
                             </span>
                         </div>
@@ -989,16 +989,38 @@
         let pushTimer = null;
         let justSwitchedShopAt = 0;
 
-        function hasSharedLoginFlag() {
+        function readSharedAuthState() {
             try {
                 const raw = localStorage.getItem(SHARED_AUTH_SESSION_KEY);
-                if (!raw) return false;
-                if (raw === '1' || raw === 'true') return true;
-                const parsed = JSON.parse(raw);
-                return Boolean(parsed && (parsed.loggedIn === true || parsed.uid || parsed.email));
+                if (!raw) return { state: 'missing' };
+                const clean = raw.trim();
+                if (!clean) return { state: 'missing' };
+                if (clean === '0' || clean === 'false' || clean === 'null' || clean === 'undefined') {
+                    return { state: 'signed_out' };
+                }
+                if (clean === '1' || clean === 'true') {
+                    return { state: 'logged_in' };
+                }
+                const parsed = JSON.parse(clean);
+                if (!parsed || typeof parsed !== 'object') return { state: 'missing' };
+                if (parsed.signedOut === true || parsed.loggedIn === false || parsed.isLoggedIn === false) {
+                    return { state: 'signed_out' };
+                }
+                if (parsed.loggedIn === true || parsed.isLoggedIn === true || parsed.uid || parsed.email) {
+                    return { state: 'logged_in', data: parsed };
+                }
+                return { state: 'missing' };
             } catch (e) {
-                return false;
+                return { state: 'missing' };
             }
+        }
+
+        function hasSharedLoginFlag() {
+            return readSharedAuthState().state === 'logged_in';
+        }
+
+        function isExplicitlySignedOutInShared() {
+            return readSharedAuthState().state === 'signed_out';
         }
 
         function setSharedLoginFlag(user) {
@@ -1006,17 +1028,23 @@
                 if (user) {
                     localStorage.setItem(SHARED_AUTH_SESSION_KEY, JSON.stringify({
                         loggedIn: true,
+                        signedOut: false,
                         uid: user.uid || '',
                         email: user.email || '',
                         updatedAt: Date.now()
                     }));
                 } else {
-                    localStorage.removeItem(SHARED_AUTH_SESSION_KEY);
+                    localStorage.setItem(SHARED_AUTH_SESSION_KEY, JSON.stringify({
+                        loggedIn: false,
+                        signedOut: true,
+                        updatedAt: Date.now()
+                    }));
                 }
             } catch (e) {}
         }
 
         function findLoggedInUserRecord() {
+            if (isExplicitlySignedOutInShared()) return null;
             const storages = [localStorage, sessionStorage];
             for (const store of storages) {
                 try {
@@ -1048,6 +1076,9 @@
                         try {
                             const parsed = JSON.parse(trimmed);
                             if (parsed && typeof parsed === 'object') {
+                                if (parsed.signedOut === true || parsed.loggedIn === false || parsed.isLoggedIn === false) {
+                                    continue;
+                                }
                                 const target = parsed.user && typeof parsed.user === 'object' ? parsed.user : parsed;
                                 const hasIdentity = Boolean(
                                     target.uid ||
@@ -1085,7 +1116,10 @@
         }
 
         function isUserLoggedIn() {
-            if (currentAuthUser || (firebaseAuth && firebaseAuth.currentUser) || hasSharedLoginFlag()) {
+            if (isExplicitlySignedOutInShared() && !currentAuthUser && !(firebaseAuth && firebaseAuth.currentUser)) {
+                return false;
+            }
+            if (hasSharedLoginFlag() || currentAuthUser || (firebaseAuth && firebaseAuth.currentUser)) {
                 return true;
             }
             const found = findLoggedInUserRecord();
@@ -1094,50 +1128,6 @@
                 if (found.shopId && !assignedShopId) {
                     assignedShopId = normalizeShopId(found.shopId);
                 }
-                return true;
-            }
-            return false;
-        }
-        function hasSharedLoginFlag() {
-            try {
-                const raw = localStorage.getItem(SHARED_AUTH_SESSION_KEY);
-                if (!raw) return false;
-                const clean = raw.trim();
-                if (!clean || clean === '0' || clean === 'false' || clean === 'null' || clean === 'undefined') {
-                    return false;
-                }
-                if (clean === '1' || clean === 'true') return true;
-                const parsed = JSON.parse(clean);
-                if (!parsed || typeof parsed !== 'object') return false;
-                if (parsed.loggedIn === false || parsed.isLoggedIn === false || parsed.signedOut === true) {
-                    return false;
-                }
-                return Boolean(parsed.loggedIn === true || parsed.isLoggedIn === true || parsed.uid || parsed.email);
-            } catch (e) {
-                return false;
-            }
-        }
-
-        function setSharedLoginFlag(user) {
-            try {
-                if (user) {
-                    localStorage.setItem(SHARED_AUTH_SESSION_KEY, JSON.stringify({
-                        loggedIn: true,
-                        uid: user.uid || '',
-                        email: user.email || '',
-                        updatedAt: Date.now()
-                    }));
-                } else {
-                    localStorage.removeItem(SHARED_AUTH_SESSION_KEY);
-                }
-            } catch (e) {}
-        }
-
-        function isUserLoggedIn() {
-            if (hasSharedLoginFlag()) {
-                return true;
-            }
-            if (currentAuthUser || (firebaseAuth && firebaseAuth.currentUser)) {
                 return true;
             }
             return false;
@@ -1173,7 +1163,6 @@
             refreshOnlineOfflineBadge(true);
         }
 
-        
         function normalizePaymentMode(mode) {
             if (mode === 'credit') return 'credit';
             if (mode === 'upi') return 'upi';
@@ -2422,20 +2411,6 @@
             attachRealtimeShopListeners();
         }
 
-        function handleAuthSignOutCleanup() {
-            if (pushTimer) {
-                clearTimeout(pushTimer);
-                pushTimer = null;
-            }
-            currentAuthUser = null;
-            mainPageAuthUser = null;
-            assignedShopId = null;
-            cloudReady = false;
-            setSharedLoginFlag(null);
-            detachFirestoreListeners();
-            refreshOnlineOfflineBadge(true);
-        }
-
         async function initFirebaseSync() {
             refreshOnlineOfflineBadge();
             const cfg = getActiveFirebaseConfig();
@@ -2610,7 +2585,7 @@
             return new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
         }
 
-              window.addEventListener('storage', async (e) => {
+        window.addEventListener('storage', async (e) => {
             if (!e.key) return;
             if (e.key === SHARED_AUTH_SESSION_KEY) {
                 if (!hasSharedLoginFlag()) {
@@ -2639,7 +2614,6 @@
             }
             refreshOnlineOfflineBadge();
         });
-
 
         window.addEventListener('focus', async () => {
             refreshOnlineOfflineBadge();
