@@ -164,7 +164,8 @@
     </div>
 
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+        import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
         const DEFAULT_FIREBASE_CONFIG = {
@@ -176,13 +177,28 @@
             appId: "1:1001726356903:web:9e6328c610f2ba869d1a82"
         };
 
+        const SHARED_SHOP_ID_KEY = 'shared_pos_shop_id_v1';
+        const SHARED_SHOP_INFO_KEY = 'shared_hotel_shop_info_v1';
+        const MAIN_AUTH_USER_KEYS = [
+            'kerala_pos_auth_user_v1',
+            'pos_auth_user_v1',
+            'hotel_pos_auth_v1',
+            'loggedInUser',
+            'currentUser',
+            'authUser',
+            'userSession'
+        ];
+
         const KEYS = {
             SHOP: 'kerala_hotel_pos_shop_v1',
             MENU: 'kerala_hotel_pos_menu_v1',
             TABLES: 'kerala_hotel_pos_tables_v1',
             KITCHEN_STATUS: 'kerala_hotel_pos_kitchen_v1',
             BIZ_CONFIG: 'kerala_hotel_pos_biz_cfg_v1',
-            SOUND_ENABLED: 'kerala_hotel_pos_sound_v1'
+            SOUND_ENABLED: 'kerala_hotel_pos_sound_v1',
+            PARCEL_MENU: 'kerala_parcel_pos_menu_v1',
+            PARCEL_ORDER: 'kerala_parcel_pos_order_v1',
+            PARCEL_CUST: 'kerala_parcel_pos_cust_v1'
         };
 
         const DEFAULT_MENU = [
@@ -207,6 +223,103 @@
         ];
 
         const SEAT_IDS = ['s1', 's2', 's3', 's4'];
+
+        function normalizeShopId(rawId) {
+            return String(rawId || 'malabar-default')
+                .trim()
+                .replace(/\s+/g, '-')
+                .toLowerCase() || 'malabar-default';
+        }
+
+        function readMainPageAuthUser() {
+            for (const key of MAIN_AUTH_USER_KEYS) {
+                try {
+                    const raw = localStorage.getItem(key);
+                    if (!raw || raw === 'null' || raw === 'undefined') continue;
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        const u = parsed.user && typeof parsed.user === 'object' ? parsed.user : parsed;
+                        const uid = String(u.uid || u.id || u.email || u.phone || '').trim();
+                        if (uid) {
+                            return {
+                                uid,
+                                email: u.email || '',
+                                shopId: u.shopId || parsed.shopId || ''
+                            };
+                        }
+                    } else if (typeof parsed === 'string' && parsed.trim()) {
+                        return { uid: parsed.trim(), email: '', shopId: '' };
+                    }
+                } catch (e) {
+                    const plain = String(localStorage.getItem(key) || '').trim();
+                    if (plain && plain !== 'null' && plain !== 'undefined') {
+                        return { uid: plain, email: '', shopId: '' };
+                    }
+                }
+            }
+            return null;
+        }
+
+        function syncShopIdFromShared() {
+            const mainAuth = readMainPageAuthUser();
+            if (mainAuth && mainAuth.shopId) {
+                const clean = normalizeShopId(mainAuth.shopId);
+                bizConfig.shopId = clean;
+                try { localStorage.setItem(SHARED_SHOP_ID_KEY, clean); } catch (e) {}
+                return clean;
+            }
+            try {
+                const sharedId = (localStorage.getItem(SHARED_SHOP_ID_KEY) || '').trim();
+                if (sharedId) {
+                    const clean = normalizeShopId(sharedId);
+                    bizConfig.shopId = clean;
+                    return clean;
+                }
+            } catch (e) {}
+            const fallback = normalizeShopId(bizConfig.shopId || 'malabar-default');
+            bizConfig.shopId = fallback;
+            try { localStorage.setItem(SHARED_SHOP_ID_KEY, fallback); } catch (e) {}
+            return fallback;
+        }
+
+        function setSharedShopId(newShopId) {
+            const clean = normalizeShopId(newShopId);
+            bizConfig.shopId = clean;
+            try {
+                localStorage.setItem(SHARED_SHOP_ID_KEY, clean);
+                localStorage.setItem(KEYS.BIZ_CONFIG, JSON.stringify(bizConfig));
+            } catch (e) {}
+            return clean;
+        }
+
+        function syncShopInfoFromShared() {
+            for (const k of [SHARED_SHOP_INFO_KEY, KEYS.SHOP]) {
+                try {
+                    const raw = localStorage.getItem(k);
+                    if (!raw) continue;
+                    const parsed = JSON.parse(raw);
+                    const target = parsed && parsed.shopInfo ? parsed.shopInfo : parsed;
+                    const name = String(target?.name ?? target?.hotelName ?? target?.shopName ?? '').trim();
+                    const place = String(target?.place ?? target?.location ?? target?.address ?? '').trim();
+                    if (name) {
+                        shopInfo = { name, place: place || shopInfo.place || '' };
+                        return true;
+                    }
+                } catch (e) {}
+            }
+            return false;
+        }
+
+        function writeShopInfoToShared(info) {
+            const payload = {
+                name: String(info.name || '').trim(),
+                place: String(info.place || '').trim()
+            };
+            try {
+                localStorage.setItem(SHARED_SHOP_INFO_KEY, JSON.stringify(payload));
+                localStorage.setItem(KEYS.SHOP, JSON.stringify(payload));
+            } catch (e) {}
+        }
 
         function parseOrderEntryKey(key) {
             const raw = String(key || '');
@@ -247,6 +360,40 @@
             return merged;
         }
 
+        function mergeLocalParcelOrderIntoTables() {
+            try {
+                const rawParcelOrder = localStorage.getItem(KEYS.PARCEL_ORDER);
+                if (!rawParcelOrder) return;
+                const parcelMap = JSON.parse(rawParcelOrder);
+                const cleanParcel = {};
+                if (parcelMap && typeof parcelMap === 'object') {
+                    Object.entries(parcelMap).forEach(([k, q]) => {
+                        const qty = parseInt(q, 10) || 0;
+                        if (qty > 0) cleanParcel[k] = qty;
+                    });
+                }
+                if (Object.keys(cleanParcel).length > 0) {
+                    tableOrders.parcel = { s1: cleanParcel, s2: {}, s3: {}, s4: {} };
+                    if (!kitchenStatus.parcel) kitchenStatus.parcel = 'new';
+                } else if (tableOrders.parcel && !localStorage.getItem(KEYS.TABLES)) {
+                    delete tableOrders.parcel;
+                }
+
+                const rawParcelMenu = localStorage.getItem(KEYS.PARCEL_MENU);
+                if (rawParcelMenu) {
+                    const pMenu = JSON.parse(rawParcelMenu);
+                    if (Array.isArray(pMenu)) {
+                        const existingIds = new Set(menuItems.map(m => m.id));
+                        pMenu.forEach(pm => {
+                            if (pm && pm.id && !existingIds.has(pm.id)) {
+                                menuItems.push(pm);
+                            }
+                        });
+                    }
+                }
+            } catch (e) {}
+        }
+
         let shopInfo = { name: 'മലബാർ ഹോട്ടൽ & ടീ ഷോപ്പ്', place: 'പേരളശ്ശേരി / കണ്ണൂർ' };
         let bizConfig = {
             tableCount: 5,
@@ -261,7 +408,10 @@
 
         let audioCtx = null;
         let wakeLockSentinel = null;
+        let firebaseApp = null;
         let firestoreDb = null;
+        let firebaseAuth = null;
+        let authUnsubscribe = null;
         let cloudReady = false;
         let unsubscribeSnapshot = null;
         let pendingSettingsDraft = null;
@@ -301,7 +451,7 @@
             }
         }
 
-        function playTone(freq, durationSec, startOffsetSec = 0, gainPeak = 0.28) {
+        function playTone(freq, durationSec, startOffsetSec = 0, gainPeak = 0.8, waveType = 'sawtooth') {
             if (!soundEnabled) return;
             const ctx = unlockAudioContext();
             if (!ctx) return;
@@ -310,12 +460,12 @@
                 const now = ctx.currentTime + startOffsetSec;
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
-                osc.type = 'sine';
+                osc.type = waveType;
                 osc.frequency.setValueAtTime(freq, now);
 
-                gain.gain.setValueAtTime(0.0001, now);
-                gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.02);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(gainPeak, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
 
                 osc.connect(gain);
                 gain.connect(ctx.destination);
@@ -325,8 +475,10 @@
         }
 
         function playKitchenOrderBeep() {
-            playTone(880, 0.18, 0, 0.3);
-            playTone(1046.5, 0.24, 0.21, 0.3);
+            // ഉച്ചത്തിലുള്ള 3-പൾസ് കിച്ചൻ അലർട്ട്
+            playTone(987.77, 0.22, 0.00, 0.8, 'sawtooth');
+            playTone(1318.51, 0.22, 0.24, 0.8, 'sawtooth');
+            playTone(1567.98, 0.35, 0.48, 0.85, 'triangle');
         }
 
         function testKitchenBeep() {
@@ -381,6 +533,29 @@
                 if (currentSig) {
                     playKitchenOrderBeep();
                 }
+            }
+        });
+
+        window.addEventListener('storage', async (e) => {
+            if (!e.key) return;
+            if (e.key === SHARED_SHOP_ID_KEY || MAIN_AUTH_USER_KEYS.includes(e.key)) {
+                const prevId = bizConfig.shopId;
+                const nextId = syncShopIdFromShared();
+                if (nextId !== prevId) {
+                    await initSync();
+                }
+                return;
+            }
+            if (e.key === SHARED_SHOP_INFO_KEY || e.key === KEYS.SHOP) {
+                if (syncShopInfoFromShared()) {
+                    renderHeader();
+                }
+                return;
+            }
+            if (e.key === KEYS.TABLES || e.key === KEYS.KITCHEN_STATUS || e.key === KEYS.MENU || e.key === KEYS.PARCEL_ORDER) {
+                loadLocal();
+                renderHeader();
+                renderKitchenOrders();
             }
         });
 
@@ -439,8 +614,11 @@
                     bizConfig.firebase = Object.assign({ ...DEFAULT_FIREBASE_CONFIG }, parsed.firebase || {});
                 }
 
+                syncShopIdFromShared();
+
                 const sShop = localStorage.getItem(KEYS.SHOP);
-                if (sShop) shopInfo = JSON.parse(sShop);
+                if (sShop) shopInfo = Object.assign({}, shopInfo, JSON.parse(sShop));
+                syncShopInfoFromShared();
 
                 const sMenu = localStorage.getItem(KEYS.MENU);
                 if (sMenu) menuItems = JSON.parse(sMenu);
@@ -451,6 +629,7 @@
                 const sKitchen = localStorage.getItem(KEYS.KITCHEN_STATUS);
                 if (sKitchen) kitchenStatus = JSON.parse(sKitchen);
 
+                mergeLocalParcelOrderIntoTables();
                 lastOrderSignature = computeOrdersSignature(tableOrders);
             } catch (e) {
                 console.error(e);
@@ -459,8 +638,10 @@
 
         function saveLocal() {
             try {
+                localStorage.setItem(SHARED_SHOP_ID_KEY, normalizeShopId(bizConfig.shopId));
                 localStorage.setItem(KEYS.BIZ_CONFIG, JSON.stringify(bizConfig));
                 localStorage.setItem(KEYS.SHOP, JSON.stringify(shopInfo));
+                localStorage.setItem(SHARED_SHOP_INFO_KEY, JSON.stringify(shopInfo));
                 localStorage.setItem(KEYS.MENU, JSON.stringify(menuItems));
                 localStorage.setItem(KEYS.TABLES, JSON.stringify(tableOrders));
                 localStorage.setItem(KEYS.KITCHEN_STATUS, JSON.stringify(kitchenStatus));
@@ -473,7 +654,8 @@
             saveLocal();
             if (!cloudReady || !firestoreDb) return;
             try {
-                const shopDocRef = doc(firestoreDb, 'shops', bizConfig.shopId || 'malabar-default');
+                const shopId = normalizeShopId(bizConfig.shopId || 'malabar-default');
+                const shopDocRef = doc(firestoreDb, 'shops', shopId);
                 await setDoc(shopDocRef, { kitchenStatus }, { merge: true });
             } catch (e) {
                 console.error(e);
@@ -494,6 +676,7 @@
             if (data.tableOrders) tableOrders = data.tableOrders;
             if (data.kitchenStatus) kitchenStatus = data.kitchenStatus;
 
+            mergeLocalParcelOrderIntoTables();
             saveLocal();
 
             const nextSig = computeOrdersSignature(tableOrders);
@@ -507,6 +690,19 @@
             renderKitchenOrders();
         }
 
+        async function resolveAssignedShopId(uid) {
+            if (!firestoreDb || !uid) return null;
+            try {
+                const snap = await getDoc(doc(firestoreDb, 'userShops', uid));
+                if (snap.exists() && snap.data()?.shopId) {
+                    return normalizeShopId(snap.data().shopId);
+                }
+            } catch (err) {
+                console.error('userShops lookup error:', err);
+            }
+            return null;
+        }
+
         async function initSync() {
             if (unsubscribeSnapshot) {
                 unsubscribeSnapshot();
@@ -515,13 +711,38 @@
             isInitialSnapshotLoad = true;
             const cfg = getActiveFirebaseConfig();
             const badge = document.getElementById('cloud-sync-badge');
+            const shopId = normalizeShopId(syncShopIdFromShared());
 
             try {
-                const app = initializeApp(cfg, `kitchen-${bizConfig.shopId || 'default'}-${Date.now()}`);
-                firestoreDb = getFirestore(app);
-                cloudReady = true;
+                const appName = `kitchen-${cfg.projectId}`;
+                firebaseApp = getApps().find(a => a.name === appName) || initializeApp(cfg, appName);
+                firestoreDb = getFirestore(firebaseApp);
+                firebaseAuth = getAuth(firebaseApp);
 
-                const ref = doc(firestoreDb, 'shops', bizConfig.shopId || 'malabar-default');
+                if (!authUnsubscribe) {
+                    authUnsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
+                        const activeUid = user?.uid || readMainPageAuthUser()?.uid || '';
+                        if (activeUid) {
+                            const assigned = await resolveAssignedShopId(activeUid);
+                            if (assigned && assigned !== normalizeShopId(bizConfig.shopId)) {
+                                setSharedShopId(assigned);
+                                await initSync();
+                            }
+                        }
+                    });
+                }
+
+                const activeUid = firebaseAuth?.currentUser?.uid || readMainPageAuthUser()?.uid || '';
+                let targetShopId = shopId;
+                if (activeUid) {
+                    const assigned = await resolveAssignedShopId(activeUid);
+                    if (assigned) {
+                        targetShopId = setSharedShopId(assigned);
+                    }
+                }
+
+                cloudReady = true;
+                const ref = doc(firestoreDb, 'shops', targetShopId);
                 const snap = await getDoc(ref);
 
                 if (snap.exists()) {
@@ -544,12 +765,12 @@
                             name: remote.shopInfo?.name || shopInfo.name,
                             place: remote.shopInfo?.place || shopInfo.place,
                             tableCount: remote.tableCount || bizConfig.tableCount || 5,
-                            shopId: bizConfig.shopId,
+                            shopId: targetShopId,
                             shopPin: '',
                             expectedPin: reqShopPin || reqStaffPin,
                             firebase: cfg
                         };
-                        openPinVerificationModal(bizConfig.shopId);
+                        openPinVerificationModal(targetShopId);
                         return;
                     }
                     applyRemoteData(remote, true);
@@ -557,7 +778,7 @@
                 }
 
                 if (badge) {
-                    badge.textContent = `Live: ${bizConfig.shopId}`;
+                    badge.textContent = `Live: ${targetShopId}`;
                     badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700';
                 }
 
@@ -614,7 +835,7 @@
                 container.innerHTML = `
                     <div class="col-span-full bg-white rounded-3xl p-12 text-center border border-stone-200 shadow-xs">
                         <p class="text-lg font-extrabold text-stone-700">നിലവിൽ കിച്ചനിലേക്ക് ഓർഡറുകൾ ഒന്നും വന്നിട്ടില്ല</p>
-                        <p class="text-sm text-stone-500 mt-1">സപ്ലയർ ടേബിളുകളിൽ ഓർഡർ ചേർക്കുമ്പോൾ ബീപ്പ് ശബ്ദത്തോടെ ഇവിടെ കാണാം</p>
+                        <p class="text-sm text-stone-500 mt-1">സപ്ലയർ ടേബിളുകളിലോ പാർസലിലോ ഓർഡർ ചേർക്കുമ്പോൾ ബീപ്പ് ശബ്ദത്തോടെ ഇവിടെ കാണാം</p>
                     </div>
                 `;
                 lucide.createIcons();
@@ -686,6 +907,8 @@
         }
 
         function openShopSettingsModal() {
+            syncShopIdFromShared();
+            syncShopInfoFromShared();
             const fb = getActiveFirebaseConfig();
             document.getElementById('setting-hotel-name').value = shopInfo.name;
             document.getElementById('setting-hotel-place').value = shopInfo.place;
@@ -763,7 +986,7 @@
                 const name = document.getElementById('setting-hotel-name').value.trim();
                 const place = document.getElementById('setting-hotel-place').value.trim();
                 const tableCount = parseInt(document.getElementById('setting-table-count').value, 10) || 5;
-                const shopId = (document.getElementById('setting-shop-id').value || 'malabar-default').trim().replace(/\s+/g, '-').toLowerCase();
+                const shopId = normalizeShopId(document.getElementById('setting-shop-id').value || 'malabar-default');
                 const shopPin = (document.getElementById('setting-shop-pin').value || '').trim();
                 const nextFirebase = {
                     apiKey: (document.getElementById('setting-fb-apikey')?.value || '').trim() || DEFAULT_FIREBASE_CONFIG.apiKey,
@@ -777,7 +1000,8 @@
                 if (!name) return;
 
                 try {
-                    const tempApp = initializeApp(nextFirebase, `kcheck-${Date.now()}`);
+                    const tempAppName = `kcheck-${nextFirebase.projectId}`;
+                    const tempApp = getApps().find(a => a.name === tempAppName) || initializeApp(nextFirebase, tempAppName);
                     const tempDb = getFirestore(tempApp);
                     const snap = await getDoc(doc(tempDb, 'shops', shopId));
                     if (snap.exists()) {
@@ -796,6 +1020,8 @@
 
                 shopInfo = { name, place };
                 bizConfig = { tableCount, shopId, shopPin, firebase: nextFirebase };
+                setSharedShopId(shopId);
+                writeShopInfoToShared(shopInfo);
                 saveLocal();
                 renderHeader();
                 renderKitchenOrders();
@@ -820,6 +1046,8 @@
                     firebase: pendingSettingsDraft.firebase || { ...DEFAULT_FIREBASE_CONFIG }
                 };
                 pendingSettingsDraft = null;
+                setSharedShopId(bizConfig.shopId);
+                writeShopInfoToShared(shopInfo);
                 saveLocal();
                 closeModal('pin-verify-modal');
                 renderHeader();
@@ -840,3 +1068,4 @@
     </script>
 </body>
 </html>
+99
