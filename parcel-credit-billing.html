@@ -831,7 +831,7 @@
 
     <!-- Firebase SDK (Modular v11) + Auth-Aware Offline-First Parcel/Credit/Site Ledger POS Logic -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+        import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
@@ -950,6 +950,9 @@
         let siteAccounts = [];
         let savedContractors = [];
 
+        let firebaseApp = null;
+        let activeAppSignature = '';
+        let authUnsubscribe = null;
         let firestoreDb = null;
         let firebaseAuth = null;
         let currentAuthUser = null;
@@ -2020,19 +2023,38 @@
             }
 
             try {
-                const app = initializeApp(cfg, `parcel-app-${getParcelDocId()}`);
-                firestoreDb = getFirestore(app);
-                firebaseAuth = getAuth(app);
-
-                onAuthStateChanged(firebaseAuth, async (user) => {
-                    currentAuthUser = user || null;
-                    if (!currentAuthUser) {
-                        assignedShopId = null;
-                        cloudReady = false;
-                        setSyncBadge('offline');
-                        return;
+                const sig = `${cfg.apiKey}|${cfg.projectId}|${cfg.appId}`;
+                if (!firebaseApp || activeAppSignature !== sig) {
+                    if (typeof authUnsubscribe === 'function') {
+                        authUnsubscribe();
+                        authUnsubscribe = null;
                     }
+                    const appName = `parcel-pos-${cfg.projectId}`;
+                    const existingApp = getApps().find(a => a.name === appName);
+                    firebaseApp = existingApp || initializeApp(cfg, appName);
+                    activeAppSignature = sig;
+                    firestoreDb = getFirestore(firebaseApp);
+                    firebaseAuth = getAuth(firebaseApp);
 
+                    authUnsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
+                        currentAuthUser = user || null;
+                        if (!currentAuthUser) {
+                            assignedShopId = null;
+                            cloudReady = false;
+                            setSyncBadge('offline');
+                            return;
+                        }
+
+                        assignedShopId = await resolveAssignedShopId(currentAuthUser.uid);
+                        if (assignedShopId) {
+                            setSharedShopId(assignedShopId);
+                        }
+                        cloudReady = true;
+                        setSyncBadge(navigator.onLine ? 'online' : 'offline');
+                        await pullFromFirestore();
+                    });
+                } else if (firebaseAuth?.currentUser) {
+                    currentAuthUser = firebaseAuth.currentUser;
                     assignedShopId = await resolveAssignedShopId(currentAuthUser.uid);
                     if (assignedShopId) {
                         setSharedShopId(assignedShopId);
@@ -2040,7 +2062,9 @@
                     cloudReady = true;
                     setSyncBadge(navigator.onLine ? 'online' : 'offline');
                     await pullFromFirestore();
-                });
+                } else {
+                    setSyncBadge('offline');
+                }
             } catch (err) {
                 console.error('Firebase init error:', err);
                 cloudReady = false;
@@ -2162,8 +2186,8 @@
         });
 
         window.addEventListener('online', () => {
-            setSyncBadge('online');
             if (cloudReady && currentAuthUser) {
+                setSyncBadge('online');
                 pushToFirestore();
             } else {
                 initFirebaseSync();
