@@ -135,12 +135,12 @@
             <div class="space-y-1.5 pt-0.5">
                 <span class="text-xs sm:text-sm font-extrabold text-amber-300 block">സപ്ലയർ / ഓർഡർ:</span>
                 <div class="grid grid-cols-2 gap-2.5">
-                    <a href="kitchen.html" class="w-full flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-400 active:scale-95 text-stone-950 border-2 border-orange-300 px-4 py-2.5 rounded-2xl text-sm sm:text-base font-extrabold shadow-md transition cursor-pointer text-center">
+                    <a href="kitchen.html" onclick="syncSharedShopStorage()" class="w-full flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-400 active:scale-95 text-stone-950 border-2 border-orange-300 px-4 py-2.5 rounded-2xl text-sm sm:text-base font-extrabold shadow-md transition cursor-pointer text-center">
                         <i data-lucide="chef-hat" class="w-5 h-5 flex-shrink-0"></i>
                         <span>കിച്ചൻ വ്യൂ</span>
                     </a>
 
-                    <a href="parcel-credit-billing.html" class="w-full flex items-center justify-center gap-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border-2 border-amber-300 px-4 py-2.5 rounded-2xl text-sm sm:text-base font-extrabold shadow-md transition cursor-pointer text-center">
+                    <a href="parcel-credit-billing.html" onclick="syncSharedShopStorage()" class="w-full flex items-center justify-center gap-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border-2 border-amber-300 px-4 py-2.5 rounded-2xl text-sm sm:text-base font-extrabold shadow-md transition cursor-pointer text-center">
                         <i data-lucide="package" class="w-5 h-5 flex-shrink-0"></i>
                         <span>പാർസൽ / കടം →</span>
                     </a>
@@ -178,7 +178,7 @@
                                 <span>ഇന്നത്തെ കണക്ക്</span>
                             </button>
 
-                            <a href="purchase-stock.html" class="flex items-center justify-center gap-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border border-amber-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer whitespace-nowrap" title="പർച്ചേസ് & സ്റ്റോക്ക് ബാക്കി">
+                            <a href="purchase-stock.html" onclick="syncSharedShopStorage()" class="flex items-center justify-center gap-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border border-amber-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer whitespace-nowrap" title="പർച്ചേസ് & സ്റ്റോക്ക് ബാക്കി">
                                 <i data-lucide="package-check" class="w-4 h-4 flex-shrink-0"></i>
                                 <span>പർച്ചേസ് & സ്റ്റോക്ക് →</span>
                             </a>
@@ -743,7 +743,7 @@
         </div>
     </div>
 
-    <!-- Firebase SDK (Modular v11) + Auth + userShops/{uid} + Low-Read Offline-First POS Logic -->
+    <!-- Firebase SDK (Modular v11) + Auth + userShops/{uid} + Unified Multi-Supplier / Parcel / Kitchen Sync -->
     <script type="module">
         import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
         import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
@@ -1090,12 +1090,21 @@
         let lastAnnouncedReadyMap = {};
         let justSavedLocalTableCountAt = 0;
         let justClearedOrdersAt = 0;
+        let lastLocalMutationAt = 0;
         let pushTimer = null;
         let modalHistoryPushed = false;
         let ignoringPopstate = false;
 
         function isValidFourDigitPin(pin) {
             return /^\d{4}$/.test(String(pin || '').trim());
+        }
+
+        function getCanonicalShopId() {
+            const fromAuth = String(authorizedShopIdFromUserShops || '').trim();
+            if (fromAuth) return fromAuth;
+            const fromShared = String(localStorage.getItem(SHARED_SHOP_ID_KEY) || '').trim();
+            if (fromShared) return fromShared;
+            return String(bizConfig.shopId || 'malabar-default').trim() || 'malabar-default';
         }
 
         function clearOldShopDataWhenSwitching(nextShopId) {
@@ -1119,12 +1128,18 @@
 
         function syncSharedShopStorage() {
             try {
-                const cleanShopId = (authorizedShopIdFromUserShops || bizConfig.shopId || 'malabar-default').trim();
+                const cleanShopId = getCanonicalShopId();
+                bizConfig.shopId = cleanShopId;
                 localStorage.setItem(SHARED_SHOP_ID_KEY, cleanShopId);
                 localStorage.setItem(SHARED_SHOP_INFO_KEY, JSON.stringify({
                     name: shopInfo.name || '',
                     place: shopInfo.place || '',
-                    shopId: cleanShopId
+                    shopId: cleanShopId,
+                    parcel: {
+                        name: parcelInfo.name || '',
+                        phone: parcelInfo.phone || '',
+                        address: parcelInfo.address || ''
+                    }
                 }));
             } catch (e) {}
         }
@@ -1211,8 +1226,11 @@
                 try {
                     await signOut(firebaseAuthInstance);
                     authorizedShopIdFromUserShops = null;
+                    currentAuthUser = null;
                     cloudReady = false;
-                    setSyncBadge('auth_required');
+                    updateAuthHeaderButton();
+                    lucide.createIcons();
+                    setSyncBadge(navigator.onLine ? 'auth_required' : 'offline');
                     showToast('സൈൻ ഔട്ട് ചെയ്തു.');
                 } catch (e) {
                     console.error('Sign out error:', e);
@@ -1282,6 +1300,44 @@
             tableOrders = cleanedOrders;
             kitchenStatus = cleanedKitchen;
             tableOrderTimes = cleanedTimes;
+        }
+
+        function mergeSeatMapsAdditive(baseMap, incomingMap) {
+            const out = Object.assign({}, baseMap || {});
+            if (!incomingMap || typeof incomingMap !== 'object') return out;
+            Object.entries(incomingMap).forEach(([k, q]) => {
+                const qty = parseInt(q, 10) || 0;
+                if (qty > 0) {
+                    out[k] = Math.max(parseInt(out[k], 10) || 0, qty);
+                }
+            });
+            return out;
+        }
+
+        function mergeTableOrdersPreservingSuppliers(remoteTableOrders) {
+            const recentlyCleared = (Date.now() - justClearedOrdersAt) < 3500;
+            const recentlyMutated = (Date.now() - lastLocalMutationAt) < 2500;
+
+            if (recentlyCleared) {
+                return;
+            }
+
+            if (!recentlyMutated) {
+                tableOrders = Object.assign({}, remoteTableOrders || {});
+                return;
+            }
+
+            const mergedAll = Object.assign({}, remoteTableOrders || {});
+            Object.entries(tableOrders || {}).forEach(([tid, localVal]) => {
+                const localSeats = normalizeSeatOrdersForTable(localVal);
+                const remoteSeats = normalizeSeatOrdersForTable(mergedAll[tid]);
+                const nextSeats = {};
+                SEAT_IDS.forEach(sid => {
+                    nextSeats[sid] = mergeSeatMapsAdditive(remoteSeats[sid], localSeats[sid]);
+                });
+                mergedAll[tid] = nextSeats;
+            });
+            tableOrders = mergedAll;
         }
 
         function normalizeSeatOrdersForTable(rawTableOrder) {
@@ -1611,6 +1667,7 @@
                 }
                 if (navigator.onLine && cloudReady) {
                     setSyncBadge('online');
+                    initFirebaseSync();
                 } else if (navigator.onLine && !currentAuthUser) {
                     setSyncBadge('auth_required');
                 } else {
@@ -1625,6 +1682,8 @@
                 pushToFirestore();
             } else if (currentAuthUser) {
                 initFirebaseSync();
+            } else {
+                setSyncBadge('auth_required');
             }
         });
 
@@ -1836,24 +1895,55 @@
             }
             if (data.shopPin !== undefined) bizConfig.shopPin = data.shopPin;
             if (data.staffPin !== undefined) bizConfig.staffPin = data.staffPin;
-            if (Array.isArray(data.menuItems)) menuItems = data.menuItems;
+            if (Array.isArray(data.menuItems) && data.menuItems.length > 0) menuItems = data.menuItems;
 
             const recentlyCleared = (Date.now() - justClearedOrdersAt) < 3500;
-            if (!recentlyCleared && data.tableOrders) {
-                tableOrders = data.tableOrders;
-            }
+            mergeTableOrdersPreservingSuppliers(data.tableOrders);
+
             if (!recentlyCleared && data.tableOrderTimes && typeof data.tableOrderTimes === 'object') {
-                tableOrderTimes = Object.assign({}, data.tableOrderTimes);
+                tableOrderTimes = Object.assign({}, data.tableOrderTimes, tableOrderTimes);
             }
-            if (!recentlyCleared && data.kitchenStatus) {
-                kitchenStatus = data.kitchenStatus;
+            if (!recentlyCleared && data.kitchenStatus && typeof data.kitchenStatus === 'object') {
+                kitchenStatus = Object.assign({}, data.kitchenStatus, kitchenStatus);
             }
             pruneEmptyOrdersAndKitchen();
 
-            if (data.holdSlots) holdSlots = Object.assign({ h1: null, h2: null, h3: null }, data.holdSlots);
-            if (Array.isArray(data.completedBills)) completedBills = data.completedBills;
-            if (Array.isArray(data.parcelCreditReceived)) parcelCreditReceived = data.parcelCreditReceived;
-            if (data.billSequence) billSequence = parseInt(data.billSequence, 10) || billSequence;
+            if (data.holdSlots) {
+                const remoteHolds = Object.assign({ h1: null, h2: null, h3: null }, data.holdSlots);
+                ['h1', 'h2', 'h3'].forEach(slotKey => {
+                    if (!holdSlots[slotKey] && remoteHolds[slotKey]) {
+                        holdSlots[slotKey] = remoteHolds[slotKey];
+                    }
+                });
+            }
+
+            if (data.parcelInfo && typeof data.parcelInfo === 'object') {
+                parcelInfo = Object.assign({ name: '', phone: '', address: '' }, data.parcelInfo);
+                syncParcelInputs();
+            }
+
+            if (Array.isArray(data.completedBills)) {
+                const byKey = new Map();
+                [...completedBills, ...data.completedBills].forEach(b => {
+                    if (!b) return;
+                    const k = `${b.billNo}-${b.date || ''}-${b.time || ''}-${b.total || 0}`;
+                    if (!byKey.has(k)) byKey.set(k, b);
+                });
+                completedBills = Array.from(byKey.values());
+            }
+
+            if (Array.isArray(data.parcelCreditReceived)) {
+                const pcrMap = new Map();
+                [...parcelCreditReceived, ...data.parcelCreditReceived].forEach(p => {
+                    if (!p || !p.id) return;
+                    pcrMap.set(p.id, p);
+                });
+                parcelCreditReceived = Array.from(pcrMap.values());
+            }
+
+            if (data.billSequence) {
+                billSequence = Math.max(parseInt(billSequence, 10) || 101, parseInt(data.billSequence, 10) || 101);
+            }
 
             saveLocalOnly();
 
@@ -1891,11 +1981,13 @@
                     tableOrderTimes,
                     kitchenStatus,
                     holdSlots,
+                    parcelInfo,
                     completedBills,
                     parcelCreditReceived,
                     billSequence,
-                    updatedAt: getTodayDDMMYYYY()
-                });
+                    updatedAt: getTodayDDMMYYYY(),
+                    lastSyncedAt: Date.now()
+                }, { merge: true });
                 setSyncBadge('online');
             } catch (err) {
                 console.error('Firestore push error:', err);
@@ -1915,7 +2007,7 @@
             if (pushTimer) clearTimeout(pushTimer);
             pushTimer = setTimeout(() => {
                 pushToFirestore();
-            }, 900);
+            }, 600);
         }
 
         function getTodayDDMMYYYY() {
@@ -1993,6 +2085,9 @@
                     if (!sharedShopId || !parsedSharedInfo.shopId || parsedSharedInfo.shopId === sharedShopId) {
                         if (parsedSharedInfo.name) shopInfo.name = parsedSharedInfo.name;
                         if (parsedSharedInfo.place !== undefined) shopInfo.place = parsedSharedInfo.place;
+                        if (parsedSharedInfo.parcel && typeof parsedSharedInfo.parcel === 'object') {
+                            parcelInfo = Object.assign({ name: '', phone: '', address: '' }, parsedSharedInfo.parcel);
+                        }
                     }
                 }
 
@@ -2036,7 +2131,7 @@
             try {
                 pruneEmptyOrdersAndKitchen();
                 bizConfig.tableCount = normalizeTableCount(bizConfig.tableCount);
-                bizConfig.shopId = (authorizedShopIdFromUserShops || bizConfig.shopId || 'malabar-default').trim() || 'malabar-default';
+                bizConfig.shopId = getCanonicalShopId();
                 localStorage.setItem(KEYS.BIZ_CONFIG, JSON.stringify(bizConfig));
                 localStorage.setItem(KEYS.SHOP, JSON.stringify(shopInfo));
                 localStorage.setItem(KEYS.MENU, JSON.stringify(menuItems));
@@ -2055,6 +2150,7 @@
         }
 
         function saveState() {
+            lastLocalMutationAt = Date.now();
             saveLocalOnly();
             scheduleCloudPush();
         }
@@ -2161,6 +2257,7 @@
                 address: (document.getElementById('parcel-address')?.value || '').trim()
             };
             saveLocalOnly();
+            scheduleCloudPush();
             renderCartCustomerSummary();
         }
 
@@ -2168,6 +2265,7 @@
             parcelInfo = { name: '', phone: '', address: '' };
             syncParcelInputs();
             saveLocalOnly();
+            scheduleCloudPush();
             renderCartCustomerSummary();
             showToast('പാർസൽ കസ്റ്റമർ വിവരങ്ങൾ ഒഴിവാക്കി.');
         }
@@ -3488,7 +3586,7 @@
         function openShopSettingsModal() {
             const fb = getActiveFirebaseConfig();
             const currentCount = normalizeTableCount(bizConfig.tableCount);
-            const activeShopId = (authorizedShopIdFromUserShops || localStorage.getItem(SHARED_SHOP_ID_KEY) || bizConfig.shopId || 'malabar-default').trim();
+            const activeShopId = getCanonicalShopId();
             document.getElementById('setting-hotel-name').value = shopInfo.name;
             document.getElementById('setting-hotel-place').value = shopInfo.place;
             setTableCountInputs(currentCount);
@@ -3588,6 +3686,7 @@
                     const cred = await signInWithEmailAndPassword(firebaseAuthInstance, email, password);
                     currentAuthUser = cred.user;
                     updateAuthHeaderButton();
+                    lucide.createIcons();
                     closeModal('auth-login-modal');
                     showToast('ലോഗിൻ വിജയകരമായി! കടയുടെ വിവരങ്ങൾ എടുക്കുന്നു...');
                     await initFirebaseSync();
@@ -3873,6 +3972,7 @@
                 .replace(/'/g, '&#039;');
         }
 
+        window.syncSharedShopStorage = syncSharedShopStorage;
         window.handleAuthHeaderButton = handleAuthHeaderButton;
         window.quickEditHotelNamePlace = quickEditHotelNamePlace;
         window.toggleOwnerPanel = toggleOwnerPanel;
