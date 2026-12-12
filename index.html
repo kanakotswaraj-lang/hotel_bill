@@ -235,7 +235,6 @@
                     <div id="hold-slots-buttons" class="grid grid-cols-3 gap-1.5 w-full"></div>
                 </div>
 
-
                 <!-- Parcel / Catering Customer Details Box -->
                 <div id="parcel-details-box" class="hidden bg-amber-50/80 border-2 border-amber-300 rounded-2xl p-3 space-y-2.5">
                     <div class="flex items-center justify-between">
@@ -478,10 +477,12 @@
                     <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
                         <span class="text-xs sm:text-sm font-bold text-emerald-800 block">ആകെ വിറ്റുവരവ്</span>
                         <span id="rep-total-amount" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1 block">₹0</span>
+                        <span id="rep-parcel-sales-sub" class="text-[11px] font-bold text-emerald-800/80 block mt-0.5">പാർസൽ വിറ്റുവരവ്: ₹0</span>
                     </div>
                     <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
                         <span class="text-xs sm:text-sm font-bold text-amber-900 block">ആകെ ബില്ലുകൾ</span>
                         <span id="rep-total-bills" class="text-2xl sm:text-3xl font-extrabold text-amber-800 mt-1 block">0</span>
+                        <span id="rep-parcel-bills-sub" class="text-[11px] font-bold text-amber-900/80 block mt-0.5">പാർസൽ ബില്ലുകൾ: 0</span>
                     </div>
                 </div>
 
@@ -496,7 +497,7 @@
                 <div>
                     <h3 class="text-sm font-extrabold text-stone-800 mb-2 flex items-center gap-1.5">
                         <i data-lucide="list-ordered" class="w-4 h-4 text-amber-600"></i>
-                        <span>ഓരോ ഐറ്റത്തിന്റെയും വിൽപ്പന കണക്ക്</span>
+                        <span>ഓരോ ഐറ്റത്തിന്റെയും വിൽപ്പന കണക്ക് (മെയിൻ + പാർസൽ)</span>
                     </h3>
                     <div class="border border-stone-200 rounded-2xl overflow-hidden">
                         <table class="w-full text-left text-xs sm:text-sm">
@@ -515,7 +516,7 @@
                 <div>
                     <h3 class="text-sm font-extrabold text-stone-800 mb-2 flex items-center gap-1.5">
                         <i data-lucide="receipt" class="w-4 h-4 text-amber-600"></i>
-                        <span>ഇന്ന് അടിച്ച ബില്ലുകൾ</span>
+                        <span>ഇന്ന് അടിച്ച ബില്ലുകൾ (മെയിൻ & പാർസൽ)</span>
                     </h3>
                     <div id="rep-bills-history" class="space-y-2 max-h-48 overflow-y-auto"></div>
                 </div>
@@ -744,7 +745,7 @@
 
     <!-- Firebase SDK (Modular v11) + Auth + userShops/{uid} + Low-Read Offline-First POS Logic -->
     <script type="module">
-        import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+        import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
         import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
@@ -759,6 +760,7 @@
 
         const SHARED_SHOP_ID_KEY = 'shared_pos_shop_id_v1';
         const SHARED_SHOP_INFO_KEY = 'shared_hotel_shop_info_v1';
+        const PARCEL_SHARED_SUMMARY_KEY = 'kerala_parcel_pos_summary_v1';
 
         const KEYS = {
             SHOP: 'kerala_hotel_pos_shop_v1',
@@ -864,6 +866,70 @@
         ];
 
         const SEAT_IDS = ['s1', 's2', 's3', 's4'];
+
+        function getTodayParcelSummary() {
+            const todayStr = getTodayDDMMYYYY();
+            try {
+                const raw = localStorage.getItem(PARCEL_SHARED_SUMMARY_KEY);
+                if (!raw) return { cashTotal: 0, creditTotal: 0, grandTotal: 0, billCount: 0, bills: [] };
+                const parsed = JSON.parse(raw);
+                if (!parsed || parsed.date !== todayStr) {
+                    return { cashTotal: 0, creditTotal: 0, grandTotal: 0, billCount: 0, bills: [] };
+                }
+                const bills = Array.isArray(parsed.bills) ? parsed.bills : [];
+                const grandTotal = bills.reduce((s, b) => s + (Number(b.total) || 0), 0);
+                return {
+                    cashTotal: Number(parsed.cashTotal) || 0,
+                    creditTotal: Number(parsed.creditTotal) || 0,
+                    grandTotal: Number(parsed.grandTotal) || grandTotal,
+                    billCount: bills.length || Number(parsed.billCount) || 0,
+                    bills
+                };
+            } catch (e) {
+                return { cashTotal: 0, creditTotal: 0, grandTotal: 0, billCount: 0, bills: [] };
+            }
+        }
+
+        function getCombinedTodaysBills(todaysMainBills) {
+            const parcelSummary = getTodayParcelSummary();
+            const normalizedParcelBills = (parcelSummary.bills || []).map(pb => ({
+                ...pb,
+                isParcelPos: true,
+                tableLabel: pb.tableLabel || `പാർസൽ POS${pb.customerAddress ? ` • ${pb.customerAddress}` : ''}`,
+                parcel: pb.parcel || {
+                    name: pb.customerName || '',
+                    phone: pb.customerPhone || '',
+                    address: pb.customerAddress || ''
+                }
+            }));
+
+            const seenKeys = new Set(
+                todaysMainBills.map(b => `main-${b.billNo}-${b.time || ''}-${b.total}`)
+            );
+
+            const extraParcelBills = normalizedParcelBills.filter(pb => {
+                const key = `parcel-${pb.billNo}-${pb.time || ''}-${pb.total}`;
+                if (seenKeys.has(key)) return false;
+                seenKeys.add(key);
+                return true;
+            });
+
+            return {
+                allBills: [...todaysMainBills, ...extraParcelBills],
+                parcelSummary,
+                extraParcelBills
+            };
+        }
+
+        window.addEventListener('storage', (e) => {
+            if (!e.key) return;
+            if (e.key === PARCEL_SHARED_SUMMARY_KEY) {
+                renderHeader();
+                if (document.getElementById('daily-report-modal')?.classList.contains('flex')) {
+                    openDailyReportModal();
+                }
+            }
+        });
 
         function getSeatLabel(seatId) {
             const idx = SEAT_IDS.indexOf(seatId);
@@ -1015,7 +1081,6 @@
 
         let audioCtx = null;
         let wakeLockSentinel = null;
-        let firebaseAppInstance = null;
         let firebaseAuthInstance = null;
         let currentAuthUser = null;
         let authorizedShopIdFromUserShops = null;
@@ -1621,9 +1686,7 @@
             return false;
         }
 
-        const PAUSED_SHOP_IDS = [
-            // 7 ദിവസത്തെ ട്രയൽ കഴിഞ്ഞ് വാർഷിക പ്ലാൻ എടുക്കാത്ത Shop ID-കൾ ഇവിടെ ചേർക്കാം
-        ];
+        const PAUSED_SHOP_IDS = [];
 
         function isShopPaused(shopId) {
             const cleanId = String(shopId || '').trim().toLowerCase();
@@ -2138,8 +2201,8 @@
                 const data = holdSlots[s.id];
                 if (!data || !data.items || Object.keys(data.items).length === 0) {
                     return `
-                        <span class="px-2.5 py-1 rounded-xl text-xs font-bold bg-stone-100 text-stone-400 border border-stone-200">
-                            ${s.label} (ഒഴിവ്)
+                        <span class="px-2.5 py-1 rounded-xl text-xs font-bold bg-stone-100 text-stone-400 border border-stone-200 text-center">
+                            ${s.label}
                         </span>
                     `;
                 }
@@ -2370,11 +2433,12 @@
             document.getElementById('header-hotel-place').textContent = shopInfo.place;
 
             const todayStr = getTodayDDMMYYYY();
-            const todaysBills = completedBills.filter(b => b.date === todayStr);
-            const totalRevenue = todaysBills.reduce((sum, b) => sum + b.total, 0);
+            const todaysMainBills = completedBills.filter(b => b.date === todayStr);
+            const { allBills } = getCombinedTodaysBills(todaysMainBills);
+            const totalRevenue = allBills.reduce((sum, b) => sum + (Number(b.total) || 0), 0);
 
             document.getElementById('live-total-sales').textContent = `₹${totalRevenue}`;
-            document.getElementById('live-total-bills').textContent = todaysBills.length;
+            document.getElementById('live-total-bills').textContent = allBills.length;
         }
 
         function renderTables() {
@@ -3103,14 +3167,20 @@
             const todayStr = getTodayDDMMYYYY();
             document.getElementById('report-date-subtitle').textContent = `തീയതി: ${todayStr}`;
 
-            const todaysBills = completedBills.filter(b => b.date === todayStr);
-            const totalRevenue = todaysBills.reduce((sum, b) => sum + b.total, 0);
+            const todaysMainBills = completedBills.filter(b => b.date === todayStr);
+            const { allBills, parcelSummary } = getCombinedTodaysBills(todaysMainBills);
+            const totalRevenue = allBills.reduce((sum, b) => sum + (Number(b.total) || 0), 0);
 
             const todaysPcr = (parcelCreditReceived || []).filter(p => p.date === todayStr);
             const totalPcr = todaysPcr.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
             document.getElementById('rep-total-amount').textContent = `₹${totalRevenue}`;
-            document.getElementById('rep-total-bills').textContent = todaysBills.length;
+            document.getElementById('rep-total-bills').textContent = allBills.length;
+
+            const parcelSalesSubEl = document.getElementById('rep-parcel-sales-sub');
+            const parcelBillsSubEl = document.getElementById('rep-parcel-bills-sub');
+            if (parcelSalesSubEl) parcelSalesSubEl.textContent = `പാർസൽ വിറ്റുവരവ്: ₹${parcelSummary.grandTotal}`;
+            if (parcelBillsSubEl) parcelBillsSubEl.textContent = `പാർസൽ ബില്ലുകൾ: ${parcelSummary.billCount}`;
 
             const repPcrTotalEl = document.getElementById('rep-pcr-total');
             const repPcrSubEl = document.getElementById('rep-pcr-sub');
@@ -3122,14 +3192,14 @@
             }
 
             const itemMap = {};
-            todaysBills.forEach(bill => {
-                bill.items.forEach(it => {
+            allBills.forEach(bill => {
+                (bill.items || []).forEach(it => {
                     const label = it.displayName || it.name;
                     if (!itemMap[label]) {
                         itemMap[label] = { qty: 0, amount: 0 };
                     }
-                    itemMap[label].qty += it.qty;
-                    itemMap[label].amount += it.amount;
+                    itemMap[label].qty += Number(it.qty) || 0;
+                    itemMap[label].amount += Number(it.amount) || 0;
                 });
             });
 
@@ -3149,18 +3219,21 @@
             }
 
             const historyEl = document.getElementById('rep-bills-history');
-            if (todaysBills.length === 0) {
+            if (allBills.length === 0) {
                 historyEl.innerHTML = `<p class="text-xs text-stone-400 text-center py-3">ബില്ലുകൾ ലഭ്യമല്ല</p>`;
             } else {
-                historyEl.innerHTML = todaysBills.map(b => {
+                historyEl.innerHTML = allBills.map(b => {
                     const pName = b.parcel?.name ? ` (${escapeHtml(b.parcel.name)})` : '';
+                    const badge = b.isParcelPos
+                        ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold text-[10px]">പാർസൽ</span>`
+                        : '';
                     return `
                         <div class="flex items-center justify-between bg-stone-50 px-3 py-2 rounded-xl border border-stone-200 text-xs">
-                            <div>
-                                <span class="font-extrabold text-stone-900">#${b.billNo}</span>
-                                <span class="text-stone-500 ml-1.5">${escapeHtml(b.tableLabel)}${pName} • ${b.time}</span>
+                            <div class="min-w-0 pr-2">
+                                <span class="font-extrabold text-stone-900">#${b.billNo}</span>${badge}
+                                <span class="text-stone-500 ml-1.5">${escapeHtml(b.tableLabel || '')}${pName}${b.time ? ` • ${escapeHtml(b.time)}` : ''}</span>
                             </div>
-                            <span class="font-extrabold text-emerald-700 text-sm">₹${b.total}</span>
+                            <span class="font-extrabold text-emerald-700 text-sm flex-shrink-0">₹${b.total}</span>
                         </div>
                     `;
                 }).join('');
@@ -3171,20 +3244,21 @@
 
         function printDayEndReport() {
             const todayStr = getTodayDDMMYYYY();
-            const todaysBills = completedBills.filter(b => b.date === todayStr);
-            const totalRevenue = todaysBills.reduce((sum, b) => sum + b.total, 0);
+            const todaysMainBills = completedBills.filter(b => b.date === todayStr);
+            const { allBills } = getCombinedTodaysBills(todaysMainBills);
+            const totalRevenue = allBills.reduce((sum, b) => sum + (Number(b.total) || 0), 0);
 
             const todaysPcr = (parcelCreditReceived || []).filter(p => p.date === todayStr);
             const totalPcr = todaysPcr.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
             const grandTotal = totalRevenue + totalPcr;
 
             const itemMap = {};
-            todaysBills.forEach(bill => {
-                bill.items.forEach(it => {
+            allBills.forEach(bill => {
+                (bill.items || []).forEach(it => {
                     const label = it.displayName || it.name;
                     if (!itemMap[label]) itemMap[label] = { qty: 0, amount: 0 };
-                    itemMap[label].qty += it.qty;
-                    itemMap[label].amount += it.amount;
+                    itemMap[label].qty += Number(it.qty) || 0;
+                    itemMap[label].amount += Number(it.amount) || 0;
                 });
             });
 
@@ -3214,8 +3288,8 @@
                     <tbody>${rowsHtml || '<tr><td colspan="3">വിൽപ്പനയില്ല</td></tr>'}</tbody>
                 </table>
                 <div style="border-top: 1px dashed #000; margin-top: 5px; padding-top: 4px; font-size: 11px;">
-                    <div>ആകെ ബില്ലുകൾ: <b>${todaysBills.length}</b></div>
-                    <div>ബിൽ വിറ്റുവരവ്: <b>₹${totalRevenue}</b></div>
+                    <div>ആകെ ബില്ലുകൾ: <b>${allBills.length}</b></div>
+                    <div>ബിൽ വിറ്റുവരവ് (മെയിൻ + പാർസൽ): <b>₹${totalRevenue}</b></div>
                     <div>പാർസൽ കടം തിരിച്ചടവ്: <b>₹${totalPcr}</b></div>
                     <div style="font-size: 13px; font-weight: 800; margin-top: 2px;">ആകെ വരവ്: ₹${grandTotal}</div>
                 </div>
@@ -3226,27 +3300,28 @@
 
         function shareDayReportWhatsApp() {
             const todayStr = getTodayDDMMYYYY();
-            const todaysBills = completedBills.filter(b => b.date === todayStr);
-            const totalRevenue = todaysBills.reduce((sum, b) => sum + b.total, 0);
+            const todaysMainBills = completedBills.filter(b => b.date === todayStr);
+            const { allBills } = getCombinedTodaysBills(todaysMainBills);
+            const totalRevenue = allBills.reduce((sum, b) => sum + (Number(b.total) || 0), 0);
 
             const todaysPcr = (parcelCreditReceived || []).filter(p => p.date === todayStr);
             const totalPcr = todaysPcr.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
             const grandTotal = totalRevenue + totalPcr;
 
             const itemMap = {};
-            todaysBills.forEach(bill => {
-                bill.items.forEach(it => {
+            allBills.forEach(bill => {
+                (bill.items || []).forEach(it => {
                     const label = it.displayName || it.name;
                     if (!itemMap[label]) itemMap[label] = { qty: 0, amount: 0 };
-                    itemMap[label].qty += it.qty;
-                    itemMap[label].amount += it.amount;
+                    itemMap[label].qty += Number(it.qty) || 0;
+                    itemMap[label].amount += Number(it.amount) || 0;
                 });
             });
 
             let text = `📊 *${shopInfo.name} - ദിവസത്തെ കണക്ക്*\n`;
             text += `📅 തീയതി: ${todayStr}\n`;
-            text += `🧾 ആകെ ബില്ലുകൾ: ${todaysBills.length}\n`;
-            text += `💰 *ഇന്നത്തെ ബിൽ വിറ്റുവരവ്: ₹${totalRevenue}*\n`;
+            text += `🧾 ആകെ ബില്ലുകൾ: ${allBills.length}\n`;
+            text += `💰 *ഇന്നത്തെ ബിൽ വിറ്റുവരവ് (മെയിൻ + പാർസൽ): ₹${totalRevenue}*\n`;
             text += `💳 *തിരിച്ചു കിട്ടിയ പാർസൽ കടം: ₹${totalPcr}*\n`;
             text += `🏦 *ആകെ വരവ്: ₹${grandTotal}*\n`;
             text += `------------------------\n`;
