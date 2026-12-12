@@ -1,94 +1,72 @@
-const CACHE_NAME = 'muthalali-kanakku-v2';
+const CACHE_NAME = 'malabar-pos-v2026-12-12';
 
 const CORE_ASSETS = [
-    './',
-    './index.html',
-    './kitchen.html',
-    './parcel-credit-billing.html,
-    './purchase-stock.html',
-    'https://cdn.tailwindcss.com',
-    'https://unpkg.com/lucide@latest',
-    'https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+Malayalam:wght@500;600;700;800&display=swap'
+  './',
+  './index.html',
+  './Parcel-credit-billing.html',
+  './kitchen.html',
+  './purchase-stock.html'
 ];
 
 self.addEventListener('install', (event) => {
-    event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            return Promise.allSettled(
-                CORE_ASSETS.map((url) => cache.add(url))
-            );
-        }).then(() => self.skipWaiting())
-    );
+  self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(CORE_ASSETS).catch(() => {});
+    })
+  );
 });
 
 self.addEventListener('activate', (event) => {
-    event.waitUntil(
-        caches.keys().then((keys) =>
-            Promise.all(
-                keys
-                    .filter((key) => key !== CACHE_NAME)
-                    .map((key) => caches.delete(key))
-            )
-        ).then(() => self.clients.claim())
-    );
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys.map((key) => {
+          if (key !== CACHE_NAME) {
+            return caches.delete(key);
+          }
+        })
+      )
+    ).then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('fetch', (event) => {
-    const req = event.request;
-    if (req.method !== 'GET') return;
+  if (event.request.method !== 'GET') return;
 
-    const url = new URL(req.url);
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
 
-    // Firebase / Firestore / Auth API calls shouldn't be served stale from cache
-    const isFirebaseApi =
-        url.hostname.includes('firestore.googleapis.com') ||
-        url.hostname.includes('googleapis.com/google.firestore') ||
-        url.hostname.includes('identitytoolkit.googleapis.com') ||
-        url.hostname.includes('securetoken.googleapis.com') ||
-        url.hostname.includes('firebaseio.com');
+  const isHtmlRequest =
+    event.request.mode === 'navigate' ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('/');
 
-    if (isFirebaseApi) {
-        return;
-    }
-
-    // HTML navigation: Network first with offline cache fallback
-    if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
-        event.respondWith(
-            fetch(req)
-                .then((res) => {
-                    if (res && res.status === 200) {
-                        const copy = res.clone();
-                        caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-                    }
-                    return res;
-                })
-                .catch(() =>
-                    caches.match(req).then((cached) =>
-                        cached ||
-                        caches.match('./index.html') ||
-                        caches.match('./kitchen.html') ||
-                        caches.match('./parcel.html') ||
-                        caches.match('./purchase-stock.html')
-                    )
-                )
-        );
-        return;
-    }
-
-    // Static assets / CDN / Fonts: Cache first, then network update
+  if (isHtmlRequest) {
     event.respondWith(
-        caches.match(req).then((cached) => {
-            const networkFetch = fetch(req)
-                .then((res) => {
-                    if (res && (res.status === 200 || res.type === 'opaque')) {
-                        const copy = res.clone();
-                        caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-                    }
-                    return res;
-                })
-                .catch(() => cached);
-
-            return cached || networkFetch;
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return networkResponse;
         })
+        .catch(() => caches.match(event.request))
     );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      if (cached) return cached;
+      return fetch(event.request).then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200) {
+          const copy = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return networkResponse;
+      });
+    })
+  );
 });
