@@ -152,13 +152,17 @@
                             <span class="text-xs text-emerald-300 font-bold">💵 ക്യാഷ്:</span>
                             <span id="live-cash-sales" class="text-sm sm:text-base font-extrabold text-emerald-400">₹0</span>
                         </div>
+                        <div class="bg-sky-950/90 border border-sky-700/70 px-3 py-1 rounded-xl flex items-baseline gap-1.5">
+                            <span class="text-xs text-sky-300 font-bold">📱 യുപിഐ:</span>
+                            <span id="live-upi-sales" class="text-sm sm:text-base font-extrabold text-sky-300">₹0</span>
+                        </div>
                         <div class="bg-rose-950/90 border border-rose-700/70 px-3 py-1 rounded-xl flex items-baseline gap-1.5">
                             <span class="text-xs text-rose-300 font-bold">📒 കടം:</span>
                             <span id="live-credit-sales" class="text-sm sm:text-base font-extrabold text-rose-400">₹0</span>
                         </div>
-                        <div class="bg-sky-950/90 border border-sky-700/70 px-3 py-1 rounded-xl flex items-baseline gap-1.5">
-                            <span class="text-xs text-sky-300 font-bold">🔄 കടം തിരിച്ചു കിട്ടിയത്:</span>
-                            <span id="live-credit-recovered" class="text-sm sm:text-base font-extrabold text-sky-300">₹0</span>
+                        <div class="bg-indigo-950/90 border border-indigo-700/70 px-3 py-1 rounded-xl flex items-baseline gap-1.5">
+                            <span class="text-xs text-indigo-300 font-bold">🔄 കടം തിരിച്ചു കിട്ടിയത്:</span>
+                            <span id="live-credit-recovered" class="text-sm sm:text-base font-extrabold text-indigo-300">₹0</span>
                         </div>
                         <div class="bg-stone-800 border border-stone-700 px-3 py-1 rounded-xl flex items-baseline gap-1.5">
                             <span class="text-xs text-stone-300 font-bold">ആകെ:</span>
@@ -242,15 +246,18 @@
                     </div>
                 </div>
 
-                <!-- Payment Status Selector: Ready Cash vs Credit -->
+                <!-- Payment Status Selector: Cash / UPI / Credit -->
                 <div>
                     <span class="block text-xs font-extrabold text-stone-600 mb-1.5">പേയ്മെന്റ് രീതി തിരഞ്ഞെടുക്കുക:</span>
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <button type="button" id="pay-btn-cash" onclick="setPaymentMode('cash')" class="py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-1.5">
-                            <span>💵 റെഡി ക്യാഷ് (Cash)</span>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" id="pay-btn-cash" onclick="setPaymentMode('cash')" class="py-2.5 px-2.5 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-1">
+                            <span>💵 ക്യാഷ്</span>
                         </button>
-                        <button type="button" id="pay-btn-credit" onclick="setPaymentMode('credit')" class="py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-1.5">
-                            <span>📒 കടം / സൈറ്റ് അക്കൗണ്ട്</span>
+                        <button type="button" id="pay-btn-upi" onclick="setPaymentMode('upi')" class="py-2.5 px-2.5 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-1">
+                            <span>📱 യുപിഐ</span>
+                        </button>
+                        <button type="button" id="pay-btn-credit" onclick="setPaymentMode('credit')" class="py-2.5 px-2.5 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-1">
+                            <span>📒 കടം</span>
                         </button>
                     </div>
                 </div>
@@ -271,7 +278,7 @@
                     <div class="flex items-center gap-2 flex-wrap">
                         <h2 class="text-lg sm:text-xl font-extrabold text-stone-900">പാർസൽ ബിൽ</h2>
                         <span id="cart-payment-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-                            💵 റെഡി ക്യാഷ്
+                            💵 ക്യാഷ്
                         </span>
                     </div>
                     <p id="cart-customer-summary" class="text-xs sm:text-sm font-bold text-amber-800 mt-0.5">കസ്റ്റമർ: നൽകിയിട്ടില്ല</p>
@@ -628,32 +635,36 @@
             </div>
 
             <div class="overflow-y-auto py-4 space-y-5 flex-1 pr-1">
-                <div class="grid grid-cols-3 gap-2.5">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
-                        <span class="text-[11px] font-bold text-emerald-800 block">💵 റെഡി ക്യാഷ്</span>
-                        <span id="rep-cash-amount" class="text-lg sm:text-2xl font-extrabold text-emerald-700 mt-1 block">₹0</span>
+                        <span class="text-[11px] font-bold text-emerald-800 block">💵 ക്യാഷ്</span>
+                        <span id="rep-cash-amount" class="text-lg sm:text-xl font-extrabold text-emerald-700 mt-1 block">₹0</span>
+                    </div>
+                    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3">
+                        <span class="text-[11px] font-bold text-sky-800 block">📱 യുപിഐ</span>
+                        <span id="rep-upi-amount" class="text-lg sm:text-xl font-extrabold text-sky-700 mt-1 block">₹0</span>
                     </div>
                     <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3">
                         <span class="text-[11px] font-bold text-rose-800 block">📒 കടം (Credit)</span>
-                        <span id="rep-credit-amount" class="text-lg sm:text-2xl font-extrabold text-rose-700 mt-1 block">₹0</span>
+                        <span id="rep-credit-amount" class="text-lg sm:text-xl font-extrabold text-rose-700 mt-1 block">₹0</span>
                     </div>
                     <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
                         <span class="text-[11px] font-bold text-amber-900 block">ആകെ വിറ്റുവരവ്</span>
-                        <span id="rep-total-amount" class="text-lg sm:text-2xl font-extrabold text-amber-800 mt-1 block">₹0</span>
+                        <span id="rep-total-amount" class="text-lg sm:text-xl font-extrabold text-amber-800 mt-1 block">₹0</span>
                     </div>
                 </div>
 
-                <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 space-y-2">
+                <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 space-y-2">
                     <div class="flex items-center justify-between flex-wrap gap-2">
-                        <span class="text-xs sm:text-sm font-extrabold text-sky-950">🔄 ഇന്ന് പാർസൽ കടം തിരിച്ചു കിട്ടിയത് (Credit Received)</span>
-                        <span id="rep-recovered-total" class="text-sm sm:text-base font-extrabold text-sky-800">₹0</span>
+                        <span class="text-xs sm:text-sm font-extrabold text-indigo-950">🔄 ഇന്ന് പാർസൽ കടം തിരിച്ചു കിട്ടിയത് (Credit Received)</span>
+                        <span id="rep-recovered-total" class="text-sm sm:text-base font-extrabold text-indigo-800">₹0</span>
                     </div>
                     <div class="grid grid-cols-2 gap-2 text-xs">
-                        <div class="bg-white border border-sky-200 rounded-xl px-3 py-2 flex items-center justify-between">
+                        <div class="bg-white border border-indigo-200 rounded-xl px-3 py-2 flex items-center justify-between">
                             <span class="font-bold text-stone-700">💵 ക്യാഷ് (Cash):</span>
                             <span id="rep-recovered-cash" class="font-extrabold text-emerald-700">₹0</span>
                         </div>
-                        <div class="bg-white border border-sky-200 rounded-xl px-3 py-2 flex items-center justify-between">
+                        <div class="bg-white border border-indigo-200 rounded-xl px-3 py-2 flex items-center justify-between">
                             <span class="font-bold text-stone-700">📱 യുപിഐ (UPI):</span>
                             <span id="rep-recovered-upi" class="font-extrabold text-sky-700">₹0</span>
                         </div>
@@ -838,8 +849,7 @@
     </div>
 
     <!-- Firebase SDK (Modular v11) + Unified Firebase Auth Online/Offline Sync -->
-    
-                <script type="module">
+    <script type="module">
         import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
@@ -973,6 +983,7 @@
         let firestoreDb = null;
         let firebaseAuth = null;
         let currentAuthUser = null;
+        let mainPageAuthUser = null;
         let assignedShopId = null;
         let cloudReady = false;
         let pushTimer = null;
@@ -1005,12 +1016,87 @@
             } catch (e) {}
         }
 
+        function findLoggedInUserRecord() {
+            const storages = [localStorage, sessionStorage];
+            for (const store of storages) {
+                try {
+                    for (let i = 0; i < store.length; i++) {
+                        const k = store.key(i) || '';
+                        const lowK = k.toLowerCase();
+                        if (
+                            lowK.includes('logout') ||
+                            lowK.includes('signout') ||
+                            lowK.includes('shop_id') ||
+                            lowK.includes('shop_info') ||
+                            lowK.includes('menu') ||
+                            lowK.includes('bill') ||
+                            lowK.includes('order') ||
+                            lowK.includes('hold') ||
+                            lowK.includes('table') ||
+                            lowK.includes('stock') ||
+                            lowK.includes('credit') ||
+                            lowK.includes('parcel')
+                        ) {
+                            continue;
+                        }
+
+                        const raw = store.getItem(k);
+                        if (!raw || raw === 'null' || raw === 'undefined') continue;
+                        const trimmed = raw.trim();
+                        if (!trimmed || trimmed === '{}' || trimmed === '[]') continue;
+
+                        try {
+                            const parsed = JSON.parse(trimmed);
+                            if (parsed && typeof parsed === 'object') {
+                                const target = parsed.user && typeof parsed.user === 'object' ? parsed.user : parsed;
+                                const hasIdentity = Boolean(
+                                    target.uid ||
+                                    target.id ||
+                                    target.email ||
+                                    target.phone ||
+                                    target.phoneNumber ||
+                                    target.mobile ||
+                                    target.name ||
+                                    target.displayName ||
+                                    parsed.isLoggedIn === true ||
+                                    parsed.loggedIn === true ||
+                                    parsed.authenticated === true
+                                );
+                                if (hasIdentity) {
+                                    return {
+                                        uid: String(target.uid || target.id || target.email || target.phone || target.phoneNumber || target.mobile || target.name || 'logged-user'),
+                                        shopId: target.shopId || parsed.shopId || ''
+                                    };
+                                }
+                            }
+                        } catch (_) {
+                            if (
+                                (lowK.includes('user') || lowK.includes('auth') || lowK.includes('login') || lowK.includes('phone') || lowK.includes('uid')) &&
+                                trimmed.length > 2 &&
+                                trimmed !== 'false'
+                            ) {
+                                return { uid: trimmed, shopId: '' };
+                            }
+                        }
+                    }
+                } catch (e) {}
+            }
+            return null;
+        }
+
         function isUserLoggedIn() {
-            return Boolean(
-                currentAuthUser ||
-                (firebaseAuth && firebaseAuth.currentUser) ||
-                hasSharedLoginFlag()
-            );
+            if (currentAuthUser || (firebaseAuth && firebaseAuth.currentUser) || hasSharedLoginFlag()) {
+                return true;
+            }
+            const found = findLoggedInUserRecord();
+            if (found) {
+                mainPageAuthUser = found;
+                if (found.shopId && !assignedShopId) {
+                    assignedShopId = normalizeShopId(found.shopId);
+                }
+                return true;
+            }
+            return false;
         }
 
         function refreshOnlineOfflineBadge(forceOffline = false) {
@@ -1025,6 +1111,35 @@
                 badge.textContent = 'ഓഫ്‌ലൈൻ സേവ്';
                 badge.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-stone-700';
             }
+        }
+
+        function normalizePaymentMode(mode) {
+            if (mode === 'credit') return 'credit';
+            if (mode === 'upi') return 'upi';
+            return 'cash';
+        }
+
+        function getPaymentBadgeMeta(mode) {
+            const m = normalizePaymentMode(mode);
+            if (m === 'credit') {
+                return {
+                    short: '📒 കടം',
+                    printLabel: 'കടം (CREDIT)',
+                    cls: 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300'
+                };
+            }
+            if (m === 'upi') {
+                return {
+                    short: '📱 യുപിഐ',
+                    printLabel: 'യുപിഐ (UPI)',
+                    cls: 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-300'
+                };
+            }
+            return {
+                short: '💵 ക്യാഷ്',
+                printLabel: 'ക്യാഷ് (CASH)',
+                cls: 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300'
+            };
         }
 
         function normalizeShopId(rawId) {
@@ -1132,18 +1247,20 @@
         function publishParcelSummaryForMainPage() {
             const todayStr = getTodayDDMMYYYY();
             const todaysBills = completedBills.filter(b => b.date === todayStr);
-            const cashTotal = todaysBills.filter(b => b.paymentMode !== 'credit').reduce((s, b) => s + b.total, 0);
-            const creditTotal = todaysBills.filter(b => b.paymentMode === 'credit').reduce((s, b) => s + b.total, 0);
+            const cashTotal = todaysBills.filter(b => normalizePaymentMode(b.paymentMode) === 'cash').reduce((s, b) => s + b.total, 0);
+            const upiTotal = todaysBills.filter(b => normalizePaymentMode(b.paymentMode) === 'upi').reduce((s, b) => s + b.total, 0);
+            const creditTotal = todaysBills.filter(b => normalizePaymentMode(b.paymentMode) === 'credit').reduce((s, b) => s + b.total, 0);
             const recovered = getTodayRecoveredTotals();
             const payload = {
                 date: todayStr,
                 shopId: getBaseShopId(),
                 cashTotal,
+                upiTotal,
                 creditTotal,
                 recoveredTotal: recovered.total,
                 recoveredCash: recovered.cash,
                 recoveredUpi: recovered.upi,
-                grandTotal: cashTotal + creditTotal,
+                grandTotal: cashTotal + upiTotal + creditTotal,
                 billCount: todaysBills.length,
                 bills: todaysBills,
                 updatedAt: Date.now()
@@ -2250,6 +2367,7 @@
                 pushTimer = null;
             }
             currentAuthUser = null;
+            mainPageAuthUser = null;
             assignedShopId = null;
             cloudReady = false;
             setSharedLoginFlag(null);
@@ -2283,7 +2401,7 @@
                     authUnsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
                         if (user) {
                             await activateAuthenticatedCloudSession(user);
-                        } else if (!hasSharedLoginFlag()) {
+                        } else if (!hasSharedLoginFlag() && !findLoggedInUserRecord()) {
                             handleAuthSignOutCleanup();
                         } else {
                             refreshOnlineOfflineBadge();
@@ -2299,7 +2417,7 @@
 
                 if (firebaseAuth && firebaseAuth.currentUser) {
                     await activateAuthenticatedCloudSession(firebaseAuth.currentUser);
-                } else if (hasSharedLoginFlag() && navigator.onLine) {
+                } else if (isUserLoggedIn() && navigator.onLine) {
                     cloudReady = true;
                     refreshOnlineOfflineBadge();
                     await pullFromFirestore();
@@ -2498,19 +2616,6 @@
             await initFirebaseSync();
         });
 
-
-        
-        
-
-            
-
-        
-
-
-        
-            
-
-
         function loadState() {
             try {
                 const savedBiz = localStorage.getItem(KEYS.BIZ_CONFIG);
@@ -2547,7 +2652,10 @@
                 savedContractors = savedCont ? JSON.parse(savedCont) : [];
 
                 const savedCust = localStorage.getItem(KEYS.CUST);
-                if (savedCust) customerInfo = Object.assign({ name: '', phone: '', address: '', paymentMode: 'cash' }, JSON.parse(savedCust));
+                if (savedCust) {
+                    customerInfo = Object.assign({ name: '', phone: '', address: '', paymentMode: 'cash' }, JSON.parse(savedCust));
+                    customerInfo.paymentMode = normalizePaymentMode(customerInfo.paymentMode);
+                }
 
                 const savedHolds = localStorage.getItem(KEYS.HOLDS);
                 if (savedHolds) holdSlots = Object.assign({ h1: null, h2: null, h3: null }, JSON.parse(savedHolds));
@@ -2604,7 +2712,7 @@
         }
 
         function setPaymentMode(mode) {
-            customerInfo.paymentMode = mode === 'credit' ? 'credit' : 'cash';
+            customerInfo.paymentMode = normalizePaymentMode(mode);
             saveLocalOnly();
             renderPaymentButtons();
             renderCartCustomerSummary();
@@ -2612,16 +2720,23 @@
 
         function renderPaymentButtons() {
             const cashBtn = document.getElementById('pay-btn-cash');
+            const upiBtn = document.getElementById('pay-btn-upi');
             const creditBtn = document.getElementById('pay-btn-credit');
-            const isCredit = customerInfo.paymentMode === 'credit';
+            const mode = normalizePaymentMode(customerInfo.paymentMode);
 
-            if (!isCredit) {
-                cashBtn.className = 'py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm border-2 bg-emerald-600 text-white border-emerald-700 shadow-sm cursor-pointer flex items-center justify-center gap-1.5';
-                creditBtn.className = 'py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm border-2 bg-stone-50 text-stone-600 border-stone-200 hover:bg-rose-50 cursor-pointer flex items-center justify-center gap-1.5';
-            } else {
-                cashBtn.className = 'py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm border-2 bg-stone-50 text-stone-600 border-stone-200 hover:bg-emerald-50 cursor-pointer flex items-center justify-center gap-1.5';
-                creditBtn.className = 'py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm border-2 bg-rose-600 text-white border-rose-700 shadow-sm cursor-pointer flex items-center justify-center gap-1.5';
-            }
+            const inactiveCls = 'py-2.5 px-2.5 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-1 bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100';
+
+            cashBtn.className = mode === 'cash'
+                ? 'py-2.5 px-2.5 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-1 bg-emerald-600 text-white border-emerald-700 shadow-sm'
+                : inactiveCls;
+
+            upiBtn.className = mode === 'upi'
+                ? 'py-2.5 px-2.5 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-1 bg-sky-600 text-white border-sky-700 shadow-sm'
+                : inactiveCls;
+
+            creditBtn.className = mode === 'credit'
+                ? 'py-2.5 px-2.5 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition cursor-pointer flex items-center justify-center gap-1 bg-rose-600 text-white border-rose-700 shadow-sm'
+                : inactiveCls;
         }
 
         function clearCustomerDetails() {
@@ -2635,15 +2750,10 @@
         function renderCartCustomerSummary() {
             const summaryEl = document.getElementById('cart-customer-summary');
             const badgeEl = document.getElementById('cart-payment-badge');
-            const isCredit = customerInfo.paymentMode === 'credit';
+            const meta = getPaymentBadgeMeta(customerInfo.paymentMode);
 
-            if (isCredit) {
-                badgeEl.textContent = '📒 കടം / സൈറ്റ്';
-                badgeEl.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
-            } else {
-                badgeEl.textContent = '💵 റെഡി ക്യാഷ്';
-                badgeEl.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
-            }
+            badgeEl.textContent = meta.short;
+            badgeEl.className = meta.cls;
 
             const parts = [];
             if (customerInfo.name) parts.push(customerInfo.name);
@@ -2670,10 +2780,11 @@
                     return `<span class="w-full px-2 py-1.5 rounded-lg text-[11px] font-bold bg-stone-800/70 text-stone-400 border border-stone-800 text-center truncate">${s.label} (ഒഴിവ്)</span>`;
                 }
                 const total = calculateOrderTotal(data.items, data.deliveryCharge || 0);
+                const cName = data.customer?.name ? ` • ${data.customer.name}` : '';
                 return `
                     <div class="w-full inline-flex items-center justify-between bg-amber-400 text-stone-950 rounded-lg overflow-hidden shadow-xs">
                         <button onclick="recallHoldSlot('${s.id}')" class="flex-1 px-2 py-1.5 text-[11px] font-extrabold hover:bg-amber-300 cursor-pointer flex items-center justify-center gap-1 truncate">
-                            <span class="truncate">${s.label}</span>
+                            <span class="truncate">${s.label}${escapeHtml(cName)}</span>
                             <span class="bg-stone-950 text-amber-300 px-1.5 py-0.2 rounded text-[11px]">₹${total}</span>
                         </button>
                         <button onclick="discardHoldSlot('${s.id}')" class="px-1.5 py-1.5 text-xs font-extrabold hover:bg-rose-500 hover:text-white cursor-pointer border-l border-amber-500/50">×</button>
@@ -2726,6 +2837,7 @@
             syncDeliveryChargeInput();
             if (slotData.customer) {
                 customerInfo = Object.assign({ name: '', phone: '', address: '', paymentMode: 'cash' }, slotData.customer);
+                customerInfo.paymentMode = normalizePaymentMode(customerInfo.paymentMode);
                 syncCustomerInputs();
             }
             holdSlots[slotId] = null;
@@ -2764,12 +2876,14 @@
 
             const todayStr = getTodayDDMMYYYY();
             const todaysBills = completedBills.filter(b => b.date === todayStr);
-            const cashTotal = todaysBills.filter(b => b.paymentMode !== 'credit').reduce((s, b) => s + b.total, 0);
-            const creditTotal = todaysBills.filter(b => b.paymentMode === 'credit').reduce((s, b) => s + b.total, 0);
+            const cashTotal = todaysBills.filter(b => normalizePaymentMode(b.paymentMode) === 'cash').reduce((s, b) => s + b.total, 0);
+            const upiTotal = todaysBills.filter(b => normalizePaymentMode(b.paymentMode) === 'upi').reduce((s, b) => s + b.total, 0);
+            const creditTotal = todaysBills.filter(b => normalizePaymentMode(b.paymentMode) === 'credit').reduce((s, b) => s + b.total, 0);
             const recoveredToday = getTodayRecoveredTotals().total;
-            const grandTotal = cashTotal + creditTotal;
+            const grandTotal = cashTotal + upiTotal + creditTotal;
 
             document.getElementById('live-cash-sales').textContent = `₹${cashTotal}`;
+            document.getElementById('live-upi-sales').textContent = `₹${upiTotal}`;
             document.getElementById('live-credit-sales').textContent = `₹${creditTotal}`;
             document.getElementById('live-credit-recovered').textContent = `₹${recoveredToday}`;
             document.getElementById('live-total-sales').textContent = `₹${grandTotal} (${todaysBills.length})`;
@@ -2978,6 +3092,8 @@
                 });
             }
 
+            const mode = normalizePaymentMode(customerInfo.paymentMode);
+
             return {
                 billNo: billSequence,
                 displayId: `P-${billSequence}`,
@@ -2987,7 +3103,7 @@
                 customerName: customerInfo.name || 'Walk-in Customer',
                 customerPhone: customerInfo.phone || '',
                 customerAddress: customerInfo.address || '',
-                paymentMode: customerInfo.paymentMode || 'cash',
+                paymentMode: mode,
                 deliveryCharge: activeDelivery,
                 items: items,
                 total: total
@@ -3024,7 +3140,7 @@
             }
 
             if (shouldPrint) {
-                const payLabel = bill.paymentMode === 'credit' ? 'കടം (CREDIT)' : 'റെഡി ക്യാഷ് (CASH)';
+                const payMeta = getPaymentBadgeMeta(bill.paymentMode);
                 const printArea = document.getElementById('thermal-print-area');
                 const itemsRowsHtml = bill.items.map(it => `
                     <tr>
@@ -3045,7 +3161,7 @@
                         <div>കസ്റ്റമർ: <b>${escapeHtml(bill.customerName)}</b></div>
                         ${bill.customerPhone ? `<div>ഫോൺ: ${escapeHtml(bill.customerPhone)}</div>` : ''}
                         ${bill.customerAddress ? `<div>സൈറ്റ് / സ്ഥലം: ${escapeHtml(bill.customerAddress)}</div>` : ''}
-                        <div>പേയ്മെന്റ്: <b>${payLabel}</b></div>
+                        <div>പേയ്മെന്റ്: <b>${payMeta.printLabel}</b></div>
                     </div>
                     <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
                         <thead>
@@ -3078,7 +3194,12 @@
             saveState(true);
             renderAll();
 
-            showToast(`ബിൽ #${bill.billNo} (${bill.paymentMode === 'credit' ? 'സൈറ്റ് കടത്തിൽ ചേർത്തു' : 'റെഡി ക്യാഷ്'}) സേവ് ചെയ്തു!`);
+            const toastMsg = bill.paymentMode === 'credit'
+                ? `ബിൽ #${bill.billNo} (സൈറ്റ് കടത്തിൽ ചേർത്തു) സേവ് ചെയ്തു!`
+                : (bill.paymentMode === 'upi'
+                    ? `ബിൽ #${bill.billNo} (യുപിഐ) സേവ് ചെയ്തു!`
+                    : `ബിൽ #${bill.billNo} (ക്യാഷ്) സേവ് ചെയ്തു!`);
+            showToast(toastMsg);
 
             if (shouldPrint) {
                 setTimeout(() => {
@@ -3106,7 +3227,7 @@
                 return;
             }
 
-            const payText = bill.paymentMode === 'credit' ? '📒 കടം (Credit)' : '💵 റെഡി ക്യാഷ് (Paid)';
+            const payMeta = getPaymentBadgeMeta(bill.paymentMode);
 
             let text = `*${shopInfo.name}*\n`;
             text += `${shopInfo.place}\n`;
@@ -3116,7 +3237,7 @@
             if (bill.customerPhone) text += `ഫോൺ: ${bill.customerPhone}\n`;
             if (bill.customerAddress) text += `സൈറ്റ് / സ്ഥലം: ${bill.customerAddress}\n`;
             text += `തീയതി: ${bill.date} | ${bill.time}\n`;
-            text += `പേയ്മെന്റ്: *${payText}*\n`;
+            text += `പേയ്മെന്റ്: *${payMeta.printLabel}*\n`;
             text += `------------------------\n`;
 
             bill.items.forEach(it => {
@@ -3140,13 +3261,15 @@
             document.getElementById('report-date-subtitle').textContent = `തീയതി: ${todayStr}`;
 
             const todaysBills = completedBills.filter(b => b.date === todayStr);
-            const cashTotal = todaysBills.filter(b => b.paymentMode !== 'credit').reduce((s, b) => s + b.total, 0);
-            const creditTotal = todaysBills.filter(b => b.paymentMode === 'credit').reduce((s, b) => s + b.total, 0);
+            const cashTotal = todaysBills.filter(b => normalizePaymentMode(b.paymentMode) === 'cash').reduce((s, b) => s + b.total, 0);
+            const upiTotal = todaysBills.filter(b => normalizePaymentMode(b.paymentMode) === 'upi').reduce((s, b) => s + b.total, 0);
+            const creditTotal = todaysBills.filter(b => normalizePaymentMode(b.paymentMode) === 'credit').reduce((s, b) => s + b.total, 0);
             const recovered = getTodayRecoveredTotals();
 
             document.getElementById('rep-cash-amount').textContent = `₹${cashTotal}`;
+            document.getElementById('rep-upi-amount').textContent = `₹${upiTotal}`;
             document.getElementById('rep-credit-amount').textContent = `₹${creditTotal}`;
-            document.getElementById('rep-total-amount').textContent = `₹${cashTotal + creditTotal}`;
+            document.getElementById('rep-total-amount').textContent = `₹${cashTotal + upiTotal + creditTotal}`;
 
             document.getElementById('rep-recovered-total').textContent = `₹${recovered.total}`;
             document.getElementById('rep-recovered-cash').textContent = `₹${recovered.cash}`;
@@ -3181,9 +3304,13 @@
                 historyEl.innerHTML = `<p class="text-xs text-stone-400 text-center py-3">ബില്ലുകൾ ലഭ്യമല്ല</p>`;
             } else {
                 historyEl.innerHTML = todaysBills.map(b => {
-                    const isCredit = b.paymentMode === 'credit';
+                    const mode = normalizePaymentMode(b.paymentMode);
+                    const statusBtnCls = mode === 'credit'
+                        ? 'bg-rose-600 text-white'
+                        : (mode === 'upi' ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800');
+                    const statusLabel = mode === 'credit' ? '📒 കടം' : (mode === 'upi' ? '📱 യുപിഐ' : '💵 ക്യാഷ്');
                     return `
-                        <div class="flex items-center justify-between gap-2 bg-stone-50 px-3 py-2.5 rounded-xl border ${isCredit ? 'border-rose-300 bg-rose-50/40' : 'border-stone-200'} text-xs">
+                        <div class="flex items-center justify-between gap-2 bg-stone-50 px-3 py-2.5 rounded-xl border ${mode === 'credit' ? 'border-rose-300 bg-rose-50/40' : 'border-stone-200'} text-xs">
                             <div class="min-w-0 flex-1">
                                 <div class="font-extrabold text-stone-900 truncate">
                                     #${b.billNo} • ${escapeHtml(b.customerName)}
@@ -3194,8 +3321,8 @@
                                 <button onclick="openEditBillModal(${b.billNo})" class="px-2 py-1 rounded-lg font-extrabold text-[11px] bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 cursor-pointer" title="ബിൽ എഡിറ്റ് ചെയ്യുക">
                                     എഡിറ്റ്
                                 </button>
-                                <button onclick="toggleBillPaymentStatus(${b.billNo})" class="px-2 py-1 rounded-lg font-extrabold text-[11px] cursor-pointer ${isCredit ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-800'}" title="ക്യാഷ് / കടം മാറ്റാൻ അമർത്തുക">
-                                    ${isCredit ? '📒 കടം' : '💵 ക്യാഷ്'}
+                                <button onclick="toggleBillPaymentStatus(${b.billNo})" class="px-2 py-1 rounded-lg font-extrabold text-[11px] cursor-pointer ${statusBtnCls}" title="ക്യാഷ് / യുപിഐ / കടം മാറ്റാൻ അമർത്തുക">
+                                    ${statusLabel}
                                 </button>
                                 <span class="font-extrabold text-stone-900 text-sm">₹${b.total}</span>
                             </div>
@@ -3223,18 +3350,23 @@
         function toggleBillPaymentStatus(billNo) {
             const bill = completedBills.find(b => b.billNo === billNo);
             if (!bill) return;
-            bill.paymentMode = bill.paymentMode === 'credit' ? 'cash' : 'credit';
+            const cur = normalizePaymentMode(bill.paymentMode);
+            const next = cur === 'cash' ? 'upi' : (cur === 'upi' ? 'credit' : 'cash');
+            bill.paymentMode = next;
+            appendBillToMainBillsStorage(bill);
             saveState();
             renderHeader();
             openDailyReportModal();
-            showToast(`ബിൽ #${billNo} "${bill.paymentMode === 'credit' ? 'കടം' : 'റെഡി ക്യാഷ്'}" ആയി മാറ്റി.`);
+            const label = next === 'credit' ? 'കടം' : (next === 'upi' ? 'യുപിഐ' : 'ക്യാഷ്');
+            showToast(`ബിൽ #${billNo} "${label}" ആയി മാറ്റി.`);
         }
 
         function printDayEndReport() {
             const todayStr = getTodayDDMMYYYY();
             const todaysBills = completedBills.filter(b => b.date === todayStr);
-            const cashTotal = todaysBills.filter(b => b.paymentMode !== 'credit').reduce((s, b) => s + b.total, 0);
-            const creditTotal = todaysBills.filter(b => b.paymentMode === 'credit').reduce((s, b) => s + b.total, 0);
+            const cashTotal = todaysBills.filter(b => normalizePaymentMode(b.paymentMode) === 'cash').reduce((s, b) => s + b.total, 0);
+            const upiTotal = todaysBills.filter(b => normalizePaymentMode(b.paymentMode) === 'upi').reduce((s, b) => s + b.total, 0);
+            const creditTotal = todaysBills.filter(b => normalizePaymentMode(b.paymentMode) === 'credit').reduce((s, b) => s + b.total, 0);
             const recovered = getTodayRecoveredTotals();
 
             const itemMap = {};
@@ -3273,10 +3405,11 @@
                 </table>
                 <div style="border-top: 1px dashed #000; margin-top: 5px; padding-top: 4px; font-size: 11px;">
                     <div>ആകെ ബില്ലുകൾ: <b>${todaysBills.length}</b></div>
-                    <div>റെഡി ക്യാഷ്: <b>₹${cashTotal}</b></div>
+                    <div>ക്യാഷ് (Cash): <b>₹${cashTotal}</b></div>
+                    <div>യുപിഐ (UPI): <b>₹${upiTotal}</b></div>
                     <div>കടം (Credit): <b>₹${creditTotal}</b></div>
                     <div>കടം തിരിച്ചു കിട്ടിയത്: <b>₹${recovered.total}</b> (Cash: ₹${recovered.cash}, UPI: ₹${recovered.upi})</div>
-                    <div style="font-size: 13px; font-weight: 800; margin-top: 2px;">ആകെ വിറ്റുവരവ്: ₹${cashTotal + creditTotal}</div>
+                    <div style="font-size: 13px; font-weight: 800; margin-top: 2px;">ആകെ വിറ്റുവരവ്: ₹${cashTotal + upiTotal + creditTotal}</div>
                 </div>
             `;
 
@@ -3286,18 +3419,20 @@
         function shareDayReportWhatsApp() {
             const todayStr = getTodayDDMMYYYY();
             const todaysBills = completedBills.filter(b => b.date === todayStr);
-            const cashTotal = todaysBills.filter(b => b.paymentMode !== 'credit').reduce((s, b) => s + b.total, 0);
-            const creditTotal = todaysBills.filter(b => b.paymentMode === 'credit').reduce((s, b) => s + b.total, 0);
+            const cashTotal = todaysBills.filter(b => normalizePaymentMode(b.paymentMode) === 'cash').reduce((s, b) => s + b.total, 0);
+            const upiTotal = todaysBills.filter(b => normalizePaymentMode(b.paymentMode) === 'upi').reduce((s, b) => s + b.total, 0);
+            const creditTotal = todaysBills.filter(b => normalizePaymentMode(b.paymentMode) === 'credit').reduce((s, b) => s + b.total, 0);
             const recovered = getTodayRecoveredTotals();
-            const creditBills = todaysBills.filter(b => b.paymentMode === 'credit');
+            const creditBills = todaysBills.filter(b => normalizePaymentMode(b.paymentMode) === 'credit');
 
             let text = `📊 *${shopInfo.name} - ദിവസത്തെ കണക്ക്*\n`;
             text += `📅 തീയതി: ${todayStr}\n`;
             text += `🧾 ആകെ ബില്ലുകൾ: ${todaysBills.length}\n`;
-            text += `💵 റെഡി ക്യാഷ്: *₹${cashTotal}*\n`;
+            text += `💵 ക്യാഷ്: *₹${cashTotal}*\n`;
+            text += `📱 യുപിഐ: *₹${upiTotal}*\n`;
             text += `📒 കടം (Credit): *₹${creditTotal}*\n`;
             text += `🔄 കടം തിരിച്ചു കിട്ടിയത്: *₹${recovered.total}* (Cash: ₹${recovered.cash}, UPI: ₹${recovered.upi})\n`;
-            text += `💰 *ആകെ വിറ്റുവരവ്: ₹${cashTotal + creditTotal}*\n`;
+            text += `💰 *ആകെ വിറ്റുവരവ്: ₹${cashTotal + upiTotal + creditTotal}*\n`;
 
             if (creditBills.length > 0) {
                 text += `------------------------\n`;
@@ -3504,7 +3639,7 @@
                     rememberContractorName(custName);
                 }
 
-                if (bill.paymentMode === 'credit') {
+                if (normalizePaymentMode(bill.paymentMode) === 'credit') {
                     syncLinkedSiteEntryForBill(bill);
                 }
 
