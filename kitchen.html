@@ -3,16 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>കിച്ചൻ ലൈവ് ഓർഡർ ബോർഡ് | POS</title>
-    <!-- Tailwind CSS -->
+    <title>കിച്ചൻ ബോർഡ് | മലബാർ ഹോട്ടൽ & ടീ ഷോപ്പ്</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Noto Sans Malayalam & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+Malayalam:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-
     <script>
         tailwind.config = {
             theme: {
@@ -24,144 +20,90 @@
             }
         }
     </script>
-
     <style>
         body {
             font-family: 'Noto Sans Malayalam', 'Inter', sans-serif;
             background-color: #f4f1ea;
             color: #1c1917;
             -webkit-tap-highlight-color: transparent;
-            user-select: none;
         }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-    <!-- Toast Notification -->
     <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-11/12 max-w-md"></div>
 
-    <!-- Kitchen Header (Hotel Name Only for Chef) -->
-    <header class="bg-stone-900 text-white shadow-md">
-        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-10 h-10 rounded-xl bg-orange-500 text-stone-950 flex items-center justify-center font-extrabold flex-shrink-0">
-                    <i data-lucide="chef-hat" class="w-5 h-5"></i>
+    <!-- Header -->
+    <header class="bg-stone-900 text-white shadow-md sticky top-0 z-20">
+        <div class="max-w-6xl mx-auto px-3 sm:px-5 py-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-orange-500 text-stone-950 flex items-center justify-center font-extrabold flex-shrink-0">
+                        <i data-lucide="chef-hat" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <h1 id="kitchen-hotel-name" class="text-base sm:text-lg font-extrabold text-amber-300 truncate">മലബാർ ഹോട്ടൽ & ടീ ഷോപ്പ്</h1>
+                            <button id="kitchen-edit-shop-btn" type="button" onclick="quickEditKitchenShop()" class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-stone-800 hover:bg-amber-500 text-amber-300 hover:text-stone-950 border border-stone-700 cursor-pointer flex-shrink-0" title="കടയുടെ പേരും സ്ഥലവും മാറ്റുക">
+                                <i data-lucide="pencil" class="w-3 h-3"></i>
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-2 mt-1 flex-wrap">
+                            <span id="kitchen-sync-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-stone-700 leading-none">
+                                ഓഫ്‌ലൈൻ ബാക്കപ്പ്
+                            </span>
+                            <span id="kitchen-hotel-place" class="text-xs text-stone-300 font-bold truncate"></span>
+                        </div>
+                    </div>
                 </div>
-                <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-                    <h1 id="kitchen-shop-name" class="text-base sm:text-xl font-extrabold text-amber-300 leading-snug truncate">മലബാർ ഹോട്ടൽ & ടീ ഷോപ്പ്</h1>
-                    <button onclick="openShopSettingsModal()" class="p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 hover:text-white transition cursor-pointer" title="Shop ID / PIN മാറ്റുക">
-                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                    </button>
-                    <span id="cloud-sync-badge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-stone-800 text-stone-300 border border-stone-700">
-                        കണക്ട് ചെയ്യുന്നു...
-                    </span>
-                </div>
-            </div>
 
-            <div class="flex items-center gap-2 flex-wrap">
-                <button id="sound-toggle-btn" type="button" onclick="enableAndToggleSound()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-900/90 hover:bg-emerald-800 text-emerald-200 border border-emerald-700 cursor-pointer">
-                    <i data-lucide="volume-2" class="w-4 h-4"></i>
-                    <span id="sound-toggle-label">ശബ്ദം ഓൺ</span>
-                </button>
-                <button type="button" onclick="testKitchenBeep()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-400 text-stone-950 cursor-pointer">
-                    🔔 ശബ്ദം ടെസ്റ്റ്
-                </button>
+                <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                    <button id="kitchen-sound-btn" type="button" onclick="toggleKitchenSound()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-900 hover:bg-emerald-800 text-emerald-200 border border-emerald-700 cursor-pointer">
+                        <i data-lucide="volume-2" class="w-4 h-4"></i>
+                        <span id="kitchen-sound-label">ശബ്ദം ഓൺ</span>
+                    </button>
+                    <button type="button" onclick="testKitchenBeep()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-400 text-stone-950 cursor-pointer">
+                        <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                        <span>ശബ്ദം ടെസ്റ്റ്</span>
+                    </button>
+                    <a href="index.html" onclick="syncKitchenShopStorage()" class="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-stone-800 hover:bg-stone-700 text-amber-200 border border-stone-600">
+                        <span>← മെയിൻ ബില്ലിംഗ്</span>
+                    </a>
+                </div>
             </div>
         </div>
     </header>
 
-    <!-- Main Kitchen Orders Board -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4">
-        <div id="kitchen-orders-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    <!-- Kitchen Live Orders Main -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-4 space-y-6">
+        <!-- Parcel Orders Section (Separate from Table Orders) -->
+        <section id="parcel-orders-section" class="space-y-3">
+            <div class="flex items-center justify-between gap-2 border-b border-amber-300 pb-2">
+                <h2 class="text-base sm:text-lg font-extrabold text-amber-950 flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-lg bg-amber-400 text-stone-950 text-xs font-extrabold">പാർസൽ</span>
+                    <span>പാർസൽ / കൗണ്ടർ ഓർഡറുകൾ</span>
+                </h2>
+                <span id="parcel-orders-count" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                    0 ഓർഡറുകൾ
+                </span>
+            </div>
+            <div id="kitchen-parcel-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+        </section>
+
+        <!-- Supplier / Table Orders Section (Shows multiple suppliers separately) -->
+        <section class="space-y-3">
+            <div class="flex items-center justify-between gap-2 border-b border-stone-300 pb-2">
+                <h2 class="text-base sm:text-lg font-extrabold text-stone-900 flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-lg bg-stone-900 text-amber-300 text-xs font-extrabold">സപ്ലെയർ</span>
+                    <span>ടേബിൾ / സപ്ലെയർ ഓർഡറുകൾ</span>
+                </h2>
+                <span id="supplier-orders-count" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-stone-200 text-stone-800">
+                    0 ഓർഡറുകൾ
+                </span>
+            </div>
+            <div id="kitchen-live-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+        </section>
     </main>
-
-    <!-- Shop Settings Modal (Shop ID, Shop PIN + Hidden Firebase Fields) -->
-    <div id="shop-settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-stone-200 my-auto">
-            <div class="flex items-center justify-between pb-3 border-b border-stone-200">
-                <h2 class="text-lg font-extrabold text-stone-900">കിച്ചൻ കണക്ഷൻ & Shop PIN</h2>
-                <button onclick="closeModal('shop-settings-modal')" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <form id="shop-settings-form" class="space-y-4 mt-4">
-                <div>
-                    <label class="block text-xs font-extrabold text-stone-700 mb-1">ഹോട്ടലിന്റെ പേര് *</label>
-                    <input type="text" id="setting-hotel-name" required class="w-full px-3.5 py-2.5 text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-extrabold text-stone-700 mb-1">സ്ഥലം / ഫോൺ നമ്പർ</label>
-                    <input type="text" id="setting-hotel-place" class="w-full px-3.5 py-2.5 text-sm font-semibold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-extrabold text-stone-700 mb-1">ടേബിളുകളുടെ എണ്ണം</label>
-                        <input type="number" id="setting-table-count" min="1" max="30" step="1" class="w-full px-3 py-2.5 text-sm font-bold border border-stone-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-extrabold text-stone-700 mb-1">Shop ID (കടയുടെ ഐഡി)</label>
-                        <input type="text" id="setting-shop-id" class="w-full px-3 py-2.5 text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-extrabold text-stone-700 mb-1">Shop PIN</label>
-                    <input type="password" inputmode="numeric" id="setting-shop-pin" class="w-full px-3.5 py-2.5 text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
-                </div>
-
-                <!-- Hidden Firebase Fields Wrapper (Hidden by Default) -->
-                <div class="pt-2 border-t border-stone-200">
-                    <button type="button" onclick="toggleFirebaseFields()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-extrabold transition cursor-pointer">
-                        <span>⚙️ Firebase ക്രമീകരണങ്ങൾ (മറച്ചുവെച്ചത് - കാണുക / മറയ്ക്കുക)</span>
-                        <span id="firebase-toggle-indicator">+</span>
-                    </button>
-
-                    <div id="firebase-advanced-fields" style="display: none;" class="mt-3 space-y-2.5 p-3 rounded-2xl bg-stone-50 border border-stone-200">
-                        <div>
-                            <label class="block text-[11px] font-extrabold text-stone-600 mb-0.5">apiKey</label>
-                            <input type="text" id="setting-fb-apikey" class="w-full px-3 py-2 text-xs font-mono bg-white border border-stone-300 rounded-xl">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-extrabold text-stone-600 mb-0.5">projectId</label>
-                            <input type="text" id="setting-fb-projectid" class="w-full px-3 py-2 text-xs font-mono bg-white border border-stone-300 rounded-xl">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-extrabold text-stone-600 mb-0.5">authDomain</label>
-                            <input type="text" id="setting-fb-authdomain" class="w-full px-3 py-2 text-xs font-mono bg-white border border-stone-300 rounded-xl">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-extrabold text-stone-600 mb-0.5">appId</label>
-                            <input type="text" id="setting-fb-appid" class="w-full px-3 py-2 text-xs font-mono bg-white border border-stone-300 rounded-xl">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeModal('shop-settings-modal')" class="px-4 py-2.5 rounded-xl text-sm font-bold text-stone-600 hover:bg-stone-100 cursor-pointer">റദ്ദാക്കുക</button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-extrabold bg-stone-900 text-white cursor-pointer">സേവ് ചെയ്യുക</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- PIN Verification Modal -->
-    <div id="pin-verify-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/80 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-stone-200 text-center">
-            <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-3">
-                <i data-lucide="lock" class="w-6 h-6"></i>
-            </div>
-            <h3 class="text-lg font-extrabold text-stone-900">Shop PIN നൽകുക</h3>
-            <p id="pin-verify-shop-label" class="text-xs font-bold text-stone-500 mt-1"></p>
-
-            <form id="pin-verify-form" class="mt-4 space-y-3">
-                <input type="password" inputmode="numeric" id="verify-pin-input" required placeholder="PIN കോഡ്" class="w-full px-4 py-2.5 text-center text-base font-extrabold tracking-widest border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
-                <div class="flex items-center gap-2 pt-1">
-                    <button type="button" onclick="cancelPinVerification()" class="flex-1 py-2.5 rounded-xl text-sm font-bold bg-stone-100 hover:bg-stone-200 text-stone-700 cursor-pointer">റദ്ദാക്കുക</button>
-                    <button type="submit" class="flex-1 py-2.5 rounded-xl text-sm font-extrabold bg-stone-900 text-white cursor-pointer">തുറക്കുക</button>
-                </div>
-            </form>
-        </div>
-    </div>
 
     <script type="module">
         import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -179,787 +121,507 @@
 
         const SHARED_SHOP_ID_KEY = 'shared_pos_shop_id_v1';
         const SHARED_SHOP_INFO_KEY = 'shared_hotel_shop_info_v1';
-        const MAIN_AUTH_USER_KEYS = [
-            'kerala_pos_auth_user_v1',
-            'pos_auth_user_v1',
-            'hotel_pos_auth_v1',
-            'loggedInUser',
-            'currentUser',
-            'authUser',
-            'userSession'
-        ];
-
+        const PARCEL_KOT_KEY = 'kerala_parcel_pos_kot_v1';
         const KEYS = {
             SHOP: 'kerala_hotel_pos_shop_v1',
             MENU: 'kerala_hotel_pos_menu_v1',
             TABLES: 'kerala_hotel_pos_tables_v1',
             KITCHEN_STATUS: 'kerala_hotel_pos_kitchen_v1',
             BIZ_CONFIG: 'kerala_hotel_pos_biz_cfg_v1',
-            SOUND_ENABLED: 'kerala_hotel_pos_sound_v1',
-            PARCEL_MENU: 'kerala_parcel_pos_menu_v1',
-            PARCEL_ORDER: 'kerala_parcel_pos_order_v1',
-            PARCEL_CUST: 'kerala_parcel_pos_cust_v1'
+            SOUND_ENABLED: 'kerala_hotel_pos_sound_v1'
         };
-
-        const DEFAULT_MENU = [
-            { id: 'm1', name: 'ചായ', price: 12, cat: 'tea' },
-            { id: 'm2', name: 'കാപ്പി', price: 15, cat: 'tea' },
-            { id: 'm3', name: 'പഴംപൊരി', price: 15, cat: 'tea' },
-            { id: 'm4', name: 'ഉഴുന്നുവട', price: 12, cat: 'tea' },
-            { id: 'm5', name: 'പരിപ്പുവട', price: 12, cat: 'tea' },
-            { id: 'm6', name: 'പൊറോട്ട', price: 15, cat: 'breakfast' },
-            { id: 'm7', name: 'ദോശ', price: 15, cat: 'breakfast' },
-            { id: 'm8', name: 'ഇഡ്ഡലി', price: 12, cat: 'breakfast' },
-            { id: 'm9', name: 'പുട്ട്', price: 20, cat: 'breakfast' },
-            { id: 'm10', name: 'വെള്ളയപ്പം', price: 15, cat: 'breakfast' },
-            { id: 'm11', name: 'കടലക്കറി', price: 40, cat: 'breakfast' },
-            { id: 'm12', name: 'മുട്ടക്കറി', price: 45, cat: 'breakfast' },
-            { id: 'm13', name: 'ഊണ്', price: 70, cat: 'meals' },
-            { id: 'm14', name: 'ചിക്കൻ ബിരിയാണി', price: 140, cat: 'meals' },
-            { id: 'm15', name: 'ബീഫ് റോസ്റ്റ്', price: 110, cat: 'dinner' },
-            { id: 'm16', name: 'ചിക്കൻ ഫ്രൈ', price: 100, cat: 'dinner' },
-            { id: 'm17', name: 'മീൻ കറി', price: 60, cat: 'meals' },
-            { id: 'm18', name: 'ലൈം ജ്യൂസ്', price: 25, cat: 'tea' }
-        ];
 
         const SEAT_IDS = ['s1', 's2', 's3', 's4'];
 
-        function normalizeShopId(rawId) {
-            return String(rawId || 'malabar-default')
-                .trim()
-                .replace(/\s+/g, '-')
-                .toLowerCase() || 'malabar-default';
-        }
-
-        function readMainPageAuthUser() {
-            for (const key of MAIN_AUTH_USER_KEYS) {
-                try {
-                    const raw = localStorage.getItem(key);
-                    if (!raw || raw === 'null' || raw === 'undefined') continue;
-                    const parsed = JSON.parse(raw);
-                    if (parsed && typeof parsed === 'object') {
-                        const u = parsed.user && typeof parsed.user === 'object' ? parsed.user : parsed;
-                        const uid = String(u.uid || u.id || u.email || u.phone || '').trim();
-                        if (uid) {
-                            return {
-                                uid,
-                                email: u.email || '',
-                                shopId: u.shopId || parsed.shopId || ''
-                            };
-                        }
-                    } else if (typeof parsed === 'string' && parsed.trim()) {
-                        return { uid: parsed.trim(), email: '', shopId: '' };
-                    }
-                } catch (e) {
-                    const plain = String(localStorage.getItem(key) || '').trim();
-                    if (plain && plain !== 'null' && plain !== 'undefined') {
-                        return { uid: plain, email: '', shopId: '' };
-                    }
-                }
-            }
-            return null;
-        }
-
-        function syncShopIdFromShared() {
-            const mainAuth = readMainPageAuthUser();
-            if (mainAuth && mainAuth.shopId) {
-                const clean = normalizeShopId(mainAuth.shopId);
-                bizConfig.shopId = clean;
-                try { localStorage.setItem(SHARED_SHOP_ID_KEY, clean); } catch (e) {}
-                return clean;
-            }
-            try {
-                const sharedId = (localStorage.getItem(SHARED_SHOP_ID_KEY) || '').trim();
-                if (sharedId) {
-                    const clean = normalizeShopId(sharedId);
-                    bizConfig.shopId = clean;
-                    return clean;
-                }
-            } catch (e) {}
-            const fallback = normalizeShopId(bizConfig.shopId || 'malabar-default');
-            bizConfig.shopId = fallback;
-            try { localStorage.setItem(SHARED_SHOP_ID_KEY, fallback); } catch (e) {}
-            return fallback;
-        }
-
-        function setSharedShopId(newShopId) {
-            const clean = normalizeShopId(newShopId);
-            bizConfig.shopId = clean;
-            try {
-                localStorage.setItem(SHARED_SHOP_ID_KEY, clean);
-                localStorage.setItem(KEYS.BIZ_CONFIG, JSON.stringify(bizConfig));
-            } catch (e) {}
-            return clean;
-        }
-
-        function syncShopInfoFromShared() {
-            for (const k of [SHARED_SHOP_INFO_KEY, KEYS.SHOP]) {
-                try {
-                    const raw = localStorage.getItem(k);
-                    if (!raw) continue;
-                    const parsed = JSON.parse(raw);
-                    const target = parsed && parsed.shopInfo ? parsed.shopInfo : parsed;
-                    const name = String(target?.name ?? target?.hotelName ?? target?.shopName ?? '').trim();
-                    const place = String(target?.place ?? target?.location ?? target?.address ?? '').trim();
-                    if (name) {
-                        shopInfo = { name, place: place || shopInfo.place || '' };
-                        return true;
-                    }
-                } catch (e) {}
-            }
-            return false;
-        }
-
-        function writeShopInfoToShared(info) {
-            const payload = {
-                name: String(info.name || '').trim(),
-                place: String(info.place || '').trim()
-            };
-            try {
-                localStorage.setItem(SHARED_SHOP_INFO_KEY, JSON.stringify(payload));
-                localStorage.setItem(KEYS.SHOP, JSON.stringify(payload));
-            } catch (e) {}
-        }
-
-        function parseOrderEntryKey(key) {
-            const raw = String(key || '');
-            const sepIdx = raw.indexOf('::');
-            if (sepIdx === -1) {
-                return { itemId: raw, note: '' };
-            }
-            return {
-                itemId: raw.slice(0, sepIdx),
-                note: raw.slice(sepIdx + 2)
-            };
-        }
-
-        function getFlattenedTableOrderMap(rawTableOrder) {
-            const merged = {};
-            if (!rawTableOrder || typeof rawTableOrder !== 'object') return merged;
-
-            const hasSeatKeys = SEAT_IDS.some(sid => rawTableOrder[sid] && typeof rawTableOrder[sid] === 'object');
-            if (hasSeatKeys) {
-                SEAT_IDS.forEach(sid => {
-                    const seatMap = rawTableOrder[sid] || {};
-                    Object.entries(seatMap).forEach(([k, q]) => {
-                        const qty = parseInt(q, 10) || 0;
-                        if (qty > 0) {
-                            merged[k] = (merged[k] || 0) + qty;
-                        }
-                    });
-                });
-                return merged;
-            }
-
-            Object.entries(rawTableOrder).forEach(([k, q]) => {
-                const qty = parseInt(q, 10) || 0;
-                if (qty > 0) {
-                    merged[k] = (merged[k] || 0) + qty;
-                }
-            });
-            return merged;
-        }
-
-        function mergeLocalParcelOrderIntoTables() {
-            try {
-                const rawParcelOrder = localStorage.getItem(KEYS.PARCEL_ORDER);
-                if (!rawParcelOrder) return;
-                const parcelMap = JSON.parse(rawParcelOrder);
-                const cleanParcel = {};
-                if (parcelMap && typeof parcelMap === 'object') {
-                    Object.entries(parcelMap).forEach(([k, q]) => {
-                        const qty = parseInt(q, 10) || 0;
-                        if (qty > 0) cleanParcel[k] = qty;
-                    });
-                }
-                if (Object.keys(cleanParcel).length > 0) {
-                    tableOrders.parcel = { s1: cleanParcel, s2: {}, s3: {}, s4: {} };
-                    if (!kitchenStatus.parcel) kitchenStatus.parcel = 'new';
-                } else if (tableOrders.parcel && !localStorage.getItem(KEYS.TABLES)) {
-                    delete tableOrders.parcel;
-                }
-
-                const rawParcelMenu = localStorage.getItem(KEYS.PARCEL_MENU);
-                if (rawParcelMenu) {
-                    const pMenu = JSON.parse(rawParcelMenu);
-                    if (Array.isArray(pMenu)) {
-                        const existingIds = new Set(menuItems.map(m => m.id));
-                        pMenu.forEach(pm => {
-                            if (pm && pm.id && !existingIds.has(pm.id)) {
-                                menuItems.push(pm);
-                            }
-                        });
-                    }
-                }
-            } catch (e) {}
-        }
-
         let shopInfo = { name: 'മലബാർ ഹോട്ടൽ & ടീ ഷോപ്പ്', place: 'പേരളശ്ശേരി / കണ്ണൂർ' };
-        let bizConfig = {
-            tableCount: 5,
-            shopId: 'malabar-default',
-            shopPin: '',
-            firebase: { ...DEFAULT_FIREBASE_CONFIG }
-        };
-        let menuItems = [...DEFAULT_MENU];
+        let bizConfig = { tableCount: 15, shopId: 'malabar-default', firebase: { ...DEFAULT_FIREBASE_CONFIG } };
+        let menuItems = [];
         let tableOrders = {};
         let kitchenStatus = {};
+        let parcelKots = [];
         let soundEnabled = true;
-
         let audioCtx = null;
-        let wakeLockSentinel = null;
-        let firebaseApp = null;
         let firestoreDb = null;
-        let firebaseAuth = null;
-        let authUnsubscribe = null;
-        let cloudReady = false;
-        let unsubscribeSnapshot = null;
-        let pendingSettingsDraft = null;
-        let isInitialSnapshotLoad = true;
-        let lastOrderSignature = '';
+        let activeShopDocId = null;
+        let unsubscribeShopDoc = null;
+        let knownOrderSignature = '';
 
-        async function requestScreenWakeLock() {
-            if (!soundEnabled) return;
-            try {
-                if ('wakeLock' in navigator && !wakeLockSentinel) {
-                    wakeLockSentinel = await navigator.wakeLock.request('screen');
-                    wakeLockSentinel.addEventListener('release', () => {
-                        wakeLockSentinel = null;
-                    });
-                }
-            } catch (e) {}
+        function normalizeTableCount(val) {
+            const parsed = parseInt(val, 10);
+            if (!parsed || parsed < 1) return 15;
+            if (parsed > 30) return 30;
+            return parsed;
         }
-
-        function releaseScreenWakeLock() {
-            try {
-                if (wakeLockSentinel) {
-                    wakeLockSentinel.release();
-                    wakeLockSentinel = null;
-                }
-            } catch (e) {}
-        }
-
-        function unlockAudioContext() {
-            try {
-                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                if (!AudioContextClass) return null;
-                if (!audioCtx) audioCtx = new AudioContextClass();
-                if (audioCtx.state === 'suspended') audioCtx.resume();
-                return audioCtx;
-            } catch (e) {
-                return null;
-            }
-        }
-
-        function playTone(freq, durationSec, startOffsetSec = 0, gainPeak = 0.8, waveType = 'sawtooth') {
-            if (!soundEnabled) return;
-            const ctx = unlockAudioContext();
-            if (!ctx) return;
-
-            try {
-                const now = ctx.currentTime + startOffsetSec;
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = waveType;
-                osc.frequency.setValueAtTime(freq, now);
-
-                gain.gain.setValueAtTime(0.001, now);
-                gain.gain.linearRampToValueAtTime(gainPeak, now + 0.015);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
-
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start(now);
-                osc.stop(now + durationSec + 0.02);
-            } catch (e) {}
-        }
-
-        function playKitchenOrderBeep() {
-            // ഉച്ചത്തിലുള്ള 3-പൾസ് കിച്ചൻ അലർട്ട്
-            playTone(987.77, 0.22, 0.00, 0.8, 'sawtooth');
-            playTone(1318.51, 0.22, 0.24, 0.8, 'sawtooth');
-            playTone(1567.98, 0.35, 0.48, 0.85, 'triangle');
-        }
-
-        function testKitchenBeep() {
-            soundEnabled = true;
-            localStorage.setItem(KEYS.SOUND_ENABLED, '1');
-            updateSoundButtonUI();
-            requestScreenWakeLock();
-            playKitchenOrderBeep();
-            showToast('🔔 കിച്ചൻ ബീപ്പ് ശബ്ദം ടെസ്റ്റ് ചെയ്തു!');
-        }
-
-        function enableAndToggleSound() {
-            soundEnabled = !soundEnabled;
-            localStorage.setItem(KEYS.SOUND_ENABLED, soundEnabled ? '1' : '0');
-            if (soundEnabled) {
-                unlockAudioContext();
-                requestScreenWakeLock();
-                playKitchenOrderBeep();
-                showToast('🔊 കിച്ചൻ ശബ്ദം & സ്ക്രീൻ അലേർട്ട് ഓൺ ചെയ്തു.');
-            } else {
-                releaseScreenWakeLock();
-                showToast('🔇 കിച്ചൻ ശബ്ദം ഓഫ് ചെയ്തു.');
-            }
-            updateSoundButtonUI();
-        }
-
-        function updateSoundButtonUI() {
-            const label = document.getElementById('sound-toggle-label');
-            const btn = document.getElementById('sound-toggle-btn');
-            if (!label || !btn) return;
-            if (soundEnabled) {
-                label.textContent = 'ശബ്ദം ഓൺ';
-                btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-900/90 hover:bg-emerald-800 text-emerald-200 border border-emerald-700 cursor-pointer';
-            } else {
-                label.textContent = 'ശബ്ദം ഓഫ്';
-                btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-stone-800 hover:bg-stone-700 text-stone-400 border border-stone-600 cursor-pointer';
-            }
-        }
-
-        document.addEventListener('pointerdown', () => {
-            if (soundEnabled) {
-                unlockAudioContext();
-                requestScreenWakeLock();
-            }
-        }, { passive: true });
-
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && soundEnabled) {
-                unlockAudioContext();
-                requestScreenWakeLock();
-                const currentSig = computeOrdersSignature(tableOrders);
-                if (currentSig) {
-                    playKitchenOrderBeep();
-                }
-            }
-        });
-
-        window.addEventListener('storage', async (e) => {
-            if (!e.key) return;
-            if (e.key === SHARED_SHOP_ID_KEY || MAIN_AUTH_USER_KEYS.includes(e.key)) {
-                const prevId = bizConfig.shopId;
-                const nextId = syncShopIdFromShared();
-                if (nextId !== prevId) {
-                    await initSync();
-                }
-                return;
-            }
-            if (e.key === SHARED_SHOP_INFO_KEY || e.key === KEYS.SHOP) {
-                if (syncShopInfoFromShared()) {
-                    renderHeader();
-                }
-                return;
-            }
-            if (e.key === KEYS.TABLES || e.key === KEYS.KITCHEN_STATUS || e.key === KEYS.MENU || e.key === KEYS.PARCEL_ORDER) {
-                loadLocal();
-                renderHeader();
-                renderKitchenOrders();
-            }
-        });
 
         function getTablesList() {
-            const count = parseInt(bizConfig.tableCount, 10) || 5;
+            const count = normalizeTableCount(bizConfig.tableCount);
             const list = [];
             for (let i = 1; i <= count; i++) {
                 list.push({ id: `t${i}`, label: `ടേബിൾ ${i}` });
             }
-            list.push({ id: 'parcel', label: 'പാർസൽ' });
             return list;
         }
 
-        function getActiveFirebaseConfig() {
-            const custom = bizConfig.firebase || {};
-            return {
-                apiKey: (custom.apiKey || '').trim() || DEFAULT_FIREBASE_CONFIG.apiKey,
-                authDomain: (custom.authDomain || '').trim() || DEFAULT_FIREBASE_CONFIG.authDomain,
-                projectId: (custom.projectId || '').trim() || DEFAULT_FIREBASE_CONFIG.projectId,
-                storageBucket: DEFAULT_FIREBASE_CONFIG.storageBucket,
-                messagingSenderId: DEFAULT_FIREBASE_CONFIG.messagingSenderId,
-                appId: (custom.appId || '').trim() || DEFAULT_FIREBASE_CONFIG.appId
-            };
+        function parseOrderEntryKey(key) {
+            const sepIdx = key.indexOf('::');
+            if (sepIdx === -1) return { itemId: key, note: '' };
+            return { itemId: key.slice(0, sepIdx), note: key.slice(sepIdx + 2) };
         }
 
-        function computeOrdersSignature(ordersMap) {
-            if (!ordersMap) return '';
-            return Object.keys(ordersMap)
-                .sort()
-                .map(tid => {
-                    const items = getFlattenedTableOrderMap(ordersMap[tid]);
-                    const pairs = Object.keys(items)
-                        .filter(k => items[k] > 0)
-                        .sort()
-                        .map(k => `${k}:${items[k]}`);
-                    return pairs.length ? `${tid}[${pairs.join(',')}]` : '';
-                })
-                .filter(Boolean)
-                .join('|');
+        function normalizeSeatOrdersForTable(rawTableOrder) {
+            if (!rawTableOrder || typeof rawTableOrder !== 'object') {
+                return { s1: {}, s2: {}, s3: {}, s4: {} };
+            }
+            const hasSeatKeys = SEAT_IDS.some(sid => rawTableOrder[sid] && typeof rawTableOrder[sid] === 'object');
+            if (hasSeatKeys) {
+                const out = {};
+                SEAT_IDS.forEach(sid => { out[sid] = Object.assign({}, rawTableOrder[sid] || {}); });
+                return out;
+            }
+            return { s1: Object.assign({}, rawTableOrder), s2: {}, s3: {}, s4: {} };
         }
 
-        function loadLocal() {
-            try {
-                const sSound = localStorage.getItem(KEYS.SOUND_ENABLED);
-                if (sSound !== null) soundEnabled = sSound === '1';
-
-                const sBiz = localStorage.getItem(KEYS.BIZ_CONFIG);
-                if (sBiz) {
-                    const parsed = JSON.parse(sBiz);
-                    bizConfig = Object.assign({
-                        tableCount: 5,
-                        shopId: 'malabar-default',
-                        shopPin: '',
-                        firebase: { ...DEFAULT_FIREBASE_CONFIG }
-                    }, parsed);
-                    bizConfig.firebase = Object.assign({ ...DEFAULT_FIREBASE_CONFIG }, parsed.firebase || {});
-                }
-
-                syncShopIdFromShared();
-
-                const sShop = localStorage.getItem(KEYS.SHOP);
-                if (sShop) shopInfo = Object.assign({}, shopInfo, JSON.parse(sShop));
-                syncShopInfoFromShared();
-
-                const sMenu = localStorage.getItem(KEYS.MENU);
-                if (sMenu) menuItems = JSON.parse(sMenu);
-
-                const sTables = localStorage.getItem(KEYS.TABLES);
-                if (sTables) tableOrders = JSON.parse(sTables);
-
-                const sKitchen = localStorage.getItem(KEYS.KITCHEN_STATUS);
-                if (sKitchen) kitchenStatus = JSON.parse(sKitchen);
-
-                mergeLocalParcelOrderIntoTables();
-                lastOrderSignature = computeOrdersSignature(tableOrders);
-            } catch (e) {
-                console.error(e);
+        function setKitchenBadge(mode) {
+            const badge = document.getElementById('kitchen-sync-badge');
+            if (!badge) return;
+            if (mode === 'online') {
+                badge.textContent = 'ഓൺലൈൻ സേവ്';
+                badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white border border-emerald-400 leading-none';
+            } else if (mode === 'auth_required') {
+                badge.textContent = 'ലോഗിൻ ആവശ്യമാണ്';
+                badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-900 text-amber-200 border border-amber-600 leading-none';
+            } else {
+                badge.textContent = 'ഓഫ്‌ലൈൻ ബാക്കപ്പ്';
+                badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-stone-700 leading-none';
             }
         }
 
-        function saveLocal() {
+        function unlockAudio() {
             try {
-                localStorage.setItem(SHARED_SHOP_ID_KEY, normalizeShopId(bizConfig.shopId));
-                localStorage.setItem(KEYS.BIZ_CONFIG, JSON.stringify(bizConfig));
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return null;
+                if (!audioCtx) audioCtx = new Ctx();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                return audioCtx;
+            } catch (e) { return null; }
+        }
+
+        function playBeep() {
+            if (!soundEnabled) return;
+            const ctx = unlockAudio();
+            if (!ctx) return;
+            const tones = [
+                { freq: 880, dur: 0.16, offset: 0 },
+                { freq: 1046.5, dur: 0.22, offset: 0.19 }
+            ];
+            tones.forEach(t => {
+                try {
+                    const now = ctx.currentTime + t.offset;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(t.freq, now);
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.exponentialRampToValueAtTime(0.25, now + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + t.dur);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + t.dur + 0.02);
+                } catch (e) {}
+            });
+        }
+
+        function testKitchenBeep() {
+            unlockAudio();
+            playBeep();
+            showToast('🔔 കിച്ചൻ ബീപ്പ് ശബ്ദം പരിശോധിച്ചു.');
+        }
+
+        function toggleKitchenSound() {
+            soundEnabled = !soundEnabled;
+            localStorage.setItem(KEYS.SOUND_ENABLED, soundEnabled ? '1' : '0');
+            if (soundEnabled) {
+                unlockAudio();
+                playBeep();
+            }
+            updateKitchenSoundUI();
+        }
+
+        function updateKitchenSoundUI() {
+            const label = document.getElementById('kitchen-sound-label');
+            if (label) label.textContent = soundEnabled ? 'ശബ്ദം ഓൺ' : 'ശബ്ദം ഓഫ്';
+        }
+
+        function loadLocalKitchenState() {
+            try {
+                const s = localStorage.getItem(KEYS.SOUND_ENABLED);
+                if (s !== null) soundEnabled = s === '1';
+
+                const b = localStorage.getItem(KEYS.BIZ_CONFIG);
+                if (b) {
+                    const parsed = JSON.parse(b);
+                    bizConfig = Object.assign({ tableCount: 15, shopId: 'malabar-default', firebase: { ...DEFAULT_FIREBASE_CONFIG } }, parsed);
+                }
+                const sharedShopId = (localStorage.getItem(SHARED_SHOP_ID_KEY) || '').trim();
+                if (sharedShopId) bizConfig.shopId = sharedShopId;
+
+                const sh = localStorage.getItem(KEYS.SHOP);
+                if (sh) shopInfo = Object.assign({}, shopInfo, JSON.parse(sh));
+
+                const sharedInfoRaw = localStorage.getItem(SHARED_SHOP_INFO_KEY);
+                if (sharedInfoRaw) {
+                    const pInfo = JSON.parse(sharedInfoRaw);
+                    if (pInfo.name) shopInfo.name = pInfo.name;
+                    if (pInfo.place !== undefined) shopInfo.place = pInfo.place;
+                }
+
+                const m = localStorage.getItem(KEYS.MENU);
+                menuItems = m ? JSON.parse(m) : [];
+
+                const t = localStorage.getItem(KEYS.TABLES);
+                tableOrders = t ? JSON.parse(t) : {};
+
+                const k = localStorage.getItem(KEYS.KITCHEN_STATUS);
+                kitchenStatus = k ? JSON.parse(k) : {};
+
+                const pk = localStorage.getItem(PARCEL_KOT_KEY);
+                parcelKots = pk ? JSON.parse(pk) : [];
+            } catch (e) {}
+        }
+
+        function saveLocalKitchenState() {
+            try {
                 localStorage.setItem(KEYS.SHOP, JSON.stringify(shopInfo));
-                localStorage.setItem(SHARED_SHOP_INFO_KEY, JSON.stringify(shopInfo));
-                localStorage.setItem(KEYS.MENU, JSON.stringify(menuItems));
                 localStorage.setItem(KEYS.TABLES, JSON.stringify(tableOrders));
                 localStorage.setItem(KEYS.KITCHEN_STATUS, JSON.stringify(kitchenStatus));
-            } catch (e) {
-                console.error(e);
-            }
+                localStorage.setItem(PARCEL_KOT_KEY, JSON.stringify(parcelKots));
+                localStorage.setItem(SHARED_SHOP_ID_KEY, bizConfig.shopId || 'malabar-default');
+                localStorage.setItem(SHARED_SHOP_INFO_KEY, JSON.stringify({
+                    name: shopInfo.name,
+                    place: shopInfo.place,
+                    shopId: bizConfig.shopId || 'malabar-default'
+                }));
+            } catch (e) {}
         }
 
-        async function pushKitchenStatus() {
-            saveLocal();
-            if (!cloudReady || !firestoreDb) return;
-            try {
-                const shopId = normalizeShopId(bizConfig.shopId || 'malabar-default');
-                const shopDocRef = doc(firestoreDb, 'shops', shopId);
-                await setDoc(shopDocRef, { kitchenStatus }, { merge: true });
-            } catch (e) {
-                console.error(e);
-            }
+        function syncKitchenShopStorage() {
+            saveLocalKitchenState();
         }
 
-        function applyRemoteData(data, silent = false) {
-            const prevSig = lastOrderSignature;
-            if (data.shopInfo && data.shopInfo.name) {
-                shopInfo = Object.assign({}, shopInfo, {
-                    name: String(data.shopInfo.name).trim(),
-                    place: String(data.shopInfo.place || shopInfo.place || '').trim()
-                });
+        function quickEditKitchenShop() {
+            const nextName = prompt('ഹോട്ടലിന്റെ പേര് നൽകുക:', shopInfo.name || '');
+            if (nextName === null || !nextName.trim()) return;
+            const nextPlace = prompt('സ്ഥലം നൽകുക:', shopInfo.place || '');
+            if (nextPlace === null) return;
+            shopInfo = { name: nextName.trim(), place: nextPlace.trim() };
+            saveLocalKitchenState();
+            renderKitchenHeader();
+            if (activeShopDocId && firestoreDb && navigator.onLine) {
+                setDoc(doc(firestoreDb, 'shops', activeShopDocId), { shopInfo }, { merge: true }).catch(() => {});
             }
-            if (data.tableCount) bizConfig.tableCount = parseInt(data.tableCount, 10) || bizConfig.tableCount;
-            if (data.shopPin !== undefined) bizConfig.shopPin = data.shopPin;
-            if (Array.isArray(data.menuItems)) menuItems = data.menuItems;
-            if (data.tableOrders) tableOrders = data.tableOrders;
-            if (data.kitchenStatus) kitchenStatus = data.kitchenStatus;
-
-            mergeLocalParcelOrderIntoTables();
-            saveLocal();
-
-            const nextSig = computeOrdersSignature(tableOrders);
-            if (!silent && nextSig && nextSig !== prevSig) {
-                playKitchenOrderBeep();
-                showToast('🔔 കിച്ചനിലേക്ക് പുതിയ ഓർഡർ വന്നു!');
-            }
-            lastOrderSignature = nextSig;
-
-            renderHeader();
-            renderKitchenOrders();
+            showToast('കടയുടെ പേരും സ്ഥലവും അപ്ഡേറ്റ് ചെയ്തു.');
         }
 
-        async function resolveAssignedShopId(uid) {
-            if (!firestoreDb || !uid) return null;
-            try {
-                const snap = await getDoc(doc(firestoreDb, 'userShops', uid));
-                if (snap.exists() && snap.data()?.shopId) {
-                    return normalizeShopId(snap.data().shopId);
-                }
-            } catch (err) {
-                console.error('userShops lookup error:', err);
-            }
-            return null;
+        function renderKitchenHeader() {
+            const nameEl = document.getElementById('kitchen-hotel-name');
+            const placeEl = document.getElementById('kitchen-hotel-place');
+            if (nameEl) nameEl.textContent = shopInfo.name || 'മലബാർ ഹോട്ടൽ & ടീ ഷോപ്പ്';
+            if (placeEl) placeEl.textContent = shopInfo.place || '';
         }
 
-        async function initSync() {
-            if (unsubscribeSnapshot) {
-                unsubscribeSnapshot();
-                unsubscribeSnapshot = null;
-            }
-            isInitialSnapshotLoad = true;
-            const cfg = getActiveFirebaseConfig();
-            const badge = document.getElementById('cloud-sync-badge');
-            const shopId = normalizeShopId(syncShopIdFromShared());
+        function buildSupplierOrderCards() {
+            const tables = getTablesList();
+            const cards = [];
 
-            try {
-                const appName = `kitchen-${cfg.projectId}`;
-                firebaseApp = getApps().find(a => a.name === appName) || initializeApp(cfg, appName);
-                firestoreDb = getFirestore(firebaseApp);
-                firebaseAuth = getAuth(firebaseApp);
+            tables.forEach((t, tIdx) => {
+                const seats = normalizeSeatOrdersForTable(tableOrders[t.id]);
+                const activeSeats = SEAT_IDS
+                    .map((sid, sIdx) => {
+                        const sMap = seats[sid] || {};
+                        const items = Object.entries(sMap)
+                            .filter(([, qty]) => qty > 0)
+                            .map(([key, qty]) => {
+                                const { itemId, note } = parseOrderEntryKey(key);
+                                const menu = menuItems.find(m => m.id === itemId);
+                                const baseName = menu ? menu.name : itemId;
+                                return {
+                                    label: note ? `${baseName} (${note})` : baseName,
+                                    qty
+                                };
+                            });
+                        return { sid, sIdx, items };
+                    })
+                    .filter(s => s.items.length > 0);
 
-                if (!authUnsubscribe) {
-                    authUnsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
-                        const activeUid = user?.uid || readMainPageAuthUser()?.uid || '';
-                        if (activeUid) {
-                            const assigned = await resolveAssignedShopId(activeUid);
-                            if (assigned && assigned !== normalizeShopId(bizConfig.shopId)) {
-                                setSharedShopId(assigned);
-                                await initSync();
-                            }
-                        }
+                if (activeSeats.length <= 1) {
+                    const single = activeSeats[0];
+                    if (single) {
+                        const supplierNum = ((tIdx + single.sIdx) % 3) + 1;
+                        cards.push({
+                            cardKey: `${t.id}_${single.sid}`,
+                            statusKey: t.id,
+                            title: t.label,
+                            supplierTag: `സപ്ലെയർ ${supplierNum}`,
+                            items: single.items,
+                            status: kitchenStatus[t.id] || 'new'
+                        });
+                    }
+                } else {
+                    activeSeats.forEach((s, idx) => {
+                        const supplierNum = ((tIdx + idx) % 3) + 1;
+                        cards.push({
+                            cardKey: `${t.id}_${s.sid}`,
+                            statusKey: `${t.id}_${s.sid}`,
+                            title: `${t.label} • ഓർഡർ #${idx + 1}`,
+                            supplierTag: `സപ്ലെയർ ${supplierNum}`,
+                            items: s.items,
+                            status: kitchenStatus[`${t.id}_${s.sid}`] || kitchenStatus[t.id] || 'new'
+                        });
                     });
                 }
+            });
 
-                const activeUid = firebaseAuth?.currentUser?.uid || readMainPageAuthUser()?.uid || '';
-                let targetShopId = shopId;
-                if (activeUid) {
-                    const assigned = await resolveAssignedShopId(activeUid);
-                    if (assigned) {
-                        targetShopId = setSharedShopId(assigned);
-                    }
-                }
+            return cards;
+        }
 
-                cloudReady = true;
-                const ref = doc(firestoreDb, 'shops', targetShopId);
-                const snap = await getDoc(ref);
+        function buildParcelOrderCards() {
+            const cards = [];
 
-                if (snap.exists()) {
-                    const remote = snap.data();
-                    const reqShopPin = (remote.shopPin || '').trim();
-                    const reqStaffPin = (remote.staffPin || '').trim();
-                    const localPin = (bizConfig.shopPin || '').trim();
-                    const authorized =
-                        (!reqShopPin && !reqStaffPin) ||
-                        (reqShopPin && localPin === reqShopPin) ||
-                        (reqStaffPin && localPin === reqStaffPin);
+            const activeKots = Array.isArray(parcelKots)
+                ? parcelKots.filter(k => k && Array.isArray(k.items) && k.items.length > 0 && k.status !== 'completed')
+                : [];
 
-                    if (!authorized) {
-                        cloudReady = false;
-                        if (badge) {
-                            badge.textContent = 'PIN ആവശ്യമാണ്';
-                            badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-rose-950 text-rose-300 border border-rose-700';
-                        }
-                        pendingSettingsDraft = {
-                            name: remote.shopInfo?.name || shopInfo.name,
-                            place: remote.shopInfo?.place || shopInfo.place,
-                            tableCount: remote.tableCount || bizConfig.tableCount || 5,
-                            shopId: targetShopId,
-                            shopPin: '',
-                            expectedPin: reqShopPin || reqStaffPin,
-                            firebase: cfg
-                        };
-                        openPinVerificationModal(targetShopId);
-                        return;
-                    }
-                    applyRemoteData(remote, true);
-                    isInitialSnapshotLoad = false;
-                }
-
-                if (badge) {
-                    badge.textContent = `Live: ${targetShopId}`;
-                    badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700';
-                }
-
-                unsubscribeSnapshot = onSnapshot(ref, (docSnap) => {
-                    if (!docSnap.exists()) return;
-                    const data = docSnap.data();
-                    applyRemoteData(data, isInitialSnapshotLoad);
-                    isInitialSnapshotLoad = false;
+            activeKots.forEach((kot, idx) => {
+                const items = kot.items.map(it => ({
+                    label: it.note ? `${it.name} (${it.note})` : (it.displayName || it.name),
+                    qty: Number(it.qty) || 1
+                }));
+                cards.push({
+                    cardKey: kot.kotId || `kot_${idx}`,
+                    statusKey: `kot_${kot.kotId || idx}`,
+                    title: `പാർസൽ ${kot.billNo ? `#${kot.billNo}` : `#${idx + 1}`}`,
+                    subLabel: [kot.customerName, kot.siteOrAddress, kot.time].filter(Boolean).join(' • '),
+                    items,
+                    status: kot.status === 'pending' ? 'new' : (kot.status || 'new'),
+                    kotId: kot.kotId
                 });
-            } catch (err) {
-                console.error(err);
-                cloudReady = false;
-                if (badge) {
-                    badge.textContent = 'ഓഫ്‌ലൈൻ ബാക്ക്‌അപ്പ്';
-                    badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700';
-                }
-            }
-        }
+            });
 
-        function renderHeader() {
-            const nameEl = document.getElementById('kitchen-shop-name');
-            if (nameEl) {
-                nameEl.textContent = shopInfo.name || 'ഹോട്ടൽ';
-            }
-        }
-
-        function renderKitchenOrders() {
-            const container = document.getElementById('kitchen-orders-grid');
-            const tables = getTablesList();
-
-            const activeEntries = tables
-                .map(t => {
-                    const orderMap = getFlattenedTableOrderMap(tableOrders[t.id]);
-                    const entries = Object.entries(orderMap)
-                        .filter(([, qty]) => qty > 0)
-                        .map(([rawKey, qty]) => {
-                            const { itemId, note } = parseOrderEntryKey(rawKey);
-                            const menu = menuItems.find(m => m.id === itemId);
-                            const baseName = menu ? menu.name : itemId;
-                            return {
-                                name: note ? `${baseName} (${note})` : baseName,
-                                qty
-                            };
+            const parcelSeats = normalizeSeatOrdersForTable(tableOrders.parcel);
+            const legacyItems = [];
+            SEAT_IDS.forEach(sid => {
+                Object.entries(parcelSeats[sid] || {}).forEach(([key, qty]) => {
+                    if (qty > 0) {
+                        const { itemId, note } = parseOrderEntryKey(key);
+                        const menu = menuItems.find(m => m.id === itemId);
+                        const baseName = menu ? menu.name : itemId;
+                        legacyItems.push({
+                            label: note ? `${baseName} (${note})` : baseName,
+                            qty
                         });
-                    return {
-                        table: t,
-                        items: entries,
-                        status: kitchenStatus[t.id] || 'new'
-                    };
-                })
-                .filter(e => e.items.length > 0);
+                    }
+                });
+            });
 
-            if (activeEntries.length === 0) {
+            if (legacyItems.length > 0) {
+                cards.push({
+                    cardKey: 'parcel_live',
+                    statusKey: 'parcel',
+                    title: 'പാർസൽ ഓർഡർ',
+                    subLabel: 'നിലവിലെ പാർസൽ കൗണ്ടർ ഓർഡർ',
+                    items: legacyItems,
+                    status: kitchenStatus.parcel || 'new'
+                });
+            }
+
+            return cards;
+        }
+
+        function renderCardList(container, cards, isParcel) {
+            if (!container) return;
+            if (cards.length === 0) {
                 container.innerHTML = `
-                    <div class="col-span-full bg-white rounded-3xl p-12 text-center border border-stone-200 shadow-xs">
-                        <p class="text-lg font-extrabold text-stone-700">നിലവിൽ കിച്ചനിലേക്ക് ഓർഡറുകൾ ഒന്നും വന്നിട്ടില്ല</p>
-                        <p class="text-sm text-stone-500 mt-1">സപ്ലയർ ടേബിളുകളിലോ പാർസലിലോ ഓർഡർ ചേർക്കുമ്പോൾ ബീപ്പ് ശബ്ദത്തോടെ ഇവിടെ കാണാം</p>
+                    <div class="col-span-full bg-white rounded-2xl p-6 text-center border border-stone-200 shadow-2xs">
+                        <p class="text-sm sm:text-base font-extrabold text-stone-600">
+                            ${isParcel ? 'നിലവിൽ പാർസൽ ഓർഡറുകൾ ഒന്നും വന്നിട്ടില്ല' : 'നിലവിൽ സപ്ലെയർ ഓർഡറുകൾ ഒന്നും വന്നിട്ടില്ല'}
+                        </p>
                     </div>
                 `;
-                lucide.createIcons();
                 return;
             }
 
-            container.innerHTML = activeEntries.map(({ table, items, status }) => {
-                const isPreparing = status === 'preparing';
-                const isReady = status === 'ready';
+            container.innerHTML = cards.map(card => {
+                const isPrep = card.status === 'preparing';
+                const isReady = card.status === 'ready';
+                const borderCls = isParcel
+                    ? (isReady ? 'border-emerald-500 bg-emerald-50/50' : 'border-amber-400 bg-amber-50/30')
+                    : (isReady ? 'border-emerald-500 bg-emerald-50/50' : (isPrep ? 'border-orange-500 bg-orange-50/40' : 'border-stone-300 bg-white'));
 
-                let cardBorder = 'border-amber-400 bg-white';
-                let statusBadge = `<span class="text-xs font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-900">പുതിയ ഓർഡർ</span>`;
+                const badgeHtml = isReady
+                    ? `<span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white">റെഡി</span>`
+                    : (isPrep
+                        ? `<span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-orange-500 text-white">തയ്യാറാക്കുന്നു</span>`
+                        : `<span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${isParcel ? 'bg-amber-400 text-stone-950' : 'bg-amber-100 text-amber-900'}">${isParcel ? 'പാർസൽ ഓർഡർ' : 'പുതിയ ഓർഡർ'}</span>`);
 
-                if (isPreparing) {
-                    cardBorder = 'border-orange-500 bg-orange-50/50';
-                    statusBadge = `<span class="text-xs font-extrabold px-3 py-1 rounded-full bg-orange-500 text-white">തയ്യാറാക്കുന്നു...</span>`;
-                } else if (isReady) {
-                    cardBorder = 'border-emerald-500 bg-emerald-50/60';
-                    statusBadge = `<span class="text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-600 text-white">റെഡി (Ready)</span>`;
-                }
-
-                const itemsHtml = items.map(it => `
-                    <li class="flex items-center justify-between py-2.5 border-b border-stone-200/70 last:border-b-0">
-                        <span class="text-lg sm:text-xl font-extrabold text-stone-900">${escapeHtml(it.name)}</span>
-                        <span class="px-3 py-1 rounded-xl bg-stone-900 text-amber-300 text-base font-extrabold">× ${it.qty}</span>
-                    </li>
-                `).join('');
+                const metaHtml = isParcel
+                    ? (card.subLabel ? `<p class="text-xs font-bold text-amber-950 mt-1">${escapeHtml(card.subLabel)}</p>` : '')
+                    : `<span class="text-xs font-extrabold px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-200">${escapeHtml(card.supplierTag || '')}</span>`;
 
                 return `
-                    <div class="rounded-3xl border-2 ${cardBorder} p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-4">
+                    <div class="rounded-2xl border-2 ${borderCls} p-4 shadow-xs flex flex-col justify-between gap-3">
                         <div>
-                            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-stone-200">
-                                <h2 class="text-xl font-extrabold text-stone-900">${escapeHtml(table.label)}</h2>
-                                ${statusBadge}
+                            <div class="flex items-center justify-between gap-2 pb-2 border-b border-stone-200">
+                                <h3 class="text-lg font-extrabold text-stone-900">${escapeHtml(card.title)}</h3>
+                                ${badgeHtml}
                             </div>
-                            <ul class="mt-1">${itemsHtml}</ul>
+                            <div class="mt-1.5">${metaHtml}</div>
+                            <ul class="divide-y divide-stone-100 mt-1.5">
+                                ${card.items.map(it => `
+                                    <li class="py-2 flex items-center justify-between gap-2">
+                                        <span class="text-sm sm:text-base font-extrabold text-stone-900">${escapeHtml(it.label)}</span>
+                                        <span class="px-2.5 py-0.5 rounded-lg bg-stone-900 text-amber-300 text-sm font-extrabold">× ${it.qty}</span>
+                                    </li>
+                                `).join('')}
+                            </ul>
                         </div>
-
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <button onclick="setKitchenOrderStatus('${table.id}', 'preparing')" class="py-3 px-3 rounded-xl text-sm font-extrabold border ${isPreparing ? 'bg-orange-500 text-white border-orange-600' : 'bg-white text-orange-800 border-orange-300 hover:bg-orange-50'} cursor-pointer">
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <button type="button" onclick="updateKitchenStatus('${escapeHtml(card.statusKey)}', 'preparing', '${escapeHtml(card.kotId || '')}')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold border cursor-pointer ${isPrep ? 'bg-orange-500 text-white border-orange-600' : 'bg-white text-orange-800 border-orange-300 hover:bg-orange-50'}">
                                 തയ്യാറാക്കുന്നു
                             </button>
-                            <button onclick="setKitchenOrderStatus('${table.id}', 'ready')" class="py-3 px-3 rounded-xl text-sm font-extrabold border ${isReady ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-emerald-800 border-emerald-300 hover:bg-emerald-50'} cursor-pointer">
+                            <button type="button" onclick="updateKitchenStatus('${escapeHtml(card.statusKey)}', 'ready', '${escapeHtml(card.kotId || '')}')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold border cursor-pointer ${isReady ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-emerald-800 border-emerald-300 hover:bg-emerald-50'}">
                                 റെഡി (Ready)
                             </button>
                         </div>
                     </div>
                 `;
             }).join('');
-
-            lucide.createIcons();
         }
 
-        async function setKitchenOrderStatus(tableId, nextStatus) {
-            kitchenStatus[tableId] = nextStatus;
-            await pushKitchenStatus();
+        function renderKitchenOrders() {
+            const supplierCards = buildSupplierOrderCards();
+            const parcelCards = buildParcelOrderCards();
+
+            const supCountEl = document.getElementById('supplier-orders-count');
+            const parCountEl = document.getElementById('parcel-orders-count');
+            if (supCountEl) supCountEl.textContent = `${supplierCards.length} ഓർഡറുകൾ`;
+            if (parCountEl) parCountEl.textContent = `${parcelCards.length} ഓർഡറുകൾ`;
+
+            renderCardList(document.getElementById('kitchen-parcel-grid'), parcelCards, true);
+            renderCardList(document.getElementById('kitchen-live-grid'), supplierCards, false);
+
+            const sig = JSON.stringify({ supplierCards, parcelCards });
+            const totalCount = supplierCards.length + parcelCards.length;
+            if (knownOrderSignature && sig !== knownOrderSignature && totalCount > 0) {
+                playBeep();
+            }
+            knownOrderSignature = sig;
+        }
+
+        async function updateKitchenStatus(statusKey, nextStatus, kotId = '') {
+            kitchenStatus[statusKey] = nextStatus;
+            if (kotId && Array.isArray(parcelKots)) {
+                parcelKots = parcelKots.map(k => {
+                    if (k && k.kotId === kotId) {
+                        return Object.assign({}, k, { status: nextStatus });
+                    }
+                    return k;
+                });
+            }
+            saveLocalKitchenState();
             renderKitchenOrders();
-            const label = tableId === 'parcel' ? 'പാർസൽ' : tableId.replace('t', 'ടേബിൾ ');
-            showToast(`${label} സ്റ്റാറ്റസ് അപ്ഡേറ്റ് ചെയ്തു.`);
+            if (activeShopDocId && firestoreDb && navigator.onLine) {
+                try {
+                    await setDoc(doc(firestoreDb, 'shops', activeShopDocId), {
+                        kitchenStatus,
+                        parcelKots
+                    }, { merge: true });
+                } catch (e) {}
+            }
         }
 
-        function toggleFirebaseFields() {
-            const box = document.getElementById('firebase-advanced-fields');
-            const ind = document.getElementById('firebase-toggle-indicator');
-            if (!box) return;
-            const isHidden = box.style.display === 'none' || box.style.display === '';
-            box.style.display = isHidden ? 'block' : 'none';
-            if (ind) ind.textContent = isHidden ? '−' : '+';
+        function attachShopSnapshot(shopId) {
+            if (unsubscribeShopDoc) {
+                unsubscribeShopDoc();
+                unsubscribeShopDoc = null;
+            }
+            activeShopDocId = shopId;
+            bizConfig.shopId = shopId;
+            localStorage.setItem(SHARED_SHOP_ID_KEY, shopId);
+
+            const ref = doc(firestoreDb, 'shops', shopId);
+            unsubscribeShopDoc = onSnapshot(ref, (snap) => {
+                if (!snap.exists()) {
+                    setKitchenBadge(navigator.onLine ? 'online' : 'offline');
+                    return;
+                }
+                const data = snap.data();
+                if (data.shopInfo && data.shopInfo.name) {
+                    shopInfo = Object.assign({}, shopInfo, data.shopInfo);
+                }
+                if (data.tableCount) bizConfig.tableCount = normalizeTableCount(data.tableCount);
+                if (Array.isArray(data.menuItems) && data.menuItems.length > 0) menuItems = data.menuItems;
+                if (data.tableOrders && typeof data.tableOrders === 'object') tableOrders = data.tableOrders;
+                if (data.kitchenStatus && typeof data.kitchenStatus === 'object') kitchenStatus = data.kitchenStatus;
+                if (Array.isArray(data.parcelKots)) parcelKots = data.parcelKots;
+
+                saveLocalKitchenState();
+                setKitchenBadge(navigator.onLine ? 'online' : 'offline');
+                renderKitchenHeader();
+                renderKitchenOrders();
+                lucide.createIcons();
+            }, () => {
+                setKitchenBadge('offline');
+            });
         }
 
-        function openShopSettingsModal() {
-            syncShopIdFromShared();
-            syncShopInfoFromShared();
-            const fb = getActiveFirebaseConfig();
-            document.getElementById('setting-hotel-name').value = shopInfo.name;
-            document.getElementById('setting-hotel-place').value = shopInfo.place;
-            document.getElementById('setting-table-count').value = String(bizConfig.tableCount || 5);
-            document.getElementById('setting-shop-id').value = bizConfig.shopId || 'malabar-default';
-            document.getElementById('setting-shop-pin').value = bizConfig.shopPin || '';
+        async function initKitchenFirebase() {
+            const cfg = Object.assign({}, DEFAULT_FIREBASE_CONFIG, bizConfig.firebase || {});
+            const appName = 'pos-kitchen-app';
+            const app = getApps().find(a => a.name === appName) || initializeApp(cfg, appName);
+            firestoreDb = getFirestore(app);
+            const auth = getAuth(app);
 
-            document.getElementById('setting-fb-apikey').value = fb.apiKey || '';
-            document.getElementById('setting-fb-projectid').value = fb.projectId || '';
-            document.getElementById('setting-fb-authdomain').value = fb.authDomain || '';
-            document.getElementById('setting-fb-appid').value = fb.appId || '';
+            onAuthStateChanged(auth, async (user) => {
+                if (!user) {
+                    if (unsubscribeShopDoc) {
+                        unsubscribeShopDoc();
+                        unsubscribeShopDoc = null;
+                    }
+                    activeShopDocId = null;
+                    setKitchenBadge(navigator.onLine ? 'auth_required' : 'offline');
+                    return;
+                }
 
-            const box = document.getElementById('firebase-advanced-fields');
-            const ind = document.getElementById('firebase-toggle-indicator');
-            if (box) box.style.display = 'none';
-            if (ind) ind.textContent = '+';
-
-            openModal('shop-settings-modal');
+                try {
+                    const userShopSnap = await getDoc(doc(firestoreDb, 'userShops', user.uid));
+                    const mappedShopId = userShopSnap.exists() ? String(userShopSnap.data()?.shopId || '').trim() : '';
+                    const targetShopId = mappedShopId || (bizConfig.shopId || 'malabar-default').trim();
+                    attachShopSnapshot(targetShopId);
+                } catch (e) {
+                    setKitchenBadge(navigator.onLine ? 'online' : 'offline');
+                }
+            });
         }
 
-        function openPinVerificationModal(shopId) {
-            document.getElementById('pin-verify-shop-label').textContent = `Shop ID: ${shopId}`;
-            document.getElementById('verify-pin-input').value = '';
-            openModal('pin-verify-modal');
-        }
-
-        function cancelPinVerification() {
-            pendingSettingsDraft = null;
-            closeModal('pin-verify-modal');
-        }
-
-        function openModal(id) {
-            const el = document.getElementById(id);
-            el.classList.remove('hidden');
-            el.classList.add('flex');
-            lucide.createIcons();
-        }
-
-        function closeModal(id) {
-            const el = document.getElementById(id);
-            el.classList.add('hidden');
-            el.classList.remove('flex');
-        }
+        window.addEventListener('storage', (e) => {
+            if (!e.key) return;
+            if ([KEYS.TABLES, KEYS.KITCHEN_STATUS, PARCEL_KOT_KEY, KEYS.SHOP, SHARED_SHOP_INFO_KEY].includes(e.key)) {
+                loadLocalKitchenState();
+                renderKitchenHeader();
+                renderKitchenOrders();
+                lucide.createIcons();
+            }
+        });
 
         function showToast(msg) {
             const box = document.getElementById('toast-box');
-            const toast = document.createElement('div');
-            toast.className = 'bg-stone-900 text-amber-300 border border-stone-700 px-4 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-bold text-center';
-            toast.textContent = msg;
-            box.appendChild(toast);
-            setTimeout(() => toast.remove(), 2600);
+            if (!box) return;
+            const el = document.createElement('div');
+            el.className = 'bg-stone-900 text-amber-300 border border-stone-700 px-4 py-2 rounded-2xl shadow-lg text-xs sm:text-sm font-bold text-center';
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => el.remove(), 2500);
         }
 
         function escapeHtml(str) {
@@ -972,100 +634,20 @@
                 .replace(/'/g, '&#039;');
         }
 
-        document.addEventListener('DOMContentLoaded', async () => {
-            loadLocal();
-            updateSoundButtonUI();
-            renderHeader();
+        document.addEventListener('DOMContentLoaded', () => {
+            loadLocalKitchenState();
+            updateKitchenSoundUI();
+            renderKitchenHeader();
             renderKitchenOrders();
-            if (soundEnabled) {
-                requestScreenWakeLock();
-            }
-
-            document.getElementById('shop-settings-form').addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const name = document.getElementById('setting-hotel-name').value.trim();
-                const place = document.getElementById('setting-hotel-place').value.trim();
-                const tableCount = parseInt(document.getElementById('setting-table-count').value, 10) || 5;
-                const shopId = normalizeShopId(document.getElementById('setting-shop-id').value || 'malabar-default');
-                const shopPin = (document.getElementById('setting-shop-pin').value || '').trim();
-                const nextFirebase = {
-                    apiKey: (document.getElementById('setting-fb-apikey')?.value || '').trim() || DEFAULT_FIREBASE_CONFIG.apiKey,
-                    projectId: (document.getElementById('setting-fb-projectid')?.value || '').trim() || DEFAULT_FIREBASE_CONFIG.projectId,
-                    authDomain: (document.getElementById('setting-fb-authdomain')?.value || '').trim() || DEFAULT_FIREBASE_CONFIG.authDomain,
-                    storageBucket: DEFAULT_FIREBASE_CONFIG.storageBucket,
-                    messagingSenderId: DEFAULT_FIREBASE_CONFIG.messagingSenderId,
-                    appId: (document.getElementById('setting-fb-appid')?.value || '').trim() || DEFAULT_FIREBASE_CONFIG.appId
-                };
-
-                if (!name) return;
-
-                try {
-                    const tempAppName = `kcheck-${nextFirebase.projectId}`;
-                    const tempApp = getApps().find(a => a.name === tempAppName) || initializeApp(nextFirebase, tempAppName);
-                    const tempDb = getFirestore(tempApp);
-                    const snap = await getDoc(doc(tempDb, 'shops', shopId));
-                    if (snap.exists()) {
-                        const existingPin = (snap.data().shopPin || '').trim();
-                        if (existingPin && existingPin !== shopPin) {
-                            pendingSettingsDraft = { name, place, tableCount, shopId, shopPin, expectedPin: existingPin, firebase: nextFirebase };
-                            closeModal('shop-settings-modal');
-                            openPinVerificationModal(shopId);
-                            showToast('ഈ Shop ID-ക്ക് മറ്റൊരു PIN ആണ് ഉള്ളത്!');
-                            return;
-                        }
-                    }
-                } catch (err) {
-                    console.error(err);
-                }
-
-                shopInfo = { name, place };
-                bizConfig = { tableCount, shopId, shopPin, firebase: nextFirebase };
-                setSharedShopId(shopId);
-                writeShopInfoToShared(shopInfo);
-                saveLocal();
-                renderHeader();
-                renderKitchenOrders();
-                closeModal('shop-settings-modal');
-                showToast(`കിച്ചൻ കണക്ട് ചെയ്തു (${shopId}).`);
-                await initSync();
-            });
-
-            document.getElementById('pin-verify-form').addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const enteredPin = (document.getElementById('verify-pin-input').value || '').trim();
-                if (!pendingSettingsDraft) return;
-                if (enteredPin !== pendingSettingsDraft.expectedPin) {
-                    showToast('തെറ്റായ Shop PIN!');
-                    return;
-                }
-                shopInfo = { name: pendingSettingsDraft.name, place: pendingSettingsDraft.place };
-                bizConfig = {
-                    tableCount: pendingSettingsDraft.tableCount,
-                    shopId: pendingSettingsDraft.shopId,
-                    shopPin: enteredPin,
-                    firebase: pendingSettingsDraft.firebase || { ...DEFAULT_FIREBASE_CONFIG }
-                };
-                pendingSettingsDraft = null;
-                setSharedShopId(bizConfig.shopId);
-                writeShopInfoToShared(shopInfo);
-                saveLocal();
-                closeModal('pin-verify-modal');
-                renderHeader();
-                renderKitchenOrders();
-                await initSync();
-            });
-
-            await initSync();
+            lucide.createIcons();
+            initKitchenFirebase();
         });
 
-        window.openShopSettingsModal = openShopSettingsModal;
-        window.toggleFirebaseFields = toggleFirebaseFields;
-        window.enableAndToggleSound = enableAndToggleSound;
+        window.toggleKitchenSound = toggleKitchenSound;
         window.testKitchenBeep = testKitchenBeep;
-        window.cancelPinVerification = cancelPinVerification;
-        window.closeModal = closeModal;
-        window.setKitchenOrderStatus = setKitchenOrderStatus;
+        window.quickEditKitchenShop = quickEditKitchenShop;
+        window.syncKitchenShopStorage = syncKitchenShopStorage;
+        window.updateKitchenStatus = updateKitchenStatus;
     </script>
 </body>
 </html>
-99
