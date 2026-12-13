@@ -133,11 +133,11 @@
                 </div>
 
                 <div class="flex items-center gap-1.5 flex-wrap">
-                    <a href="kitchen.html" class="flex items-center gap-1 bg-orange-500 hover:bg-orange-400 active:scale-95 text-stone-950 border border-orange-300 px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition cursor-pointer">
+                    <a href="kitchen.html" onclick="flushSyncBeforeNavigate()" class="flex items-center gap-1 bg-orange-500 hover:bg-orange-400 active:scale-95 text-stone-950 border border-orange-300 px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition cursor-pointer">
                         <i data-lucide="chef-hat" class="w-3.5 h-3.5"></i>
                         <span>കിച്ചൻ ബോർഡ്</span>
                     </a>
-                    <a href="index.html" class="flex items-center gap-1 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border border-amber-300 px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition cursor-pointer">
+                    <a href="index.html" onclick="flushSyncBeforeNavigate()" class="flex items-center gap-1 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border border-amber-300 px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition cursor-pointer">
                         <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
                         <span>മെയിൻ ബില്ലിംഗ്</span>
                     </a>
@@ -867,6 +867,7 @@
         const SHARED_SHOP_INFO_KEY = 'shared_hotel_shop_info_v1';
         const SHARED_AUTH_SESSION_KEY = 'shared_pos_auth_session_v1';
         const PARCEL_SHARED_SUMMARY_KEY = 'kerala_parcel_pos_summary_v1';
+        const PARCEL_KOT_KEY = 'kerala_parcel_pos_kot_v1';
 
         const KEYS = {
             SHOP: 'kerala_parcel_pos_shop_v1',
@@ -910,7 +911,8 @@
             KEYS.BILLS,
             KEYS.BILL_SEQ,
             KEYS.SITE_ACCOUNTS,
-            KEYS.SAVED_CONTRACTORS
+            KEYS.SAVED_CONTRACTORS,
+            PARCEL_KOT_KEY
         ];
 
         const VARIATION_GROUPS = {
@@ -974,6 +976,7 @@
         let pendingVariationGroupKey = 'general_group';
         let siteAccounts = [];
         let savedContractors = [];
+        let parcelKots = [];
 
         let firebaseApp = null;
         let activeAppSignature = '';
@@ -1230,6 +1233,45 @@
             return clean;
         }
 
+        function buildCurrentParcelKotRecord(clearParcel = false) {
+            const activeItemsList = [];
+            if (!clearParcel) {
+                Object.entries(currentOrder || {}).forEach(([rawKey, rawQty]) => {
+                    const qty = parseInt(rawQty, 10) || 0;
+                    if (qty > 0) {
+                        const { itemId, note } = decodeOrderEntryKey(rawKey);
+                        const menu = menuItems.find(m => m.id === itemId);
+                        const baseName = menu ? menu.name : itemId;
+                        activeItemsList.push({
+                            id: rawKey,
+                            name: baseName,
+                            displayName: note ? `${baseName} (${note})` : baseName,
+                            note: note || '',
+                            qty
+                        });
+                    }
+                });
+            }
+
+            if (activeItemsList.length === 0) {
+                return null;
+            }
+
+            return {
+                kotId: `PARCEL-LIVE-${billSequence}`,
+                billNo: billSequence,
+                source: 'parcel',
+                date: getTodayDDMMYYYY(),
+                time: getCurrentTime12Hr(),
+                customerName: customerInfo.name || 'പാർസൽ കൗണ്ടർ',
+                siteOrAddress: customerInfo.address || '',
+                phone: customerInfo.phone || '',
+                items: activeItemsList,
+                status: 'pending',
+                updatedAt: Date.now()
+            };
+        }
+
         function syncParcelOrderToKitchenStorage(clearParcel = false) {
             try {
                 const rawTables = localStorage.getItem(KEYS.MAIN_TABLES);
@@ -1257,17 +1299,26 @@
                     delete kitchenObj.parcel;
                 }
 
+                const existingKots = Array.isArray(parcelKots) ? [...parcelKots] : [];
+                const filteredKots = existingKots.filter(k => k && k.kotId !== `PARCEL-LIVE-${billSequence}` && !String(k.kotId || '').startsWith('PARCEL-LIVE-'));
+                const liveKot = buildCurrentParcelKotRecord(clearParcel);
+                if (liveKot) {
+                    filteredKots.unshift(liveKot);
+                }
+                parcelKots = filteredKots;
+
                 localStorage.setItem(KEYS.MAIN_TABLES, JSON.stringify(tablesObj));
                 localStorage.setItem(KEYS.MAIN_TABLE_TIMES, JSON.stringify(timesObj));
                 localStorage.setItem(KEYS.MAIN_KITCHEN, JSON.stringify(kitchenObj));
+                localStorage.setItem(PARCEL_KOT_KEY, JSON.stringify(parcelKots));
                 localStorage.setItem(KEYS.MAIN_PARCEL, JSON.stringify({
                     name: customerInfo.name || '',
                     phone: customerInfo.phone || '',
                     address: customerInfo.address || ''
                 }));
-                return { tablesObj, timesObj, kitchenObj };
+                return { tablesObj, timesObj, kitchenObj, parcelKots };
             } catch (e) {
-                return { tablesObj: {}, timesObj: {}, kitchenObj: {} };
+                return { tablesObj: {}, timesObj: {}, kitchenObj: {}, parcelKots: [] };
             }
         }
 
@@ -1397,6 +1448,7 @@
             billSequence = 101;
             siteAccounts = [];
             savedContractors = [];
+            parcelKots = [];
             customTagsByGroup = {};
 
             shopInfo = {
@@ -1413,7 +1465,7 @@
             syncParcelOrderToKitchenStorage(true);
 
             writeShopInfoToMainStorage(shopInfo);
-            saveLocalOnly();
+            saveLocalOnly(true);
         }
 
         function syncDeliveryChargeInput() {
@@ -1656,7 +1708,7 @@
                 nameInp.value = '';
                 nameInp.focus();
                 customerInfo.name = '';
-                saveLocalOnly();
+                saveState();
                 renderCartCustomerSummary();
                 return;
             }
@@ -1676,7 +1728,7 @@
                     }
                 }
                 populateSiteSelect(document.getElementById('cust-site-select'), sel.value, customerInfo.address);
-                saveLocalOnly();
+                saveState();
                 renderCartCustomerSummary();
             }
         }
@@ -1690,7 +1742,7 @@
                 addrInp.value = '';
                 addrInp.focus();
                 customerInfo.address = '';
-                saveLocalOnly();
+                saveState();
                 renderCartCustomerSummary();
                 return;
             }
@@ -1698,7 +1750,7 @@
             if (sel.value) {
                 addrInp.value = sel.value;
                 customerInfo.address = sel.value;
-                saveLocalOnly();
+                saveState();
                 renderCartCustomerSummary();
             }
         }
@@ -1759,7 +1811,7 @@
             }
             populateContractorSelect(document.getElementById('cust-contractor-select'), customerInfo.name);
             populateSiteSelect(document.getElementById('cust-site-select'), customerInfo.name, customerInfo.address);
-            saveLocalOnly();
+            saveState();
             renderCartCustomerSummary();
         }
 
@@ -2347,6 +2399,16 @@
                 menuItems = mainData.menuItems;
                 localStorage.setItem(KEYS.MENU, JSON.stringify(menuItems));
             }
+            if (mainData.tableOrders && typeof mainData.tableOrders === 'object') {
+                try {
+                    localStorage.setItem(KEYS.MAIN_TABLES, JSON.stringify(mainData.tableOrders));
+                } catch (e) {}
+            }
+            if (mainData.kitchenStatus && typeof mainData.kitchenStatus === 'object') {
+                try {
+                    localStorage.setItem(KEYS.MAIN_KITCHEN, JSON.stringify(mainData.kitchenStatus));
+                } catch (e) {}
+            }
             if (Array.isArray(mainData.completedBills)) {
                 try {
                     localStorage.setItem(KEYS.MAIN_BILLS, JSON.stringify(mainData.completedBills));
@@ -2371,13 +2433,14 @@
                 }
                 if (Array.isArray(data.siteAccounts)) siteAccounts = data.siteAccounts;
                 if (Array.isArray(data.savedContractors)) savedContractors = data.savedContractors;
+                if (Array.isArray(data.parcelKots)) parcelKots = data.parcelKots;
                 if (data.holdSlots) holdSlots = Object.assign({ h1: null, h2: null, h3: null }, data.holdSlots);
                 if (Array.isArray(data.completedBills)) completedBills = data.completedBills;
                 if (data.billSequence) billSequence = parseInt(data.billSequence, 10) || billSequence;
             } else {
                 writeShopInfoToMainStorage(shopInfo);
             }
-            saveLocalOnly();
+            saveLocalOnly(Object.keys(currentOrder || {}).length === 0);
             renderAll();
         }
 
@@ -2502,6 +2565,9 @@
                 return;
             }
             try {
+                const clearParcel = Object.keys(currentOrder || {}).length === 0;
+                const { tablesObj, timesObj, kitchenObj, parcelKots: syncedKots } = syncParcelOrderToKitchenStorage(clearParcel);
+
                 const parcelRef = doc(firestoreDb, 'shops', getParcelDocId());
                 await setDoc(parcelRef, {
                     shopInfo,
@@ -2510,18 +2576,38 @@
                     customTagsByGroup,
                     siteAccounts,
                     savedContractors,
+                    parcelKots: syncedKots,
                     holdSlots,
                     completedBills,
                     billSequence,
                     updatedAt: getTodayDDMMYYYY()
                 });
 
-                const { tablesObj, timesObj, kitchenObj } = syncParcelOrderToKitchenStorage(Object.keys(currentOrder).length === 0);
                 const mainShopRef = doc(firestoreDb, 'shops', getBaseShopId());
                 const mainSnap = await getDoc(mainShopRef);
-                const existingMainBills = mainSnap.exists() && Array.isArray(mainSnap.data()?.completedBills)
-                    ? mainSnap.data().completedBills
-                    : [];
+                const mainData = mainSnap.exists() ? mainSnap.data() : {};
+                const existingMainBills = Array.isArray(mainData?.completedBills) ? mainData.completedBills : [];
+                const existingMainTables = (mainData?.tableOrders && typeof mainData.tableOrders === 'object') ? Object.assign({}, mainData.tableOrders) : {};
+                const existingMainTimes = (mainData?.tableOrderTimes && typeof mainData.tableOrderTimes === 'object') ? Object.assign({}, mainData.tableOrderTimes) : {};
+                const existingMainKitchen = (mainData?.kitchenStatus && typeof mainData.kitchenStatus === 'object') ? Object.assign({}, mainData.kitchenStatus) : {};
+
+                if (tablesObj.parcel) {
+                    existingMainTables.parcel = tablesObj.parcel;
+                } else {
+                    delete existingMainTables.parcel;
+                }
+
+                if (timesObj.parcel) {
+                    existingMainTimes.parcel = timesObj.parcel;
+                } else {
+                    delete existingMainTimes.parcel;
+                }
+
+                if (kitchenObj.parcel) {
+                    existingMainKitchen.parcel = kitchenObj.parcel;
+                } else {
+                    delete existingMainKitchen.parcel;
+                }
 
                 const mergedBillsMap = new Map();
                 existingMainBills.forEach(b => {
@@ -2541,9 +2627,10 @@
                 await setDoc(mainShopRef, {
                     shopInfo,
                     menuItems,
-                    tableOrders: tablesObj,
-                    tableOrderTimes: timesObj,
-                    kitchenStatus: kitchenObj,
+                    tableOrders: existingMainTables,
+                    tableOrderTimes: existingMainTimes,
+                    kitchenStatus: existingMainKitchen,
+                    parcelKots: syncedKots,
                     completedBills: mergedBills,
                     parcelInfo: {
                         name: customerInfo.name || '',
@@ -2570,7 +2657,20 @@
             if (pushTimer) clearTimeout(pushTimer);
             pushTimer = setTimeout(() => {
                 pushToFirestore();
-            }, 900);
+            }, 350);
+        }
+
+        async function flushSyncBeforeNavigate() {
+            if (pushTimer) {
+                clearTimeout(pushTimer);
+                pushTimer = null;
+            }
+            saveLocalOnly(Object.keys(currentOrder || {}).length === 0);
+            if (navigator.onLine && isUserLoggedIn() && cloudReady && firestoreDb) {
+                try {
+                    await pushToFirestore();
+                } catch (e) {}
+            }
         }
 
         function getTodayDDMMYYYY() {
@@ -2691,6 +2791,9 @@
                 const savedCont = localStorage.getItem(KEYS.SAVED_CONTRACTORS);
                 savedContractors = savedCont ? JSON.parse(savedCont) : [];
 
+                const savedKots = localStorage.getItem(PARCEL_KOT_KEY);
+                parcelKots = savedKots ? JSON.parse(savedKots) : [];
+
                 const savedCust = localStorage.getItem(KEYS.CUST);
                 if (savedCust) {
                     customerInfo = Object.assign({ name: '', phone: '', address: '', paymentMode: 'cash' }, JSON.parse(savedCust));
@@ -2747,7 +2850,7 @@
             customerInfo.name = (document.getElementById('cust-name')?.value || '').trim();
             customerInfo.phone = (document.getElementById('cust-phone')?.value || '').trim();
             customerInfo.address = (document.getElementById('cust-address')?.value || '').trim();
-            saveLocalOnly();
+            saveState();
             renderCartCustomerSummary();
         }
 
@@ -2782,7 +2885,7 @@
         function clearCustomerDetails() {
             customerInfo = { name: '', phone: '', address: '', paymentMode: 'cash' };
             syncCustomerInputs();
-            saveLocalOnly();
+            saveState();
             renderCartCustomerSummary();
             showToast('കസ്റ്റമർ വിവരങ്ങൾ മായ്ച്ചു.');
         }
@@ -3832,12 +3935,12 @@
                     shopInfo = { name, place };
                     setSharedShopId(shopId);
                     writeShopInfoToMainStorage(shopInfo);
-                    saveLocalOnly();
+                    saveLocalOnly(Object.keys(currentOrder || {}).length === 0);
                 }
 
                 shopInfo = { name, place };
                 writeShopInfoToMainStorage(shopInfo);
-                saveLocalOnly();
+                saveLocalOnly(Object.keys(currentOrder || {}).length === 0);
 
                 renderAll();
                 closeModal('shop-settings-modal');
@@ -3948,6 +4051,7 @@
         window.selectVariationTag = selectVariationTag;
         window.confirmPlainVariationItem = confirmPlainVariationItem;
         window.confirmCustomVariationNote = confirmCustomVariationNote;
+        window.flushSyncBeforeNavigate = flushSyncBeforeNavigate;
     </script>
 
     <!-- Service Worker Registration for Offline Access -->
