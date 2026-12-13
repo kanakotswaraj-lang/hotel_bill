@@ -103,6 +103,9 @@
                             <span id="cloud-sync-badge" class="inline-flex items-center justify-center leading-none align-middle text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-stone-800 text-amber-300 border border-stone-700">
                                 ഓഫ്‌ലൈൻ സേവ്
                             </span>
+                            <span id="parcel-print-spec-badge" class="inline-flex items-center justify-center leading-none align-middle text-[11px] font-extrabold px-2 py-1 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">
+                                58mm • Normal
+                            </span>
                         </div>
                         <p id="header-hotel-place" class="text-[11px] sm:text-xs text-stone-300 font-semibold leading-tight truncate">പേരളശ്ശേരി / കണ്ണൂർ • പാർസൽ സർവീസ്</p>
                     </div>
@@ -128,7 +131,7 @@
                     <span class="text-xs sm:text-sm font-extrabold text-amber-300">പാർസൽ ഓർഡർ ബില്ലിംഗ്</span>
                     <div class="flex items-center gap-1 bg-stone-800 px-2 py-0.5 rounded-lg border border-stone-700">
                         <i data-lucide="calendar" class="w-3 h-3 text-amber-400"></i>
-                        <span id="header-date" class="text-[11px] font-extrabold text-stone-100">12-12-2026</span>
+                        <span id="header-date" class="text-[11px] font-extrabold text-stone-100">13-12-2026</span>
                     </div>
                 </div>
 
@@ -326,7 +329,7 @@
 
                     <button onclick="completeBill(true)" class="col-span-2 flex items-center justify-center gap-2 bg-stone-900 hover:bg-stone-800 active:scale-98 text-amber-300 font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow-xs transition cursor-pointer">
                         <i data-lucide="printer" class="w-4 h-4"></i>
-                        <span>സേവ് & പ്രിന്റ് (Save & Print)</span>
+                        <span>സേവ് & മലയാളം പ്രിന്റ് (Print Bill)</span>
                     </button>
 
                     <button onclick="holdCurrentOrder()" class="flex items-center justify-center gap-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-950 border border-amber-300 font-extrabold text-xs sm:text-sm py-3 px-3 rounded-xl transition cursor-pointer">
@@ -337,6 +340,11 @@
                     <button onclick="shareBillWhatsApp()" class="flex items-center justify-center gap-1.5 bg-green-100 hover:bg-green-200 active:scale-95 text-green-900 border border-green-300 font-extrabold text-xs sm:text-sm py-3 px-3 rounded-xl transition cursor-pointer">
                         <i data-lucide="message-circle" class="w-4 h-4"></i>
                         <span>വാട്സ്ആപ്പ് ബിൽ</span>
+                    </button>
+
+                    <button type="button" onclick="downloadParcelBillImage()" class="col-span-2 flex items-center justify-center gap-1.5 bg-sky-50 hover:bg-sky-100 active:scale-95 text-sky-950 border border-sky-300 font-extrabold text-xs sm:text-sm py-2.5 px-3 rounded-xl transition cursor-pointer">
+                        <i data-lucide="image" class="w-4 h-4"></i>
+                        <span>PNG ചിത്രം സേവ് ചെയ്യുക (Save PNG)</span>
                     </button>
                 </div>
 
@@ -349,7 +357,7 @@
 
     </main>
 
-    <!-- Hidden 58mm Thermal Receipt Area -->
+    <!-- Hidden Thermal Receipt Area -->
     <div id="thermal-print-area"></div>
 
     <!-- Payment Recovery / Advance / Partial Settlement Modal (Cash / UPI) -->
@@ -627,7 +635,7 @@
             <div class="flex items-center justify-between pb-3 border-b border-stone-200">
                 <div>
                     <h2 class="text-xl font-extrabold text-stone-900">ഇന്നത്തെ വിറ്റുവരവ് & കടം റിപ്പോർട്ട്</h2>
-                    <p id="report-date-subtitle" class="text-xs font-bold text-stone-500 mt-0.5">തീയതി: 12-12-2026</p>
+                    <p id="report-date-subtitle" class="text-xs font-bold text-stone-500 mt-0.5">തീയതി: 13-12-2026</p>
                 </div>
                 <button onclick="closeModal('daily-report-modal')" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -770,11 +778,11 @@
         </div>
     </div>
 
-    <!-- Modal 3: Business Shop & Hidden Firebase Config Settings -->
+    <!-- Modal 3: Business Shop, Print Spec & Hidden Firebase Config Settings -->
     <div id="shop-settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/70 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-stone-200 my-auto max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-stone-200">
-                <h2 class="text-lg font-extrabold text-stone-900">സ്ഥാപനത്തിന്റെ വിവരങ്ങൾ & Shop ID</h2>
+                <h2 class="text-lg font-extrabold text-stone-900">സ്ഥാപനത്തിന്റെ വിവരങ്ങൾ, പ്രിന്റ് & Shop ID</h2>
                 <button onclick="closeModal('shop-settings-modal')" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
@@ -788,6 +796,23 @@
                 <div>
                     <label class="block text-xs font-extrabold text-stone-700 mb-1">സ്ഥലം / ഫോൺ നമ്പർ</label>
                     <input type="text" id="setting-hotel-place" class="w-full px-3.5 py-2.5 text-sm font-semibold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div>
+                        <label class="block text-xs font-extrabold text-stone-700 mb-1">പേപ്പർ വീതി (Paper)</label>
+                        <select id="setting-paper-width" class="w-full px-3 py-2 text-xs sm:text-sm font-extrabold border border-stone-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="58">58mm (2 inch)</option>
+                            <option value="80">80mm (3 inch)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-stone-700 mb-1">അക്ഷര വലിപ്പം (Font)</label>
+                        <select id="setting-font-size" class="w-full px-3 py-2 text-xs sm:text-sm font-extrabold border border-stone-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="normal">സാധാരണ (Normal)</option>
+                            <option value="large">വലുത് (Large)</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div class="pt-2 border-t border-stone-200 space-y-3">
@@ -848,7 +873,7 @@
         </div>
     </div>
 
-    <!-- Firebase SDK (Modular v11) + Unified Firebase Auth Online/Offline Sync -->
+    <!-- Firebase SDK (Modular v11) + Unified Firebase Auth Online/Offline Sync + Malayalam Thermal Print & PNG -->
     <script type="module">
         import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
@@ -960,6 +985,8 @@
         let shopInfo = { name: 'മലബാർ ഹോട്ടൽ & കാറ്ററിംഗ്', place: 'പേരളശ്ശേരി / കണ്ണൂർ' };
         let bizConfig = {
             shopId: 'malabar-default',
+            paperWidth: '58',
+            fontSize: 'normal',
             firebase: { ...DEFAULT_FIREBASE_CONFIG }
         };
         let menuItems = [];
@@ -991,6 +1018,126 @@
         let cloudReady = false;
         let pushTimer = null;
         let justSwitchedShopAt = 0;
+
+        function getPaperWidthMm() {
+            return String(bizConfig.paperWidth || '58') === '80' ? '80' : '58';
+        }
+
+        function getFontSizeMode() {
+            return String(bizConfig.fontSize || 'normal') === 'large' ? 'large' : 'normal';
+        }
+
+        function updatePrintSpecBadge() {
+            const badge = document.getElementById('parcel-print-spec-badge');
+            if (!badge) return;
+            const w = getPaperWidthMm();
+            const f = getFontSizeMode() === 'large' ? 'Large' : 'Normal';
+            badge.textContent = `${w}mm • ${f}`;
+        }
+
+        function formatBillPlainTextForPrinter(bill) {
+            const divider = getPaperWidthMm() === '80'
+                ? '----------------------------------------'
+                : '------------------------------';
+            const payMeta = getPaymentBadgeMeta(bill.paymentMode);
+            let txt = `${shopInfo.name}\n`;
+            if (shopInfo.place) txt += `${shopInfo.place}\n`;
+            txt += `${divider}\n`;
+            txt += `ബിൽ: #${bill.billNo} | പാർസൽ\n`;
+            txt += `തീയതി: ${bill.date} | ${bill.time}\n`;
+            if (bill.customerName) txt += `കസ്റ്റമർ: ${bill.customerName}\n`;
+            if (bill.customerPhone) txt += `ഫോൺ: ${bill.customerPhone}\n`;
+            if (bill.customerAddress) txt += `സൈറ്റ്/സ്ഥലം: ${bill.customerAddress}\n`;
+            txt += `പേയ്മെന്റ്: ${payMeta.printLabel}\n`;
+            txt += `${divider}\n`;
+            (bill.items || []).forEach(it => {
+                txt += `${it.name}\n`;
+                txt += `  ${it.qty} x ₹${it.price} = ₹${it.amount}\n`;
+            });
+            txt += `${divider}\n`;
+            txt += `ആകെ തുക: ₹${bill.total}\n`;
+            txt += `${divider}\n`;
+            txt += `നന്ദി! വീണ്ടും വരിക\n`;
+            return txt;
+        }
+
+        function sendMalayalamTextToPrinterApp(plainText) {
+            const clean = String(plainText || '').trim();
+            if (!clean) return;
+            window.location.href = `myprint://print?text=${encodeURIComponent(clean)}`;
+        }
+
+        function renderThermalCanvas(lines, paperWidthMm = getPaperWidthMm(), fontSizeMode = getFontSizeMode()) {
+            const is80 = String(paperWidthMm) === '80';
+            const isLarge = String(fontSizeMode) === 'large';
+            const canvasWidth = is80 ? 576 : 384;
+            const paddingX = is80 ? 22 : 16;
+            const paddingY = is80 ? 22 : 16;
+            const fontPx = isLarge ? (is80 ? 26 : 22) : (is80 ? 21 : 17);
+            const lineHeight = Math.round(fontPx * 1.45);
+            const safeLines = Array.isArray(lines) ? lines : String(lines || '').split('\n');
+
+            const canvas = document.createElement('canvas');
+            canvas.width = canvasWidth;
+            canvas.height = Math.max(200, paddingY * 2 + safeLines.length * lineHeight);
+
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#000000';
+            ctx.font = `700 ${fontPx}px "Noto Sans Malayalam", sans-serif`;
+            ctx.textBaseline = 'top';
+
+            let y = paddingY;
+            const maxW = canvasWidth - paddingX * 2;
+            safeLines.forEach(raw => {
+                const text = String(raw || '');
+                if (!text) {
+                    y += Math.round(lineHeight * 0.6);
+                    return;
+                }
+                let cur = '';
+                for (const ch of text) {
+                    const test = cur + ch;
+                    if (ctx.measureText(test).width > maxW && cur.length > 0) {
+                        ctx.fillText(cur, paddingX, y);
+                        y += lineHeight;
+                        cur = ch;
+                    } else {
+                        cur = test;
+                    }
+                }
+                if (cur) {
+                    ctx.fillText(cur, paddingX, y);
+                    y += lineHeight;
+                }
+            });
+
+            const finalH = y + paddingY;
+            if (finalH !== canvas.height) {
+                const trimmed = document.createElement('canvas');
+                trimmed.width = canvasWidth;
+                trimmed.height = finalH;
+                trimmed.getContext('2d').drawImage(canvas, 0, 0);
+                return trimmed;
+            }
+            return canvas;
+        }
+
+        function downloadParcelBillImage() {
+            const bill = buildCurrentBillObject();
+            if (!bill) {
+                showToast('PNG ചിത്രമായി സേവ് ചെയ്യാൻ ആദ്യം ഐറ്റങ്ങൾ ചേർക്കുക!');
+                return;
+            }
+            const plain = formatBillPlainTextForPrinter(bill);
+            const canvas = renderThermalCanvas(plain.split('\n'), getPaperWidthMm(), getFontSizeMode());
+            const link = document.createElement('a');
+            link.download = `parcel-bill-${bill.billNo}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast(`പാർസൽ ബിൽ #${bill.billNo} PNG ചിത്രമായി സേവ് ചെയ്തു!`);
+        }
 
         function readSharedAuthState() {
             try {
@@ -1379,7 +1526,9 @@
             if (!name && !place) return null;
             return {
                 name: name || shopInfo.name,
-                place: place
+                place: place,
+                paperWidth: target.paperWidth,
+                fontSize: target.fontSize
             };
         }
 
@@ -1394,17 +1543,29 @@
                     if (!raw) continue;
                     const parsed = JSON.parse(raw);
                     const extracted = extractShopInfoFromRaw(parsed);
-                    if (extracted && extracted.name && (extracted.name !== shopInfo.name || extracted.place !== shopInfo.place)) {
-                        shopInfo = { ...shopInfo, ...extracted };
-                        updated = true;
-                        break;
+                    if (extracted) {
+                        if (extracted.name && (extracted.name !== shopInfo.name || extracted.place !== shopInfo.place)) {
+                            shopInfo = { name: extracted.name, place: extracted.place };
+                            updated = true;
+                        }
+                        if (extracted.paperWidth && (extracted.paperWidth === '58' || extracted.paperWidth === '80')) {
+                            bizConfig.paperWidth = extracted.paperWidth;
+                        }
+                        if (extracted.fontSize && (extracted.fontSize === 'normal' || extracted.fontSize === 'large')) {
+                            bizConfig.fontSize = extracted.fontSize;
+                        }
+                        if (updated) break;
                     }
                 } catch (e) {}
             }
             if (updated) {
                 try {
                     localStorage.setItem(KEYS.SHOP, JSON.stringify(shopInfo));
-                    localStorage.setItem(SHARED_SHOP_INFO_KEY, JSON.stringify(shopInfo));
+                    localStorage.setItem(SHARED_SHOP_INFO_KEY, JSON.stringify({
+                        ...shopInfo,
+                        paperWidth: getPaperWidthMm(),
+                        fontSize: getFontSizeMode()
+                    }));
                 } catch (e) {}
             }
             return updated;
@@ -1413,11 +1574,13 @@
         function writeShopInfoToMainStorage(info) {
             const payload = {
                 name: String(info.name || '').trim(),
-                place: String(info.place || '').trim()
+                place: String(info.place || '').trim(),
+                paperWidth: getPaperWidthMm(),
+                fontSize: getFontSizeMode()
             };
             try {
                 localStorage.setItem(SHARED_SHOP_INFO_KEY, JSON.stringify(payload));
-                localStorage.setItem(KEYS.SHOP, JSON.stringify(payload));
+                localStorage.setItem(KEYS.SHOP, JSON.stringify({ name: payload.name, place: payload.place }));
             } catch (e) {}
 
             MAIN_SHOP_STORAGE_KEYS.forEach(key => {
@@ -2392,7 +2555,9 @@
 
             const mainShop = extractShopInfoFromRaw(mainData);
             if (mainShop && mainShop.name) {
-                shopInfo = { ...shopInfo, ...mainShop };
+                shopInfo = { name: mainShop.name, place: mainShop.place };
+                if (mainShop.paperWidth === '58' || mainShop.paperWidth === '80') bizConfig.paperWidth = mainShop.paperWidth;
+                if (mainShop.fontSize === 'normal' || mainShop.fontSize === 'large') bizConfig.fontSize = mainShop.fontSize;
                 writeShopInfoToMainStorage(shopInfo);
             }
             if (Array.isArray(mainData.menuItems)) {
@@ -2423,7 +2588,9 @@
             if (!recentlySwitched) {
                 const parcelShop = extractShopInfoFromRaw(data);
                 if (parcelShop && parcelShop.name) {
-                    shopInfo = { ...shopInfo, ...parcelShop };
+                    shopInfo = { name: parcelShop.name, place: parcelShop.place };
+                    if (parcelShop.paperWidth === '58' || parcelShop.paperWidth === '80') bizConfig.paperWidth = parcelShop.paperWidth;
+                    if (parcelShop.fontSize === 'normal' || parcelShop.fontSize === 'large') bizConfig.fontSize = parcelShop.fontSize;
                     writeShopInfoToMainStorage(shopInfo);
                 }
                 if (Array.isArray(data.menuItems)) menuItems = data.menuItems;
@@ -2747,6 +2914,7 @@
             syncShopInfoFromMainStorage();
             document.getElementById('header-date').textContent = getTodayDDMMYYYY();
             updateOwnerPanelUI();
+            updatePrintSpecBadge();
             syncCustomerInputs();
             syncDeliveryChargeInput();
             refreshContractorAndSiteDatalists();
@@ -2763,6 +2931,8 @@
                     const parsedBiz = JSON.parse(savedBiz);
                     bizConfig = Object.assign({
                         shopId: 'malabar-default',
+                        paperWidth: '58',
+                        fontSize: 'normal',
                         firebase: { ...DEFAULT_FIREBASE_CONFIG }
                     }, parsedBiz, {
                         firebase: Object.assign({ ...DEFAULT_FIREBASE_CONFIG }, parsedBiz.firebase || {})
@@ -2773,7 +2943,7 @@
                 const savedShop = localStorage.getItem(KEYS.SHOP);
                 if (savedShop) {
                     const parsedShop = extractShopInfoFromRaw(JSON.parse(savedShop));
-                    if (parsedShop) shopInfo = Object.assign({}, shopInfo, parsedShop);
+                    if (parsedShop) shopInfo = { name: parsedShop.name, place: parsedShop.place };
                 }
 
                 const savedMenu = localStorage.getItem(KEYS.MENU);
@@ -2998,6 +3168,7 @@
 
         function renderAll() {
             renderHeader();
+            updatePrintSpecBadge();
             updateHeaderSiteDueBadge();
             refreshContractorAndSiteDatalists();
             renderHoldSlotsBar();
@@ -3282,49 +3453,7 @@
                 );
             }
 
-            if (shouldPrint) {
-                const payMeta = getPaymentBadgeMeta(bill.paymentMode);
-                const printArea = document.getElementById('thermal-print-area');
-                const itemsRowsHtml = bill.items.map(it => `
-                    <tr>
-                        <td style="padding: 2px 0; text-align: left;">${escapeHtml(it.name)}</td>
-                        <td style="padding: 2px 0; text-align: center;">${it.qty}</td>
-                        <td style="padding: 2px 0; text-align: right;">${it.amount}</td>
-                    </tr>
-                `).join('');
-
-                printArea.innerHTML = `
-                    <div style="text-align: center; border-bottom: 1px dashed #000; padding-bottom: 4px; margin-bottom: 4px;">
-                        <div style="font-size: 14px; font-weight: 800;">${escapeHtml(shopInfo.name)}</div>
-                        <div style="font-size: 10px;">${escapeHtml(shopInfo.place)}</div>
-                    </div>
-                    <div style="font-size: 10px; margin-bottom: 4px; border-bottom: 1px dashed #000; padding-bottom: 4px;">
-                        <div>ബിൽ നമ്പർ: <b>#${bill.billNo}</b> (പാർസൽ)</div>
-                        <div>തീയതി: ${bill.date} | ${bill.time}</div>
-                        <div>കസ്റ്റമർ: <b>${escapeHtml(bill.customerName)}</b></div>
-                        ${bill.customerPhone ? `<div>ഫോൺ: ${escapeHtml(bill.customerPhone)}</div>` : ''}
-                        ${bill.customerAddress ? `<div>സൈറ്റ് / സ്ഥലം: ${escapeHtml(bill.customerAddress)}</div>` : ''}
-                        <div>പേയ്മെന്റ്: <b>${payMeta.printLabel}</b></div>
-                    </div>
-                    <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
-                        <thead>
-                            <tr style="border-bottom: 1px dashed #000;">
-                                <th style="text-align: left; padding-bottom: 2px;">ഐറ്റം</th>
-                                <th style="text-align: center; padding-bottom: 2px;">എണ്ണം</th>
-                                <th style="text-align: right; padding-bottom: 2px;">തുക</th>
-                            </tr>
-                        </thead>
-                        <tbody>${itemsRowsHtml}</tbody>
-                    </table>
-                    <div style="border-top: 1px dashed #000; border-bottom: 1px dashed #000; margin-top: 5px; padding: 4px 0; display: flex; justify-content: space-between; font-size: 14px; font-weight: 800;">
-                        <span>ആകെ തുക:</span>
-                        <span>₹${bill.total}</span>
-                    </div>
-                    <div style="text-align: center; font-size: 10px; margin-top: 6px;">
-                        നന്ദി! വീണ്ടും വരിക 🙏
-                    </div>
-                `;
-            }
+            const plainTextForPrinter = shouldPrint ? formatBillPlainTextForPrinter(bill) : '';
 
             completedBills.unshift(bill);
             appendBillToMainBillsStorage(bill);
@@ -3342,12 +3471,12 @@
                 : (bill.paymentMode === 'upi'
                     ? `ബിൽ #${bill.billNo} (യുപിഐ) സേവ് ചെയ്തു!`
                     : `ബിൽ #${bill.billNo} (ക്യാഷ്) സേവ് ചെയ്തു!`);
-            showToast(toastMsg);
+            showToast(shouldPrint ? `${toastMsg} പ്രിന്ററിലേക്ക് അയക്കുന്നു...` : toastMsg);
 
-            if (shouldPrint) {
+            if (shouldPrint && plainTextForPrinter) {
                 setTimeout(() => {
-                    window.print();
-                }, 150);
+                    sendMalayalamTextToPrinterApp(plainTextForPrinter);
+                }, 140);
             }
         }
 
@@ -3521,42 +3650,17 @@
                 });
             });
 
-            const rowsHtml = Object.entries(itemMap).map(([name, d]) => `
-                <tr>
-                    <td style="padding: 2px 0;">${escapeHtml(name)}</td>
-                    <td style="text-align: center;">${d.qty}</td>
-                    <td style="text-align: right;">${d.amount}</td>
-                </tr>
-            `).join('');
+            const divider = getPaperWidthMm() === '80'
+                ? '----------------------------------------'
+                : '------------------------------';
 
-            const printArea = document.getElementById('thermal-print-area');
-            printArea.innerHTML = `
-                <div style="text-align: center; border-bottom: 1px dashed #000; padding-bottom: 4px; margin-bottom: 4px;">
-                    <div style="font-size: 13px; font-weight: 800;">${escapeHtml(shopInfo.name)}</div>
-                    <div style="font-size: 11px; font-weight: 700;">ദിവസത്തെ വിറ്റുവരവ് റിപ്പോർട്ട്</div>
-                    <div style="font-size: 10px;">തീയതി: ${todayStr}</div>
-                </div>
-                <table style="width: 100%; border-collapse: collapse; font-size: 10px;">
-                    <thead>
-                        <tr style="border-bottom: 1px dashed #000;">
-                            <th style="text-align: left;">ഐറ്റം</th>
-                            <th style="text-align: center;">എണ്ണം</th>
-                            <th style="text-align: right;">തുക</th>
-                        </tr>
-                    </thead>
-                    <tbody>${rowsHtml || '<tr><td colspan="3">വിൽപ്പനയില്ല</td></tr>'}</tbody>
-                </table>
-                <div style="border-top: 1px dashed #000; margin-top: 5px; padding-top: 4px; font-size: 11px;">
-                    <div>ആകെ ബില്ലുകൾ: <b>${todaysBills.length}</b></div>
-                    <div>ക്യാഷ് (Cash): <b>₹${cashTotal}</b></div>
-                    <div>യുപിഐ (UPI): <b>₹${upiTotal}</b></div>
-                    <div>കടം (Credit): <b>₹${creditTotal}</b></div>
-                    <div>കടം തിരിച്ചു കിട്ടിയത്: <b>₹${recovered.total}</b> (Cash: ₹${recovered.cash}, UPI: ₹${recovered.upi})</div>
-                    <div style="font-size: 13px; font-weight: 800; margin-top: 2px;">ആകെ വിറ്റുവരവ്: ₹${cashTotal + upiTotal + creditTotal}</div>
-                </div>
-            `;
+            let txt = `${shopInfo.name}\nദിവസത്തെ വിറ്റുവരവ് റിപ്പോർട്ട്\nതീയതി: ${todayStr}\n${divider}\n`;
+            Object.entries(itemMap).forEach(([name, d]) => {
+                txt += `${name}: ${d.qty} x ₹${Math.round(d.amount / Math.max(1, d.qty))} = ₹${d.amount}\n`;
+            });
+            txt += `${divider}\nആകെ ബില്ലുകൾ: ${todaysBills.length}\nക്യാഷ്: ₹${cashTotal}\nയുപിഐ: ₹${upiTotal}\nകടം: ₹${creditTotal}\nകടം തിരിച്ചു കിട്ടിയത്: ₹${recovered.total} (Cash: ₹${recovered.cash}, UPI: ₹${recovered.upi})\nആകെ വിറ്റുവരവ്: ₹${cashTotal + upiTotal + creditTotal}\n`;
 
-            setTimeout(() => window.print(), 150);
+            sendMalayalamTextToPrinterApp(txt);
         }
 
         function shareDayReportWhatsApp() {
@@ -3700,6 +3804,8 @@
             const fb = getActiveFirebaseConfig();
             document.getElementById('setting-hotel-name').value = shopInfo.name || '';
             document.getElementById('setting-hotel-place').value = shopInfo.place || '';
+            document.getElementById('setting-paper-width').value = getPaperWidthMm();
+            document.getElementById('setting-font-size').value = getFontSizeMode();
             document.getElementById('setting-shop-id').value = bizConfig.shopId || 'malabar-default';
             document.getElementById('setting-fb-apikey').value = fb.apiKey || '';
             document.getElementById('setting-fb-projectid').value = fb.projectId || '';
@@ -3905,6 +4011,8 @@
 
                 const name = (document.getElementById('setting-hotel-name')?.value || '').trim();
                 const place = (document.getElementById('setting-hotel-place')?.value || '').trim();
+                const paperWidth = document.getElementById('setting-paper-width')?.value === '80' ? '80' : '58';
+                const fontSize = document.getElementById('setting-font-size')?.value === 'large' ? 'large' : 'normal';
                 const shopId = normalizeShopId(document.getElementById('setting-shop-id')?.value || 'malabar-default');
 
                 const apiKey = (document.getElementById('setting-fb-apikey')?.value || '').trim();
@@ -3919,6 +4027,8 @@
 
                 bizConfig = {
                     shopId,
+                    paperWidth,
+                    fontSize,
                     firebase: {
                         apiKey: apiKey || DEFAULT_FIREBASE_CONFIG.apiKey,
                         projectId: projectId || DEFAULT_FIREBASE_CONFIG.projectId,
@@ -3944,7 +4054,7 @@
 
                 renderAll();
                 closeModal('shop-settings-modal');
-                showToast(`"${name}" (${shopId}) സേവ് ചെയ്തു.`);
+                showToast(`"${name}" (${paperWidth}mm • ${fontSize === 'large' ? 'Large' : 'Normal'}) സേവ് ചെയ്തു.`);
 
                 await initFirebaseSync();
                 await pushToFirestore();
@@ -4030,6 +4140,7 @@
         window.setQuickDeliveryCharge = setQuickDeliveryCharge;
         window.completeBill = completeBill;
         window.completeAndPrintBill = completeAndPrintBill;
+        window.downloadParcelBillImage = downloadParcelBillImage;
         window.holdCurrentOrder = holdCurrentOrder;
         window.shareBillWhatsApp = shareBillWhatsApp;
         window.clearCurrentOrder = clearCurrentOrder;
