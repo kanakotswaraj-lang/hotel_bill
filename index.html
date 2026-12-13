@@ -55,7 +55,6 @@
 
         @media print {
             @page {
-                size: 58mm auto;
                 margin: 0mm;
             }
             body * {
@@ -69,12 +68,10 @@
                 position: absolute;
                 left: 0;
                 top: 0;
-                width: 58mm;
                 padding: 2mm 3mm;
                 background: #ffffff;
                 color: #000000;
                 font-family: 'Noto Sans Malayalam', monospace, sans-serif;
-                font-size: 11px;
                 line-height: 1.35;
             }
         }
@@ -135,7 +132,7 @@
                 </div>
             </div>
 
-            <!-- Supplier Quick Navigation Bar (Equal-sized Kitchen View & Parcel / Credit buttons) -->
+            <!-- Supplier Quick Navigation Bar -->
             <div class="space-y-1.5 pt-0.5">
                 <span class="text-xs sm:text-sm font-extrabold text-amber-300 block">സപ്ലയർ / ഓർഡർ:</span>
                 <div class="grid grid-cols-2 gap-2.5">
@@ -166,7 +163,7 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
-                        <button onclick="openShopSettingsModal()" class="flex items-center justify-center gap-1 bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-600 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer" title="കടയുടെ പേര് / Shop ID / 4-അക്ക PIN മാറ്റുക">
+                        <button onclick="openShopSettingsModal()" class="flex items-center justify-center gap-1 bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-600 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer" title="കടയുടെ പേര് / പ്രിന്റർ / Shop ID / 4-അക്ക PIN മാറ്റുക">
                             <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                             <span>സെറ്റിംഗ്സ്</span>
                         </button>
@@ -175,7 +172,6 @@
                             <span>പുതിയ ഐറ്റം</span>
                         </button>
 
-                        <!-- Same-Line Pair: ഇന്നത്തെ കണക്ക് + പർച്ചേസ് & സ്റ്റോക്ക് → -->
                         <div class="grid grid-cols-2 gap-1.5 w-full sm:w-auto sm:flex sm:items-center">
                             <button onclick="openDailyReportModal()" class="flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-400 active:scale-95 text-stone-950 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold shadow-xs transition cursor-pointer whitespace-nowrap">
                                 <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
@@ -219,7 +215,7 @@
                     </div>
                 </div>
 
-                <!-- Optional Per-Table Person Tabs (Hidden by Default for Clean Normal Flow) -->
+                <!-- Optional Per-Table Person Tabs -->
                 <div id="table-seat-tabs" class="hidden bg-amber-50/70 border border-amber-200 rounded-xl p-2 flex items-center justify-between gap-2 flex-wrap">
                     <div id="seat-tabs-buttons" class="flex items-center gap-1.5 flex-wrap"></div>
                     <button type="button" onclick="toggleSeatSplitBar()" class="text-[11px] font-extrabold text-stone-500 hover:text-stone-800 px-1.5 py-0.5 cursor-pointer">
@@ -227,10 +223,10 @@
                     </button>
                 </div>
 
-                <!-- 3-Per-Row Grid (grid-cols-3) with clean readable spacing -->
+                <!-- 3-Per-Row Grid -->
                 <div id="table-pills" class="grid grid-cols-3 gap-2"></div>
 
-                <!-- Always-Accessible Hold Slots Bar for Supplier & Accounts -->
+                <!-- Hold Slots Bar -->
                 <div id="hold-slots-bar" class="pt-2 border-t border-stone-200 space-y-1.5">
                     <span class="text-xs sm:text-sm font-extrabold text-amber-900 flex items-center gap-1">
                         <i data-lucide="pause-circle" class="w-4 h-4 text-amber-600"></i>
@@ -289,10 +285,13 @@
                 <div class="text-right flex-shrink-0">
                     <span class="text-xs font-bold text-stone-600 block">ബിൽ നമ്പർ</span>
                     <span id="cart-bill-no" class="text-base font-extrabold text-amber-800">#101</span>
+                    <span id="print-mode-badge" class="mt-1 inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                        58mm • Normal
+                    </span>
                 </div>
             </div>
 
-            <!-- Optional Multi-Table Combine Drawer (Hidden by Default) -->
+            <!-- Optional Multi-Table Combine Drawer -->
             <div id="merge-tables-panel" class="hidden bg-amber-50/90 border-b border-amber-200 px-4 py-3 space-y-2">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-extrabold text-amber-950">ഒരുമിച്ച് ബിൽ അടിക്കാൻ മറ്റു ടേബിളുകൾ തിരഞ്ഞെടുക്കുക:</span>
@@ -331,6 +330,11 @@
                         <i data-lucide="message-circle" class="w-4 h-4"></i>
                         <span>വാട്സ്ആപ്പ് ബിൽ</span>
                     </button>
+
+                    <button onclick="downloadThermalBillImage()" class="col-span-2 flex items-center justify-center gap-1.5 bg-sky-50 hover:bg-sky-100 active:scale-95 text-sky-900 border border-sky-300 font-extrabold text-xs sm:text-sm py-2.5 px-3 rounded-xl transition cursor-pointer">
+                        <i data-lucide="image" class="w-4 h-4"></i>
+                        <span>ബിൽ ചിത്രമായി (PNG) സേവ് ചെയ്യുക</span>
+                    </button>
                 </div>
 
                 <button onclick="clearCurrentTable()" class="w-full flex items-center justify-center gap-1.5 text-rose-700 hover:bg-rose-50 font-extrabold text-xs sm:text-sm py-2 rounded-lg transition cursor-pointer">
@@ -340,7 +344,7 @@
             </div>
         </section>
 
-        <!-- Parcel Credit Received (പാർസൽ കടം തിരിച്ചടവ്) Section -->
+        <!-- Parcel Credit Received Section -->
         <section class="lg:col-span-12 bg-white rounded-2xl p-4 shadow-xs border-2 border-emerald-200 space-y-3">
             <div class="flex items-center justify-between gap-2 flex-wrap border-b border-stone-200 pb-2.5">
                 <div>
@@ -377,7 +381,7 @@
 
     </main>
 
-    <!-- Firebase Auth Login Modal (Email/Password) -->
+    <!-- Firebase Auth Login Modal -->
     <div id="auth-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/80 backdrop-blur-xs p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-amber-300">
             <div class="text-center mb-4">
@@ -438,7 +442,7 @@
         </div>
     </div>
 
-    <!-- Hidden 58mm Thermal Receipt Area -->
+    <!-- Hidden Thermal Receipt Area -->
     <div id="thermal-print-area"></div>
 
     <!-- Modal 0: Live Kitchen Order Display -->
@@ -543,7 +547,7 @@
         </div>
     </div>
 
-    <!-- Modal 2: Add / Edit Menu Item (Order: Full -> Half -> Quarter) -->
+    <!-- Modal 2: Add / Edit Menu Item -->
     <div id="add-item-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/70 backdrop-blur-xs p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-stone-200 my-auto max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-stone-200">
@@ -576,7 +580,7 @@
                     </div>
                 </div>
 
-                <!-- Full / Half / Quarter Variation Prices for New Item (Full -> Half -> Quarter) -->
+                <!-- Full / Half / Quarter Variation Prices -->
                 <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3 space-y-2">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-extrabold text-amber-950">ഫുൾ / ഹാഫ് / ക്വാർട്ടർ വിലകൾ (ആവശ്യമെങ്കിൽ മാത്രം)</span>
@@ -611,11 +615,11 @@
         </div>
     </div>
 
-    <!-- Modal 3: Shop Setup -->
+    <!-- Modal 3: Shop Setup + Smart Shop Printer Settings -->
     <div id="shop-settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/70 backdrop-blur-xs p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-stone-200 my-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-stone-200 my-auto max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-stone-200">
-                <h2 class="text-lg font-extrabold text-stone-900">കടയുടെ വിവരങ്ങൾ & 4-അക്ക PIN</h2>
+                <h2 class="text-lg font-extrabold text-stone-900">കടയുടെ വിവരങ്ങൾ, പ്രിന്റർ & PIN</h2>
                 <button onclick="closeModal('shop-settings-modal')" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
@@ -630,9 +634,31 @@
                     <label class="block text-xs font-extrabold text-stone-700 mb-1">സ്ഥലം / ഫോൺ നമ്പർ</label>
                     <input type="text" id="setting-hotel-place" placeholder="ഉദാ: പേരളശ്ശേരി / കണ്ണൂർ" class="w-full px-3.5 py-2.5 text-sm font-semibold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
                 </div>
+
+                <!-- Smart Shop Print Settings (58mm/80mm + Font Size) -->
+                <div class="bg-amber-50/90 border border-amber-300 rounded-2xl p-3 space-y-2.5">
+                    <span class="text-xs font-extrabold text-amber-950 block">മലയാളം പ്രിന്റർ സെറ്റിംഗ്സ് (myprint://)</span>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-extrabold text-stone-700 mb-1">പേപ്പർ വീതി</label>
+                            <select id="setting-paper-width" class="w-full px-2.5 py-2 text-xs sm:text-sm font-extrabold border border-amber-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                <option value="58">58mm പേപ്പർ</option>
+                                <option value="80">80mm പേപ്പർ</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-extrabold text-stone-700 mb-1">അക്ഷര വലിപ്പം</label>
+                            <select id="setting-font-size" class="w-full px-2.5 py-2 text-xs sm:text-sm font-extrabold border border-amber-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                <option value="normal">സാധാരണ (Normal)</option>
+                                <option value="large">വലുത് (Large)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-extrabold text-stone-700 mb-1">ടേബിളുകളുടെ എണ്ണം (5, 8, 10, 12, 15 അല്ലെങ്കിൽ സ്വന്തം എണ്ണം)</label>
+                        <label class="block text-xs font-extrabold text-stone-700 mb-1">ടേബിളുകളുടെ എണ്ണം (1-30)</label>
                         <div class="flex items-center gap-1.5">
                             <select id="setting-table-count" onchange="syncCustomTableCountInput(this.value)" class="flex-1 min-w-0 px-2.5 py-2.5 text-xs sm:text-sm font-bold border border-stone-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
                                 <option value="5">5 ടേബിൾ</option>
@@ -653,7 +679,7 @@
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-extrabold text-stone-700 mb-1">Shop ID (userShops-ൽ അനുവദിച്ചത്)</label>
+                        <label class="block text-xs font-extrabold text-stone-700 mb-1">Shop ID</label>
                         <input type="text" id="setting-shop-id" placeholder="ഉദാ: malabar-tea-shop" class="w-full px-3 py-2.5 text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
                     </div>
                 </div>
@@ -747,7 +773,7 @@
         </div>
     </div>
 
-    <!-- Firebase SDK (Modular v11) + Auth + userShops/{uid} + Unified Multi-Supplier / Parcel / Kitchen Sync -->
+    <!-- Firebase SDK (Modular v11) + Smart Shop Malayalam Printing (myprint:// + Canvas) -->
     <script type="module">
         import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
         import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
@@ -871,6 +897,207 @@
         ];
 
         const SEAT_IDS = ['s1', 's2', 's3', 's4'];
+
+        let shopInfo = { name: 'മലബാർ ഹോട്ടൽ & ടീ ഷോപ്പ്', place: 'പേരളശ്ശേരി / കണ്ണൂർ' };
+        let bizConfig = {
+            tableCount: 15,
+            shopId: 'malabar-default',
+            shopPin: '',
+            staffPin: '',
+            paperWidth: '58',
+            fontSize: 'normal',
+            firebase: { ...DEFAULT_FIREBASE_CONFIG }
+        };
+        let menuItems = [];
+        let tableOrders = {};
+        let tableOrderTimes = {};
+        let kitchenStatus = {};
+        let holdSlots = { h1: null, h2: null, h3: null };
+        let parcelInfo = { name: '', phone: '', address: '' };
+        let completedBills = [];
+        let parcelCreditReceived = [];
+        let billSequence = 101;
+        let activeTableId = 't1';
+        let activeSeatId = 's1';
+        let seatSplitBarOpen = false;
+        let mergePanelOpen = false;
+        let mergedTableIds = [];
+        let activeCategory = 'all';
+        let soundEnabled = true;
+        let ownerPanelOpen = false;
+        let pendingVariationItemId = null;
+        let pendingOwnerAction = null;
+
+        let audioCtx = null;
+        let wakeLockSentinel = null;
+        let firebaseAuthInstance = null;
+        let currentAuthUser = null;
+        let authorizedShopIdFromUserShops = null;
+        let firestoreDb = null;
+        let cloudReady = false;
+        let pendingSettingsDraft = null;
+        let lastAnnouncedReadyMap = {};
+        let justSavedLocalTableCountAt = 0;
+        let justClearedOrdersAt = 0;
+        let lastLocalMutationAt = 0;
+        let pushTimer = null;
+        let modalHistoryPushed = false;
+        let ignoringPopstate = false;
+
+        // =========================================================================
+        // SMART SHOP MALAYALAM PRINTING (myprint:// + Canvas Image Renderer)
+        // =========================================================================
+        function getPaperWidthMm() {
+            return String(bizConfig.paperWidth || '58') === '80' ? '80' : '58';
+        }
+
+        function getFontSizeMode() {
+            return String(bizConfig.fontSize || 'normal') === 'large' ? 'large' : 'normal';
+        }
+
+        function updatePrintModeBadge() {
+            const badge = document.getElementById('print-mode-badge');
+            if (!badge) return;
+            const pw = getPaperWidthMm();
+            const fs = getFontSizeMode() === 'large' ? 'Large' : 'Normal';
+            badge.textContent = `${pw}mm • ${fs}`;
+        }
+
+        function sendToMalayalamPrinterApp(plainText) {
+            const cleanText = String(plainText || '').trim();
+            if (!cleanText) return false;
+            try {
+                const intentUrl = `myprint://print?text=${encodeURIComponent(cleanText)}`;
+                window.location.href = intentUrl;
+                return true;
+            } catch (e) {
+                console.error('myprint:// trigger error:', e);
+                return false;
+            }
+        }
+
+        function formatBillPlainText(bill) {
+            const divider = getPaperWidthMm() === '80'
+                ? '----------------------------------------'
+                : '------------------------------';
+            let txt = `${shopInfo.name}\n`;
+            if (shopInfo.place) txt += `${shopInfo.place}\n`;
+            txt += `${divider}\n`;
+            txt += `ബിൽ: #${bill.billNo} | ${bill.tableLabel}\n`;
+            txt += `തീയതി: ${bill.date} | ${bill.time}\n`;
+            if (bill.parcel && (bill.parcel.name || bill.parcel.phone || bill.parcel.address)) {
+                txt += `${divider}\n`;
+                if (bill.parcel.name) txt += `കസ്റ്റമർ: ${bill.parcel.name}\n`;
+                if (bill.parcel.phone) txt += `ഫോൺ: ${bill.parcel.phone}\n`;
+                if (bill.parcel.address) txt += `സ്ഥലം: ${bill.parcel.address}\n`;
+            }
+            txt += `${divider}\n`;
+            bill.items.forEach(it => {
+                const label = it.displayName || it.name;
+                txt += `${label}\n`;
+                txt += `  ${it.qty} x ₹${it.price} = ₹${it.amount}\n`;
+            });
+            txt += `${divider}\n`;
+            txt += `ആകെ തുക: ₹${bill.total}\n`;
+            txt += `${divider}\n`;
+            txt += `നന്ദി! വീണ്ടും വരിക\n`;
+            return txt;
+        }
+
+        function formatReportPlainText(reportData) {
+            const divider = getPaperWidthMm() === '80'
+                ? '----------------------------------------'
+                : '------------------------------';
+            let txt = `${shopInfo.name}\n`;
+            txt += `ദിവസത്തെ വിറ്റുവരവ് റിപ്പോർട്ട്\n`;
+            txt += `തീയതി: ${reportData.dateStr}\n`;
+            txt += `${divider}\n`;
+            Object.entries(reportData.itemMap).forEach(([name, d]) => {
+                txt += `${name} (${d.qty}) = ₹${d.amount}\n`;
+            });
+            txt += `${divider}\n`;
+            txt += `ബില്ലുകൾ: ${reportData.billCount}\n`;
+            txt += `ബിൽ വിറ്റുവരവ്: ₹${reportData.totalRevenue}\n`;
+            txt += `പാർസൽ കടം തിരിച്ചടവ്: ₹${reportData.totalPcr}\n`;
+            txt += `ആകെ വരവ്: ₹${reportData.grandTotal}\n`;
+            return txt;
+        }
+
+        function renderThermalCanvas(lines, paperWidthMm = getPaperWidthMm(), fontSizeMode = getFontSizeMode()) {
+            const is80 = String(paperWidthMm) === '80';
+            const isLarge = String(fontSizeMode) === 'large';
+
+            const canvasWidth = is80 ? 576 : 384;
+            const paddingX = is80 ? 22 : 16;
+            const paddingY = is80 ? 22 : 16;
+            const fontPx = isLarge ? (is80 ? 26 : 22) : (is80 ? 21 : 17);
+            const lineHeight = Math.round(fontPx * 1.45);
+            const safeLines = Array.isArray(lines) ? lines : String(lines || '').split('\n');
+
+            const canvas = document.createElement('canvas');
+            canvas.width = canvasWidth;
+            canvas.height = Math.max(200, paddingY * 2 + safeLines.length * lineHeight);
+
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#000000';
+            ctx.font = `700 ${fontPx}px "Noto Sans Malayalam", sans-serif`;
+            ctx.textBaseline = 'top';
+
+            let y = paddingY;
+            const maxTextWidth = canvasWidth - paddingX * 2;
+
+            safeLines.forEach(rawLine => {
+                const text = String(rawLine || '');
+                if (!text) {
+                    y += Math.round(lineHeight * 0.6);
+                    return;
+                }
+                let current = '';
+                for (const ch of text) {
+                    const testLine = current + ch;
+                    if (ctx.measureText(testLine).width > maxTextWidth && current.length > 0) {
+                        ctx.fillText(current, paddingX, y);
+                        y += lineHeight;
+                        current = ch;
+                    } else {
+                        current = testLine;
+                    }
+                }
+                if (current) {
+                    ctx.fillText(current, paddingX, y);
+                    y += lineHeight;
+                }
+            });
+
+            const finalHeight = y + paddingY;
+            if (finalHeight !== canvas.height) {
+                const trimmed = document.createElement('canvas');
+                trimmed.width = canvasWidth;
+                trimmed.height = finalHeight;
+                const tCtx = trimmed.getContext('2d');
+                tCtx.drawImage(canvas, 0, 0);
+                return trimmed;
+            }
+            return canvas;
+        }
+
+        function downloadThermalBillImage() {
+            const bill = buildCurrentBillObject();
+            if (!bill) {
+                showToast('ചിത്രമായി സേവ് ചെയ്യാൻ ആദ്യം ഐറ്റങ്ങൾ ചേർക്കുക!');
+                return;
+            }
+            const plain = formatBillPlainText(bill);
+            const canvas = renderThermalCanvas(plain.split('\n'), getPaperWidthMm(), getFontSizeMode());
+            const link = document.createElement('a');
+            link.download = `bill-${bill.billNo}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast(`ബിൽ #${bill.billNo} PNG ചിത്രമായി സേവ് ചെയ്തു!`);
+        }
 
         function writeSharedAuthSession(user, signedOut = false) {
             try {
@@ -1076,50 +1303,6 @@
             return cleanNote ? `${itemId}::${cleanNote}` : itemId;
         }
 
-        let shopInfo = { name: 'മലബാർ ഹോട്ടൽ & ടീ ഷോപ്പ്', place: 'പേരളശ്ശേരി / കണ്ണൂർ' };
-        let bizConfig = {
-            tableCount: 15,
-            shopId: 'malabar-default',
-            shopPin: '',
-            staffPin: '',
-            firebase: { ...DEFAULT_FIREBASE_CONFIG }
-        };
-        let menuItems = [];
-        let tableOrders = {};
-        let tableOrderTimes = {};
-        let kitchenStatus = {};
-        let holdSlots = { h1: null, h2: null, h3: null };
-        let parcelInfo = { name: '', phone: '', address: '' };
-        let completedBills = [];
-        let parcelCreditReceived = [];
-        let billSequence = 101;
-        let activeTableId = 't1';
-        let activeSeatId = 's1';
-        let seatSplitBarOpen = false;
-        let mergePanelOpen = false;
-        let mergedTableIds = [];
-        let activeCategory = 'all';
-        let soundEnabled = true;
-        let ownerPanelOpen = false;
-        let pendingVariationItemId = null;
-        let pendingOwnerAction = null;
-
-        let audioCtx = null;
-        let wakeLockSentinel = null;
-        let firebaseAuthInstance = null;
-        let currentAuthUser = null;
-        let authorizedShopIdFromUserShops = null;
-        let firestoreDb = null;
-        let cloudReady = false;
-        let pendingSettingsDraft = null;
-        let lastAnnouncedReadyMap = {};
-        let justSavedLocalTableCountAt = 0;
-        let justClearedOrdersAt = 0;
-        let lastLocalMutationAt = 0;
-        let pushTimer = null;
-        let modalHistoryPushed = false;
-        let ignoringPopstate = false;
-
         function isValidFourDigitPin(pin) {
             return /^\d{4}$/.test(String(pin || '').trim());
         }
@@ -1160,6 +1343,8 @@
                     name: shopInfo.name || '',
                     place: shopInfo.place || '',
                     shopId: cleanShopId,
+                    paperWidth: getPaperWidthMm(),
+                    fontSize: getFontSizeMode(),
                     parcel: {
                         name: parcelInfo.name || '',
                         phone: parcelInfo.phone || '',
@@ -1924,6 +2109,8 @@
             if (!recentlySavedLocal && data.tableCount !== undefined && data.tableCount !== null) {
                 bizConfig.tableCount = normalizeTableCount(data.tableCount);
             }
+            if (data.paperWidth) bizConfig.paperWidth = String(data.paperWidth) === '80' ? '80' : '58';
+            if (data.fontSize) bizConfig.fontSize = String(data.fontSize) === 'large' ? 'large' : 'normal';
             if (data.shopPin !== undefined) bizConfig.shopPin = data.shopPin;
             if (data.staffPin !== undefined) bizConfig.staffPin = data.staffPin;
             if (Array.isArray(data.menuItems) && data.menuItems.length > 0) menuItems = data.menuItems;
@@ -2005,6 +2192,8 @@
                     shopId: activeShopId,
                     shopInfo,
                     tableCount: normalizeTableCount(bizConfig.tableCount),
+                    paperWidth: getPaperWidthMm(),
+                    fontSize: getFontSizeMode(),
                     shopPin: bizConfig.shopPin || '',
                     staffPin: bizConfig.staffPin || '',
                     menuItems,
@@ -2060,6 +2249,7 @@
             updateSoundButtonUI();
             updateOwnerPanelUI();
             updateAuthHeaderButton();
+            updatePrintModeBadge();
             syncParcelInputs();
             setupForms();
             renderAll();
@@ -2093,9 +2283,13 @@
                         shopId: 'malabar-default',
                         shopPin: '',
                         staffPin: '',
+                        paperWidth: '58',
+                        fontSize: 'normal',
                         firebase: { ...DEFAULT_FIREBASE_CONFIG }
                     }, parsedBiz);
                     bizConfig.tableCount = normalizeTableCount(bizConfig.tableCount);
+                    bizConfig.paperWidth = String(bizConfig.paperWidth || '58') === '80' ? '80' : '58';
+                    bizConfig.fontSize = String(bizConfig.fontSize || 'normal') === 'large' ? 'large' : 'normal';
                     bizConfig.firebase = Object.assign({ ...DEFAULT_FIREBASE_CONFIG }, parsedBiz.firebase || {});
                 }
 
@@ -2116,6 +2310,8 @@
                     if (!sharedShopId || !parsedSharedInfo.shopId || parsedSharedInfo.shopId === sharedShopId) {
                         if (parsedSharedInfo.name) shopInfo.name = parsedSharedInfo.name;
                         if (parsedSharedInfo.place !== undefined) shopInfo.place = parsedSharedInfo.place;
+                        if (parsedSharedInfo.paperWidth) bizConfig.paperWidth = String(parsedSharedInfo.paperWidth) === '80' ? '80' : '58';
+                        if (parsedSharedInfo.fontSize) bizConfig.fontSize = String(parsedSharedInfo.fontSize) === 'large' ? 'large' : 'normal';
                         if (parsedSharedInfo.parcel && typeof parsedSharedInfo.parcel === 'object') {
                             parcelInfo = Object.assign({ name: '', phone: '', address: '' }, parsedSharedInfo.parcel);
                         }
@@ -2162,6 +2358,8 @@
             try {
                 pruneEmptyOrdersAndKitchen();
                 bizConfig.tableCount = normalizeTableCount(bizConfig.tableCount);
+                bizConfig.paperWidth = getPaperWidthMm();
+                bizConfig.fontSize = getFontSizeMode();
                 bizConfig.shopId = getCanonicalShopId();
                 localStorage.setItem(KEYS.BIZ_CONFIG, JSON.stringify(bizConfig));
                 localStorage.setItem(KEYS.SHOP, JSON.stringify(shopInfo));
@@ -2175,6 +2373,7 @@
                 localStorage.setItem(KEYS.PARCEL_CREDIT_RECEIVED, JSON.stringify(parcelCreditReceived));
                 localStorage.setItem(KEYS.BILL_SEQ, String(billSequence));
                 syncSharedShopStorage();
+                updatePrintModeBadge();
             } catch (e) {
                 console.error('Storage save error:', e);
             }
@@ -2554,6 +2753,7 @@
             renderMergeTablesPanel();
             renderCart();
             renderParcelCreditReceived();
+            updatePrintModeBadge();
             lucide.createIcons();
         }
 
@@ -3181,7 +3381,16 @@
                 return;
             }
 
+            const paperWidth = getPaperWidthMm();
+            const isLarge = getFontSizeMode() === 'large';
+            const baseFontPx = isLarge ? 14 : 11;
+            const headerFontPx = isLarge ? 17 : 14;
+            const totalFontPx = isLarge ? 17 : 14;
+
             const printArea = document.getElementById('thermal-print-area');
+            printArea.style.width = `${paperWidth}mm`;
+            printArea.style.fontSize = `${baseFontPx}px`;
+
             const itemsRowsHtml = bill.items.map(it => `
                 <tr>
                     <td style="padding: 2px 0; text-align: left;">${escapeHtml(it.displayName || it.name)}</td>
@@ -3193,7 +3402,7 @@
             let customerBlockHtml = '';
             if (bill.parcel && (bill.parcel.name || bill.parcel.phone || bill.parcel.address)) {
                 customerBlockHtml = `
-                    <div style="font-size: 10px; margin-bottom: 4px; border-bottom: 1px dashed #000; padding-bottom: 4px;">
+                    <div style="margin-bottom: 4px; border-bottom: 1px dashed #000; padding-bottom: 4px;">
                         ${bill.parcel.name ? `<div>കസ്റ്റമർ: <b>${escapeHtml(bill.parcel.name)}</b></div>` : ''}
                         ${bill.parcel.phone ? `<div>ഫോൺ: ${escapeHtml(bill.parcel.phone)}</div>` : ''}
                         ${bill.parcel.address ? `<div>സ്ഥലം: ${escapeHtml(bill.parcel.address)}</div>` : ''}
@@ -3203,15 +3412,15 @@
 
             printArea.innerHTML = `
                 <div style="text-align: center; border-bottom: 1px dashed #000; padding-bottom: 4px; margin-bottom: 4px;">
-                    <div style="font-size: 14px; font-weight: 800;">${escapeHtml(shopInfo.name)}</div>
-                    <div style="font-size: 10px;">${escapeHtml(shopInfo.place)}</div>
+                    <div style="font-size: ${headerFontPx}px; font-weight: 800;">${escapeHtml(shopInfo.name)}</div>
+                    <div>${escapeHtml(shopInfo.place)}</div>
                 </div>
-                <div style="font-size: 10px; margin-bottom: 4px; border-bottom: 1px dashed #000; padding-bottom: 4px;">
+                <div style="margin-bottom: 4px; border-bottom: 1px dashed #000; padding-bottom: 4px;">
                     <div>ബിൽ നമ്പർ: <b>#${bill.billNo}</b> | ${escapeHtml(bill.tableLabel)}</div>
                     <div>തീയതി: ${bill.date} | ${bill.time}</div>
                 </div>
                 ${customerBlockHtml}
-                <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+                <table style="width: 100%; border-collapse: collapse;">
                     <thead>
                         <tr style="border-bottom: 1px dashed #000;">
                             <th style="text-align: left; padding-bottom: 2px;">ഐറ്റം</th>
@@ -3223,14 +3432,16 @@
                         ${itemsRowsHtml}
                     </tbody>
                 </table>
-                <div style="border-top: 1px dashed #000; border-bottom: 1px dashed #000; margin-top: 5px; padding: 4px 0; display: flex; justify-content: space-between; font-size: 14px; font-weight: 800;">
+                <div style="border-top: 1px dashed #000; border-bottom: 1px dashed #000; margin-top: 5px; padding: 4px 0; display: flex; justify-content: space-between; font-size: ${totalFontPx}px; font-weight: 800;">
                     <span>ആകെ തുക:</span>
                     <span>₹${bill.total}</span>
                 </div>
-                <div style="text-align: center; font-size: 10px; margin-top: 6px;">
+                <div style="text-align: center; margin-top: 6px;">
                     നന്ദി! വീണ്ടും വരിക 🙏
                 </div>
             `;
+
+            const plainText = formatBillPlainText(bill);
 
             completedBills.unshift(bill);
             billSequence += 1;
@@ -3238,11 +3449,11 @@
             saveState();
             renderAll();
 
-            showToast(`ബിൽ #${bill.billNo} സേവ് ചെയ്തു! പ്രിന്റ് തയ്യാറാകുന്നു...`);
+            showToast(`ബിൽ #${bill.billNo} സേവ് ചെയ്തു! പ്രിന്ററിലേക്ക് അയക്കുന്നു...`);
 
             setTimeout(() => {
-                window.print();
-            }, 150);
+                sendToMalayalamPrinterApp(plainText);
+            }, 120);
         }
 
         function formatCleanPhoneForWa(rawPhone) {
@@ -3391,6 +3602,10 @@
                 });
             });
 
+            const paperWidth = getPaperWidthMm();
+            const isLarge = getFontSizeMode() === 'large';
+            const baseFontPx = isLarge ? 13 : 10;
+
             const rowsHtml = Object.entries(itemMap).map(([name, d]) => `
                 <tr>
                     <td style="padding: 2px 0;">${escapeHtml(name)}</td>
@@ -3400,13 +3615,15 @@
             `).join('');
 
             const printArea = document.getElementById('thermal-print-area');
+            printArea.style.width = `${paperWidth}mm`;
+            printArea.style.fontSize = `${baseFontPx}px`;
             printArea.innerHTML = `
                 <div style="text-align: center; border-bottom: 1px dashed #000; padding-bottom: 4px; margin-bottom: 4px;">
-                    <div style="font-size: 13px; font-weight: 800;">${escapeHtml(shopInfo.name)}</div>
-                    <div style="font-size: 11px; font-weight: 700;">ദിവസത്തെ വിറ്റുവരവ് റിപ്പോർട്ട്</div>
-                    <div style="font-size: 10px;">തീയതി: ${todayStr}</div>
+                    <div style="font-size: ${isLarge ? 16 : 13}px; font-weight: 800;">${escapeHtml(shopInfo.name)}</div>
+                    <div style="font-weight: 700;">ദിവസത്തെ വിറ്റുവരവ് റിപ്പോർട്ട്</div>
+                    <div>തീയതി: ${todayStr}</div>
                 </div>
-                <table style="width: 100%; border-collapse: collapse; font-size: 10px;">
+                <table style="width: 100%; border-collapse: collapse;">
                     <thead>
                         <tr style="border-bottom: 1px dashed #000;">
                             <th style="text-align: left;">ഐറ്റം</th>
@@ -3416,15 +3633,27 @@
                     </thead>
                     <tbody>${rowsHtml || '<tr><td colspan="3">വിൽപ്പനയില്ല</td></tr>'}</tbody>
                 </table>
-                <div style="border-top: 1px dashed #000; margin-top: 5px; padding-top: 4px; font-size: 11px;">
+                <div style="border-top: 1px dashed #000; margin-top: 5px; padding-top: 4px;">
                     <div>ആകെ ബില്ലുകൾ: <b>${allBills.length}</b></div>
                     <div>ബിൽ വിറ്റുവരവ് (മെയിൻ + പാർസൽ): <b>₹${totalRevenue}</b></div>
                     <div>പാർസൽ കടം തിരിച്ചടവ്: <b>₹${totalPcr}</b></div>
-                    <div style="font-size: 13px; font-weight: 800; margin-top: 2px;">ആകെ വരവ്: ₹${grandTotal}</div>
+                    <div style="font-size: ${isLarge ? 16 : 13}px; font-weight: 800; margin-top: 2px;">ആകെ വരവ്: ₹${grandTotal}</div>
                 </div>
             `;
 
-            setTimeout(() => window.print(), 150);
+            const reportText = formatReportPlainText({
+                dateStr: todayStr,
+                itemMap,
+                billCount: allBills.length,
+                totalRevenue,
+                totalPcr,
+                grandTotal
+            });
+
+            showToast('റിപ്പോർട്ട് പ്രിന്ററിലേക്ക് അയക്കുന്നു...');
+            setTimeout(() => {
+                sendToMalayalamPrinterApp(reportText);
+            }, 120);
         }
 
         function shareDayReportWhatsApp() {
@@ -3620,6 +3849,12 @@
             const activeShopId = getCanonicalShopId();
             document.getElementById('setting-hotel-name').value = shopInfo.name;
             document.getElementById('setting-hotel-place').value = shopInfo.place;
+            if (document.getElementById('setting-paper-width')) {
+                document.getElementById('setting-paper-width').value = getPaperWidthMm();
+            }
+            if (document.getElementById('setting-font-size')) {
+                document.getElementById('setting-font-size').value = getFontSizeMode();
+            }
             setTableCountInputs(currentCount);
             document.getElementById('setting-shop-id').value = activeShopId;
             document.getElementById('setting-shop-pin').value = bizConfig.shopPin || '';
@@ -3774,6 +4009,8 @@
                 e.preventDefault();
                 const name = document.getElementById('setting-hotel-name').value.trim();
                 const place = document.getElementById('setting-hotel-place').value.trim();
+                const paperWidth = document.getElementById('setting-paper-width')?.value === '80' ? '80' : '58';
+                const fontSize = document.getElementById('setting-font-size')?.value === 'large' ? 'large' : 'normal';
                 const tableCount = resolveSubmittedTableCount();
                 const enteredShopId = (document.getElementById('setting-shop-id').value || 'malabar-default').trim().replace(/\s+/g, '-').toLowerCase();
                 const shopPin = (document.getElementById('setting-shop-pin').value || '').trim();
@@ -3824,6 +4061,8 @@
                                     name,
                                     place,
                                     tableCount,
+                                    paperWidth,
+                                    fontSize,
                                     shopId: effectiveShopId,
                                     shopChanged,
                                     shopPin,
@@ -3850,6 +4089,8 @@
                 shopInfo = { name, place };
                 bizConfig = {
                     tableCount,
+                    paperWidth,
+                    fontSize,
                     shopId: effectiveShopId,
                     shopPin,
                     staffPin,
@@ -3860,7 +4101,7 @@
                 saveLocalOnly();
                 renderAll();
                 closeModal('shop-settings-modal');
-                showToast(`${tableCount} ടേബിൾ & വിവരങ്ങൾ സേവ് ചെയ്തു.`);
+                showToast(`${tableCount} ടേബിൾ & പ്രിന്റർ (${paperWidth}mm) സേവ് ചെയ്തു.`);
                 await initFirebaseSync();
                 await pushToFirestore();
             });
@@ -3918,6 +4159,8 @@
                 };
                 bizConfig = {
                     tableCount: normalizeTableCount(pendingSettingsDraft.tableCount),
+                    paperWidth: pendingSettingsDraft.paperWidth || getPaperWidthMm(),
+                    fontSize: pendingSettingsDraft.fontSize || getFontSizeMode(),
                     shopId: pendingSettingsDraft.shopId,
                     shopPin: enteredPin,
                     staffPin: pendingSettingsDraft.staffPin || '',
@@ -4005,6 +4248,9 @@
         }
 
         window.syncSharedShopStorage = syncSharedShopStorage;
+        window.sendToMalayalamPrinterApp = sendToMalayalamPrinterApp;
+        window.renderThermalCanvas = renderThermalCanvas;
+        window.downloadThermalBillImage = downloadThermalBillImage;
         window.handleAuthHeaderButton = handleAuthHeaderButton;
         window.quickEditHotelNamePlace = quickEditHotelNamePlace;
         window.toggleOwnerPanel = toggleOwnerPanel;
