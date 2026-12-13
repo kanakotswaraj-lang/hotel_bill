@@ -121,6 +121,7 @@
 
         const SHARED_SHOP_ID_KEY = 'shared_pos_shop_id_v1';
         const SHARED_SHOP_INFO_KEY = 'shared_hotel_shop_info_v1';
+        const SHARED_AUTH_SESSION_KEY = 'shared_pos_auth_session_v1';
         const PARCEL_KOT_KEY = 'kerala_parcel_pos_kot_v1';
         const KEYS = {
             SHOP: 'kerala_hotel_pos_shop_v1',
@@ -141,10 +142,119 @@
         let parcelKots = [];
         let soundEnabled = true;
         let audioCtx = null;
+        let firebaseAuth = null;
+        let currentUser = null;
         let firestoreDb = null;
         let activeShopDocId = null;
         let unsubscribeShopDoc = null;
         let knownOrderSignature = '';
+
+        function readSharedSessionState() {
+            try {
+                const raw = localStorage.getItem(SHARED_AUTH_SESSION_KEY);
+                if (!raw) return { state: 'missing' };
+                const trimmed = raw.trim();
+                if (!trimmed) return { state: 'missing' };
+                if (trimmed === '0' || trimmed === 'false' || trimmed === 'null' || trimmed === 'undefined') {
+                    return { state: 'signed_out' };
+                }
+                if (trimmed === '1' || trimmed === 'true') {
+                    return { state: 'logged_in' };
+                }
+                const parsed = JSON.parse(trimmed);
+                if (!parsed || typeof parsed !== 'object') return { state: 'missing' };
+                if (parsed.signedOut === true || parsed.loggedIn === false || parsed.isLoggedIn === false) {
+                    return { state: 'signed_out' };
+                }
+                if (parsed.loggedIn === true || parsed.isLoggedIn === true || parsed.uid || parsed.email) {
+                    return { state: 'logged_in', data: parsed };
+                }
+                return { state: 'missing' };
+            } catch (e) {
+                return { state: 'missing' };
+            }
+        }
+
+        function writeSharedSessionState(user) {
+            try {
+                if (user) {
+                    localStorage.setItem(SHARED_AUTH_SESSION_KEY, JSON.stringify({
+                        loggedIn: true,
+                        signedOut: false,
+                        uid: user.uid || '',
+                        email: user.email || '',
+                        updatedAt: Date.now()
+                    }));
+                } else {
+                    localStorage.setItem(SHARED_AUTH_SESSION_KEY, JSON.stringify({
+                        loggedIn: false,
+                        signedOut: true,
+                        updatedAt: Date.now()
+                    }));
+                }
+            } catch (e) {}
+        }
+
+        function detectAnyStoredUserSession() {
+            const shared = readSharedSessionState();
+            if (shared.state === 'signed_out' && !currentUser && !(firebaseAuth && firebaseAuth.currentUser)) {
+                return null;
+            }
+            if (shared.state === 'logged_in') {
+                return shared.data || { uid: 'shared-session' };
+            }
+            if (currentUser) return currentUser;
+            if (firebaseAuth && firebaseAuth.currentUser) return firebaseAuth.currentUser;
+
+            try {
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i) || '';
+                    const low = key.toLowerCase();
+                    if (
+                        low.includes('shop_id') ||
+                        low.includes('shop_info') ||
+                        low.includes('menu') ||
+                        low.includes('bill') ||
+                        low.includes('order') ||
+                        low.includes('table') ||
+                        low.includes('kitchen') ||
+                        low.includes('parcel') ||
+                        low.includes('sound')
+                    ) {
+                        continue;
+                    }
+                    const raw = localStorage.getItem(key);
+                    if (!raw || raw === 'null' || raw === 'undefined') continue;
+                    try {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === 'object') {
+                            if (parsed.signedOut === true || parsed.loggedIn === false || parsed.isLoggedIn === false) continue;
+                            const target = parsed.user && typeof parsed.user === 'object' ? parsed.user : parsed;
+                            if (target.uid || target.id || target.email || target.phone || target.phoneNumber || parsed.loggedIn === true || parsed.isLoggedIn === true) {
+                                return target;
+                            }
+                        }
+                    } catch (_) {}
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function isSessionAuthenticated() {
+            return Boolean(detectAnyStoredUserSession());
+        }
+
+        function refreshKitchenBadgeState() {
+            if (!navigator.onLine) {
+                setKitchenBadge('offline');
+                return;
+            }
+            if (isSessionAuthenticated()) {
+                setKitchenBadge('online');
+            } else {
+                setKitchenBadge('auth_required');
+            }
+        }
 
         function normalizeTableCount(val) {
             const parsed = parseInt(val, 10);
@@ -541,20 +651,28 @@
         }
 
         function attachShopSnapshot(shopId) {
+            const cleanShopId = (shopId || bizConfig.shopId || 'malabar-default').trim().toLowerCase() || 'malabar-default';
+            if (unsubscribeShopDoc && activeShopDocId === cleanShopId) {
+                refreshKitchenBadgeState();
+                return;
+            }
             if (unsubscribeShopDoc) {
                 unsubscribeShopDoc();
                 unsubscribeShopDoc = null;
             }
-            activeShopDocId = shopId;
-            bizConfig.shopId = shopId;
-            localStorage.setItem(SHARED_SHOP_ID_KEY, shopId);
+            activeShopDocId = cleanShopId;
+            bizConfig.shopId = cleanShopId;
+            localStorage.setItem(SHARED_SHOP_ID_KEY, cleanShopId);
 
-            const ref = doc(firestoreDb, 'shops', shopId);
+            if (!firestoreDb) {
+                refreshKitchenBadgeState();
+                return;
+            }
+
+            const ref = doc(firestoreDb, 'shops', cleanShopId);
             unsubscribeShopDoc = onSnapshot(ref, (snap) => {
-                if (!snap.exists()) {
-                    setKitchenBadge(navigator.onLine ? 'online' : 'offline');
-                    return;
-                }
+                refreshKitchenBadgeState();
+                if (!snap.exists()) return;
                 const data = snap.data();
                 if (data.shopInfo && data.shopInfo.name) {
                     shopInfo = Object.assign({}, shopInfo, data.shopInfo);
@@ -566,53 +684,119 @@
                 if (Array.isArray(data.parcelKots)) parcelKots = data.parcelKots;
 
                 saveLocalKitchenState();
-                setKitchenBadge(navigator.onLine ? 'online' : 'offline');
                 renderKitchenHeader();
                 renderKitchenOrders();
                 lucide.createIcons();
             }, () => {
-                setKitchenBadge('offline');
+                refreshKitchenBadgeState();
             });
         }
 
+        async function resolveAndConnectShop(user) {
+            refreshKitchenBadgeState();
+            let targetShopId = (localStorage.getItem(SHARED_SHOP_ID_KEY) || bizConfig.shopId || 'malabar-default').trim().toLowerCase() || 'malabar-default';
+            if (user && user.uid && firestoreDb && navigator.onLine) {
+                try {
+                    const userShopSnap = await getDoc(doc(firestoreDb, 'userShops', user.uid));
+                    const mappedShopId = userShopSnap.exists() ? String(userShopSnap.data()?.shopId || '').trim().toLowerCase() : '';
+                    if (mappedShopId) {
+                        targetShopId = mappedShopId;
+                    }
+                } catch (e) {}
+            }
+            if (isSessionAuthenticated()) {
+                attachShopSnapshot(targetShopId);
+            }
+        }
+
         async function initKitchenFirebase() {
+            refreshKitchenBadgeState();
             const cfg = Object.assign({}, DEFAULT_FIREBASE_CONFIG, bizConfig.firebase || {});
             const appName = 'pos-kitchen-app';
             const app = getApps().find(a => a.name === appName) || initializeApp(cfg, appName);
             firestoreDb = getFirestore(app);
-            const auth = getAuth(app);
+            firebaseAuth = getAuth(app);
 
-            onAuthStateChanged(auth, async (user) => {
-                if (!user) {
+            onAuthStateChanged(firebaseAuth, async (user) => {
+                currentUser = user || null;
+                if (user) {
+                    writeSharedSessionState(user);
+                    await resolveAndConnectShop(user);
+                } else if (readSharedSessionState().state === 'signed_out') {
                     if (unsubscribeShopDoc) {
                         unsubscribeShopDoc();
                         unsubscribeShopDoc = null;
                     }
                     activeShopDocId = null;
-                    setKitchenBadge(navigator.onLine ? 'auth_required' : 'offline');
-                    return;
-                }
-
-                try {
-                    const userShopSnap = await getDoc(doc(firestoreDb, 'userShops', user.uid));
-                    const mappedShopId = userShopSnap.exists() ? String(userShopSnap.data()?.shopId || '').trim() : '';
-                    const targetShopId = mappedShopId || (bizConfig.shopId || 'malabar-default').trim();
-                    attachShopSnapshot(targetShopId);
-                } catch (e) {
-                    setKitchenBadge(navigator.onLine ? 'online' : 'offline');
+                    refreshKitchenBadgeState();
+                } else if (isSessionAuthenticated()) {
+                    await resolveAndConnectShop(null);
+                } else {
+                    refreshKitchenBadgeState();
                 }
             });
+
+            if (typeof firebaseAuth.authStateReady === 'function') {
+                await firebaseAuth.authStateReady();
+            }
+            if (firebaseAuth.currentUser) {
+                currentUser = firebaseAuth.currentUser;
+                writeSharedSessionState(currentUser);
+                await resolveAndConnectShop(currentUser);
+            } else if (isSessionAuthenticated()) {
+                await resolveAndConnectShop(null);
+            } else {
+                refreshKitchenBadgeState();
+            }
         }
 
         window.addEventListener('storage', (e) => {
             if (!e.key) return;
+            if (e.key === SHARED_AUTH_SESSION_KEY) {
+                if (readSharedSessionState().state === 'signed_out' && !currentUser) {
+                    if (unsubscribeShopDoc) {
+                        unsubscribeShopDoc();
+                        unsubscribeShopDoc = null;
+                    }
+                    activeShopDocId = null;
+                } else if (isSessionAuthenticated()) {
+                    resolveAndConnectShop(currentUser);
+                }
+                refreshKitchenBadgeState();
+                return;
+            }
+            if (e.key === SHARED_SHOP_ID_KEY && isSessionAuthenticated()) {
+                const nextShopId = (localStorage.getItem(SHARED_SHOP_ID_KEY) || '').trim().toLowerCase();
+                if (nextShopId) attachShopSnapshot(nextShopId);
+            }
             if ([KEYS.TABLES, KEYS.KITCHEN_STATUS, PARCEL_KOT_KEY, KEYS.SHOP, SHARED_SHOP_INFO_KEY].includes(e.key)) {
                 loadLocalKitchenState();
                 renderKitchenHeader();
                 renderKitchenOrders();
                 lucide.createIcons();
             }
+            refreshKitchenBadgeState();
         });
+
+        window.addEventListener('online', () => {
+            refreshKitchenBadgeState();
+            if (isSessionAuthenticated()) {
+                resolveAndConnectShop(currentUser || (firebaseAuth && firebaseAuth.currentUser) || null);
+            }
+        });
+
+        window.addEventListener('offline', () => {
+            refreshKitchenBadgeState();
+        });
+
+        window.addEventListener('focus', () => {
+            refreshKitchenBadgeState();
+            if (isSessionAuthenticated() && !unsubscribeShopDoc) {
+                resolveAndConnectShop(currentUser || (firebaseAuth && firebaseAuth.currentUser) || null);
+            }
+        });
+
+        showToast;
 
         function showToast(msg) {
             const box = document.getElementById('toast-box');
@@ -639,6 +823,7 @@
             updateKitchenSoundUI();
             renderKitchenHeader();
             renderKitchenOrders();
+            refreshKitchenBadgeState();
             lucide.createIcons();
             initKitchenFirebase();
         });
