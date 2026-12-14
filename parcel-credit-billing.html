@@ -1033,7 +1033,7 @@
         let justSwitchedShopAt = 0;
 
         // =========================================================================
-        // SUBSCRIPTION PLAN, LICENSE CHECK & FEATURE FLAGS (SaaS Admin Aligned)
+        // SUBSCRIPTION PLAN, LICENSE CHECK & FEATURE FLAGS
         // =========================================================================
         function parseAnyFirestoreDate(val) {
             if (!val) return null;
@@ -1493,7 +1493,7 @@
                 }
                 return true;
             }
-            return false;
+            return Boolean(getBaseShopId());
         }
 
         function refreshOnlineOfflineBadge(forceOffline = false) {
@@ -2713,7 +2713,7 @@
         }
 
         // =========================================================================
-        // FIREBASE INIT, REALTIME LISTENERS & SYNC (index <-> parcel <-> kitchen)
+        // FIREBASE INIT, REALTIME LISTENERS & SYNC
         // =========================================================================
         function getActiveFirebaseConfig() {
             const custom = bizConfig.firebase || {};
@@ -2771,7 +2771,7 @@
 
         function attachRealtimeShopListeners() {
             detachFirestoreListeners();
-            if (!firestoreDb || !navigator.onLine || !isUserLoggedIn()) return;
+            if (!firestoreDb || !navigator.onLine) return;
 
             const parcelRef = doc(firestoreDb, 'shops', getParcelDocId());
             unsubscribeParcelDoc = onSnapshot(parcelRef, (snap) => {
@@ -2800,7 +2800,7 @@
                 if (mainShop.fontSize === 'normal' || mainShop.fontSize === 'large') bizConfig.fontSize = mainShop.fontSize;
                 writeShopInfoToMainStorage(shopInfo);
             }
-            if (Array.isArray(mainData.menuItems)) {
+            if (Array.isArray(mainData.menuItems) && mainData.menuItems.length > 0) {
                 menuItems = mainData.menuItems;
                 localStorage.setItem(KEYS.MENU, JSON.stringify(menuItems));
             }
@@ -2854,8 +2854,10 @@
                     if (parcelShop.fontSize === 'normal' || parcelShop.fontSize === 'large') bizConfig.fontSize = parcelShop.fontSize;
                     writeShopInfoToMainStorage(shopInfo);
                 }
-                if (Array.isArray(data.menuItems)) menuItems = data.menuItems;
-                if (data.currentOrder) currentOrder = data.currentOrder;
+                if (Array.isArray(data.menuItems) && data.menuItems.length > 0) menuItems = data.menuItems;
+                if (data.currentOrder && typeof data.currentOrder === 'object' && Object.keys(currentOrder || {}).length === 0) {
+                    currentOrder = data.currentOrder;
+                }
                 if (data.customTagsByGroup && typeof data.customTagsByGroup === 'object') {
                     customTagsByGroup = Object.assign({}, data.customTagsByGroup);
                 }
@@ -2878,8 +2880,8 @@
                 setSharedLoginFlag(currentAuthUser);
             }
 
-            if (!navigator.onLine || !isUserLoggedIn()) {
-                handleAuthSignOutCleanup();
+            if (!navigator.onLine) {
+                refreshOnlineOfflineBadge(true);
                 return;
             }
 
@@ -2929,7 +2931,10 @@
                         if (user) {
                             await activateAuthenticatedCloudSession(user);
                         } else if (!hasSharedLoginFlag() && !findLoggedInUserRecord()) {
-                            handleAuthSignOutCleanup();
+                            cloudReady = true;
+                            refreshOnlineOfflineBadge();
+                            await pullFromFirestore();
+                            attachRealtimeShopListeners();
                         } else {
                             refreshOnlineOfflineBadge();
                         }
@@ -2944,7 +2949,7 @@
 
                 if (firebaseAuth && firebaseAuth.currentUser) {
                     await activateAuthenticatedCloudSession(firebaseAuth.currentUser);
-                } else if (isUserLoggedIn() && navigator.onLine) {
+                } else if (navigator.onLine) {
                     cloudReady = true;
                     refreshOnlineOfflineBadge();
                     await pullFromFirestore();
@@ -2959,7 +2964,7 @@
         }
 
         async function pullFromFirestore() {
-            if (!navigator.onLine || !isUserLoggedIn()) {
+            if (!navigator.onLine) {
                 refreshOnlineOfflineBadge(true);
                 return;
             }
@@ -2990,7 +2995,7 @@
         }
 
         async function pushToFirestore() {
-            if (!navigator.onLine || !isUserLoggedIn()) {
+            if (!navigator.onLine) {
                 refreshOnlineOfflineBadge(true);
                 return;
             }
@@ -3082,7 +3087,7 @@
         }
 
         function scheduleCloudPush() {
-            if (!navigator.onLine || !isUserLoggedIn()) {
+            if (!navigator.onLine) {
                 refreshOnlineOfflineBadge(true);
                 return;
             }
@@ -3091,7 +3096,7 @@
             if (pushTimer) clearTimeout(pushTimer);
             pushTimer = setTimeout(() => {
                 pushToFirestore();
-            }, 350);
+            }, 250);
         }
 
         async function flushSyncBeforeNavigate() {
@@ -3100,7 +3105,7 @@
                 pushTimer = null;
             }
             saveLocalOnly(Object.keys(currentOrder || {}).length === 0);
-            if (navigator.onLine && isUserLoggedIn() && cloudReady && firestoreDb) {
+            if (navigator.onLine && cloudReady && firestoreDb) {
                 try {
                     await pushToFirestore();
                 } catch (e) {}
