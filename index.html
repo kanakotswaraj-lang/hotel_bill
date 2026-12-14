@@ -380,51 +380,52 @@
         </section>
 
     </main>
-<div id="firebase-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 p-4">
-  <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-stone-200 space-y-4">
-    <div>
-      <h2 class="text-lg font-extrabold text-stone-900">Firebase ലോഗിൻ (Email / Password)</h2>
-      <p class="text-xs font-semibold text-stone-500 mt-0.5">നിങ്ങളുടെ കടയുടെ അക്കൗണ്ടിൽ സൈൻ-ഇൻ ചെയ്യുക</p>
-    </div>
 
-    <form id="firebase-login-form" class="space-y-3">
-      <div>
-        <label class="block text-xs font-extrabold text-stone-700 mb-1">ഇമെയിൽ (Email) *</label>
-        <input type="email" id="login-email" required autocomplete="email"
-          placeholder="minu@catering.com"
-          class="w-full px-3.5 py-2.5 text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
-      </div>
+    <!-- Firebase Login Modal (Synced with openAuthLoginModal & auth-login-form IDs) -->
+    <div id="auth-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-stone-200 space-y-4">
+            <div>
+                <h2 class="text-lg font-extrabold text-stone-900">Firebase ലോഗിൻ (Email / Password)</h2>
+                <p class="text-xs font-semibold text-stone-500 mt-0.5">നിങ്ങളുടെ കടയുടെ അക്കൗണ്ടിൽ സൈൻ-ഇൻ ചെയ്യുക</p>
+            </div>
 
-      <div>
-        <label class="block text-xs font-extrabold text-stone-700 mb-1">പാസ്‌വേർഡ് (Password) *</label>
-        <div class="relative flex items-center">
-          <input type="password" id="login-password" required autocomplete="current-password"
-            placeholder="പാസ്‌വേർഡ് നൽകുക"
-            class="w-full pr-11 px-3.5 py-2.5 text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
-          <button type="button" onclick="toggleLoginPassword(this)"
-            aria-label="പാസ്‌വേർഡ് കാണുക / മറയ്ക്കുക"
-            class="absolute right-2.5 px-2 py-1 text-xs font-extrabold text-stone-700 hover:text-stone-950 cursor-pointer">
-            👁️
-          </button>
+            <form id="auth-login-form" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-extrabold text-stone-700 mb-1">ഇമെയിൽ (Email) *</label>
+                    <input type="email" id="auth-email-input" required autocomplete="email"
+                        placeholder="minu@catering.com"
+                        class="w-full px-3.5 py-2.5 text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-stone-700 mb-1">പാസ്‌വേർഡ് (Password) *</label>
+                    <div class="relative flex items-center">
+                        <input type="password" id="auth-password-input" required autocomplete="current-password"
+                            placeholder="പാസ്‌വേർഡ് നൽകുക"
+                            class="w-full pr-11 px-3.5 py-2.5 text-sm font-bold border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <button type="button" onclick="toggleLoginPassword(this)"
+                            aria-label="പാസ്‌വേർഡ് കാണുക / മറയ്ക്കുക"
+                            class="absolute right-2.5 px-2 py-1 text-xs font-extrabold text-stone-700 hover:text-stone-950 cursor-pointer">
+                            👁️
+                        </button>
+                    </div>
+                </div>
+
+                <p id="login-status-msg" class="text-xs font-bold text-rose-600 min-h-[18px]"></p>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('auth-login-modal')"
+                        class="px-4 py-2.5 rounded-xl text-sm font-bold bg-stone-100 hover:bg-stone-200 text-stone-700 cursor-pointer">
+                        അടക്കുക
+                    </button>
+                    <button type="submit" id="login-submit-btn"
+                        class="px-5 py-2.5 rounded-xl text-sm font-extrabold bg-stone-900 hover:bg-stone-800 text-amber-300 cursor-pointer">
+                        ലോഗിൻ ചെയ്യുക
+                    </button>
+                </div>
+            </form>
         </div>
-      </div>
-
-      <p id="login-status-msg" class="text-xs font-bold text-rose-600 min-h-[18px]"></p>
-
-      <div class="flex items-center justify-end gap-2 pt-2">
-        <button type="button" onclick="closeLoginModal()"
-          class="px-4 py-2.5 rounded-xl text-sm font-bold bg-stone-100 hover:bg-stone-200 text-stone-700 cursor-pointer">
-          അടക്കുക
-        </button>
-        <button type="submit" id="login-submit-btn"
-          class="px-5 py-2.5 rounded-xl text-sm font-extrabold bg-stone-900 hover:bg-stone-800 text-amber-300 cursor-pointer">
-          ലോഗിൻ ചെയ്യുക
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
-
+    </div>
 
     <!-- Variation / Quick Note Selector Modal -->
     <div id="variation-picker-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/75 backdrop-blur-xs p-4">
@@ -965,9 +966,18 @@
         let modalHistoryPushed = false;
         let ignoringPopstate = false;
 
-        // =========================================================================
-        // SMART SHOP MALAYALAM PRINTING (myprint:// + Canvas Image Renderer)
-        // =========================================================================
+        function toggleLoginPassword(btnEl) {
+            const inp = document.getElementById('auth-password-input');
+            if (!inp) return;
+            if (inp.type === 'password') {
+                inp.type = 'text';
+                if (btnEl) btnEl.textContent = '🙈';
+            } else {
+                inp.type = 'password';
+                if (btnEl) btnEl.textContent = '👁️';
+            }
+        }
+
         function getPaperWidthMm() {
             return String(bizConfig.paperWidth || '58') === '80' ? '80' : '58';
         }
@@ -1454,8 +1464,13 @@
         function openAuthLoginModal() {
             const emailEl = document.getElementById('auth-email-input');
             const passEl = document.getElementById('auth-password-input');
+            const statusEl = document.getElementById('login-status-msg');
+            if (statusEl) statusEl.textContent = '';
             if (emailEl && currentAuthUser?.email) emailEl.value = currentAuthUser.email;
-            if (passEl) passEl.value = '';
+            if (passEl) {
+                passEl.value = '';
+                passEl.type = 'password';
+            }
             openModal('auth-login-modal');
         }
 
@@ -2341,7 +2356,6 @@
                 bizConfig.shopId = activeShopId;
                 const shopDocRef = doc(firestoreDb, 'shops', activeShopId);
 
-                // Never overwrite admin/subscription/license fields from client POS
                 await setDoc(shopDocRef, {
                     shopId: activeShopId,
                     ownerUid: currentAuthUser.uid,
@@ -4092,37 +4106,71 @@
         }
 
         function setupForms() {
-            document.getElementById('auth-login-form').addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const email = (document.getElementById('auth-email-input')?.value || '').trim();
-                const password = document.getElementById('auth-password-input')?.value || '';
-                if (!email || !password) return;
+            const authForm = document.getElementById('auth-login-form');
+            const statusEl = document.getElementById('login-status-msg');
+            const submitBtn = document.getElementById('login-submit-btn');
 
-                const cfg = getActiveFirebaseConfig();
-                if (!isFirebaseConfigured(cfg) || !navigator.onLine) {
-                    showToast('ഇന്റർനെറ്റ് കണക്ഷൻ അല്ലെങ്കിൽ Firebase കോൺഫിഗറേഷൻ പരിശോധിക്കുക.');
-                    return;
-                }
+            if (authForm) {
+                authForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (statusEl) statusEl.textContent = '';
 
-                try {
-                    const app = getOrInitFirebaseApp(cfg, 'pos-main-app');
-                    firestoreDb = getFirestore(app);
-                    if (!firebaseAuthInstance) {
-                        firebaseAuthInstance = getAuth(app);
+                    const email = (document.getElementById('auth-email-input')?.value || '').trim();
+                    const password = document.getElementById('auth-password-input')?.value || '';
+                    if (!email || !password) {
+                        if (statusEl) statusEl.textContent = 'ഇമെയിലും പാസ്‌വേർഡും നൽകുക.';
+                        return;
                     }
-                    const cred = await signInWithEmailAndPassword(firebaseAuthInstance, email, password);
-                    currentAuthUser = cred.user;
-                    writeSharedAuthSession(currentAuthUser, false);
-                    updateAuthHeaderButton();
-                    lucide.createIcons();
-                    closeModal('auth-login-modal');
-                    showToast('ലോഗിൻ വിജയകരമായി! കടയുടെ വിവരങ്ങൾ എടുക്കുന്നു...');
-                    await initFirebaseSync();
-                } catch (err) {
-                    console.error('Auth login error:', err);
-                    showToast('ലോഗിൻ പരാജയപ്പെട്ടു! ഇമെയിലും പാസ്‌വേഡും ശരിയാണോ എന്ന് പരിശോധിക്കുക.');
-                }
-            });
+
+                    const cfg = getActiveFirebaseConfig();
+                    if (!isFirebaseConfigured(cfg) || !navigator.onLine) {
+                        if (statusEl) statusEl.textContent = 'ഇന്റർനെറ്റ് കണക്ഷൻ അല്ലെങ്കിൽ Firebase ക്രമീകരണം പരിശോധിക്കുക.';
+                        showToast('ഇന്റർനെറ്റ് കണക്ഷൻ അല്ലെങ്കിൽ Firebase കോൺഫിഗറേഷൻ പരിശോധിക്കുക.');
+                        return;
+                    }
+
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.textContent = 'ലോഗിൻ ചെയ്യുന്നു...';
+                    }
+
+                    try {
+                        const app = getOrInitFirebaseApp(cfg, 'pos-main-app');
+                        firestoreDb = getFirestore(app);
+                        if (!firebaseAuthInstance) {
+                            firebaseAuthInstance = getAuth(app);
+                        }
+                        const cred = await signInWithEmailAndPassword(firebaseAuthInstance, email, password);
+                        currentAuthUser = cred.user;
+                        writeSharedAuthSession(currentAuthUser, false);
+                        updateAuthHeaderButton();
+                        lucide.createIcons();
+                        closeModal('auth-login-modal');
+                        showToast('ലോഗിൻ വിജയകരമായി! കടയുടെ വിവരങ്ങൾ എടുക്കുന്നു...');
+                        await initFirebaseSync();
+                    } catch (err) {
+                        console.error('Auth login error:', err);
+                        const code = err?.code || '';
+                        let msg = 'ലോഗിൻ പരാജയപ്പെട്ടു! ഇമെയിലും പാസ്‌വേഡും ശരിയാണോ എന്ന് പരിശോധിക്കുക.';
+                        if (code === 'auth/invalid-credential' || code === 'auth/user-not-found' || code === 'auth/wrong-password') {
+                            msg = 'ഇമെയിൽ അല്ലെങ്കിൽ പാസ്‌വേർഡ് തെറ്റാണ്.';
+                        } else if (code === 'auth/too-many-requests') {
+                            msg = 'കൂടുതൽ തവണ ശ്രമിച്ചു. അല്പസമയത്തിനു ശേഷം വീണ്ടും ശ്രമിക്കുക.';
+                        } else if (code === 'auth/network-request-failed') {
+                            msg = 'ഇന്റർനെറ്റ് കണക്ഷൻ പരിശോധിക്കുക.';
+                        } else if (code) {
+                            msg = `ലോഗിൻ പരാജയപ്പെട്ടു (${code})`;
+                        }
+                        if (statusEl) statusEl.textContent = msg;
+                        showToast(msg);
+                    } finally {
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            submitBtn.textContent = 'ലോഗിൻ ചെയ്യുക';
+                        }
+                    }
+                });
+            }
 
             document.getElementById('add-item-form').addEventListener('submit', (e) => {
                 e.preventDefault();
@@ -4410,6 +4458,7 @@
                 .replace(/'/g, '&#039;');
         }
 
+        window.toggleLoginPassword = toggleLoginPassword;
         window.syncSharedShopStorage = syncSharedShopStorage;
         window.sendToMalayalamPrinterApp = sendToMalayalamPrinterApp;
         window.renderThermalCanvas = renderThermalCanvas;
