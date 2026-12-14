@@ -131,7 +131,7 @@
                     <span class="text-xs sm:text-sm font-extrabold text-amber-300">പാർസൽ ഓർഡർ ബില്ലിംഗ്</span>
                     <div class="flex items-center gap-1 bg-stone-800 px-2 py-0.5 rounded-lg border border-stone-700">
                         <i data-lucide="calendar" class="w-3 h-3 text-amber-400"></i>
-                        <span id="header-date" class="text-[11px] font-extrabold text-stone-100">13-12-2026</span>
+                        <span id="header-date" class="text-[11px] font-extrabold text-stone-100">14-12-2026</span>
                     </div>
                 </div>
 
@@ -635,7 +635,7 @@
             <div class="flex items-center justify-between pb-3 border-b border-stone-200">
                 <div>
                     <h2 class="text-xl font-extrabold text-stone-900">ഇന്നത്തെ വിറ്റുവരവ് & കടം റിപ്പോർട്ട്</h2>
-                    <p id="report-date-subtitle" class="text-xs font-bold text-stone-500 mt-0.5">തീയതി: 13-12-2026</p>
+                    <p id="report-date-subtitle" class="text-xs font-bold text-stone-500 mt-0.5">തീയതി: 14-12-2026</p>
                 </div>
                 <button onclick="closeModal('daily-report-modal')" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -873,7 +873,7 @@
         </div>
     </div>
 
-    <!-- Firebase SDK (Modular v11) + Unified Firebase Auth Online/Offline Sync + Malayalam Thermal Print & PNG -->
+    <!-- Firebase SDK (Modular v11) + SaaS License/Plan Check + Index/Kitchen Sync + Thermal Print & PNG -->
     <script type="module">
         import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
@@ -1005,6 +1005,19 @@
         let savedContractors = [];
         let parcelKots = [];
 
+        let parcelLicenseState = {
+            active: true,
+            readOnly: false,
+            status: 'active',
+            planType: '',
+            message: '',
+            features: {
+                thermalPrint: true,
+                parcelMode: true,
+                creditLedger: true
+            }
+        };
+
         let firebaseApp = null;
         let activeAppSignature = '';
         let authUnsubscribe = null;
@@ -1019,6 +1032,202 @@
         let pushTimer = null;
         let justSwitchedShopAt = 0;
 
+        // =========================================================================
+        // SUBSCRIPTION PLAN, LICENSE CHECK & FEATURE FLAGS (SaaS Admin Aligned)
+        // =========================================================================
+        function parseAnyFirestoreDate(val) {
+            if (!val) return null;
+            if (typeof val.toDate === 'function') return val.toDate();
+            if (typeof val.seconds === 'number') return new Date(val.seconds * 1000);
+            const parsed = new Date(val);
+            return isNaN(parsed.getTime()) ? null : parsed;
+        }
+
+        function evaluateLicenseFromDoc(docData) {
+            const baseFeatures = {
+                thermalPrint: true,
+                parcelMode: true,
+                creditLedger: true
+            };
+
+            if (!docData || typeof docData !== 'object') {
+                return {
+                    active: true,
+                    readOnly: false,
+                    status: 'active',
+                    planType: '',
+                    message: '',
+                    features: baseFeatures
+                };
+            }
+
+            const mergedFeatures = Object.assign(
+                {},
+                baseFeatures,
+                (docData.features && typeof docData.features === 'object') ? docData.features : {}
+            );
+
+            const now = new Date();
+            const rawStatus = String(docData.status || 'active').toLowerCase().trim();
+            const planType = String(docData.planType || '').trim();
+            const subEnd = parseAnyFirestoreDate(docData.subscriptionEndsAt);
+            const trialEnd = parseAnyFirestoreDate(docData.trialEndsAt);
+            const graceEnd = parseAnyFirestoreDate(docData.graceEndsAt);
+
+            if (mergedFeatures.parcelMode === false) {
+                return {
+                    active: false,
+                    readOnly: true,
+                    status: 'feature_disabled',
+                    planType,
+                    message: 'നിങ്ങളുടെ സബ്സ്ക്രിപ്ഷൻ പ്ലാനിൽ പാർസൽ മോഡ്യൂൾ സജീവമല്ല (പഴയ റെക്കോർഡുകൾ കാണാം).',
+                    features: mergedFeatures
+                };
+            }
+
+            if (rawStatus === 'suspended' || rawStatus === 'blocked') {
+                return {
+                    active: false,
+                    readOnly: true,
+                    status: rawStatus,
+                    planType,
+                    message: 'അക്കൗണ്ട് താൽക്കാലികമായി നിർത്തിവെച്ചിരിക്കുന്നു. അഡ്മിനുമായി ബന്ധപ്പെടുക (പഴയ ബില്ലുകൾ കാണാം).',
+                    features: mergedFeatures
+                };
+            }
+
+            if (rawStatus === 'trial') {
+                if (trialEnd && now > trialEnd) {
+                    return {
+                        active: false,
+                        readOnly: true,
+                        status: 'trial_expired',
+                        planType,
+                        message: 'ട്രയൽ കാലാവധി അവസാനിച്ചു. തുടരാൻ സബ്സ്ക്രിപ്ഷൻ പുതുക്കുക (പഴയ ബില്ലുകൾ കാണാം).',
+                        features: mergedFeatures
+                    };
+                }
+                return {
+                    active: true,
+                    readOnly: false,
+                    status: 'trial',
+                    planType: planType || 'trial',
+                    message: trialEnd ? `ട്രയൽ സജീവം (${trialEnd.toLocaleDateString('ml-IN')} വരെ)` : '',
+                    features: mergedFeatures
+                };
+            }
+
+            if (rawStatus === 'grace') {
+                if (graceEnd && now < graceEnd) {
+                    return {
+                        active: true,
+                        readOnly: false,
+                        status: 'grace',
+                        planType,
+                        message: `ഗ്രേസ് പിരീഡിലാണ് (${graceEnd.toLocaleDateString('ml-IN')} വരെ). സബ്സ്ക്രിപ്ഷൻ ഉടൻ പുതുക്കുക.`,
+                        features: mergedFeatures
+                    };
+                }
+                return {
+                    active: false,
+                    readOnly: true,
+                    status: 'expired',
+                    planType,
+                    message: 'ഗ്രേസ് പിരീഡ് അവസാനിച്ചു. നിലവിൽ റീഡ്-ഓൺലി മോഡിലാണ് (പഴയ ബില്ലുകൾ കാണാം).',
+                    features: mergedFeatures
+                };
+            }
+
+            if (rawStatus === 'active') {
+                if (subEnd && now > subEnd) {
+                    return {
+                        active: false,
+                        readOnly: true,
+                        status: 'expired',
+                        planType,
+                        message: 'സബ്സ്ക്രിപ്ഷൻ കാലാവധി കഴിഞ്ഞു. പുതിയ ബില്ലുകൾ ചേർക്കാൻ പ്ലാൻ പുതുക്കുക (പഴയ ബില്ലുകൾ കാണാം).',
+                        features: mergedFeatures
+                    };
+                }
+                return {
+                    active: true,
+                    readOnly: false,
+                    status: 'active',
+                    planType,
+                    message: '',
+                    features: mergedFeatures
+                };
+            }
+
+            return {
+                active: false,
+                readOnly: true,
+                status: rawStatus || 'expired',
+                planType,
+                message: 'ലൈസൻസ് കാലാവധി കഴിഞ്ഞു / സജീവമല്ല. പുതിയ ബില്ലുകൾ ചേർക്കാൻ കഴിയില്ല (പഴയ ബില്ലുകൾ കാണാം).',
+                features: mergedFeatures
+            };
+        }
+
+        function applyParcelLicenseBanner(stateObj) {
+            parcelLicenseState = stateObj || parcelLicenseState;
+
+            let banner = document.getElementById('parcel-license-banner');
+            if (!banner) {
+                banner = document.createElement('div');
+                banner.id = 'parcel-license-banner';
+                banner.className = 'hidden max-w-7xl w-full mx-auto px-3 sm:px-5 pt-2';
+                const mainEl = document.querySelector('main');
+                if (mainEl && mainEl.parentNode) {
+                    mainEl.parentNode.insertBefore(banner, mainEl);
+                }
+            }
+
+            const planTag = parcelLicenseState.planType ? ` • ${parcelLicenseState.planType.toUpperCase()}` : '';
+            if (parcelLicenseState.message) {
+                const locked = Boolean(parcelLicenseState.readOnly);
+                banner.className = 'max-w-7xl w-full mx-auto px-3 sm:px-5 pt-2';
+                banner.innerHTML = `
+                    <div class="rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-extrabold flex items-center justify-between gap-2 border ${
+                        locked
+                            ? 'bg-rose-50 text-rose-900 border-rose-300'
+                            : 'bg-amber-50 text-amber-950 border-amber-300'
+                    }">
+                        <span>${escapeHtml(parcelLicenseState.message)}${escapeHtml(planTag)}</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] ${
+                            locked ? 'bg-rose-600 text-white' : 'bg-amber-500 text-stone-950'
+                        }">${locked ? 'Read-Only' : 'Active'}</span>
+                    </div>
+                `;
+            } else {
+                banner.className = 'hidden';
+                banner.innerHTML = '';
+            }
+        }
+
+        function canPerformParcelWrite(requireCreditFeature = false) {
+            if (parcelLicenseState && parcelLicenseState.readOnly) {
+                showToast(parcelLicenseState.message || 'ലൈസൻസ് കാലാവധി കഴിഞ്ഞതിനാൽ പുതിയ മാറ്റങ്ങൾ സേവ് ചെയ്യാൻ കഴിയില്ല.');
+                return false;
+            }
+            if (requireCreditFeature && parcelLicenseState?.features?.creditLedger === false) {
+                showToast('നിങ്ങളുടെ സബ്സ്ക്രിപ്ഷൻ പ്ലാനിൽ കടം/ലെഡ്ജർ സൗകര്യം സജീവമല്ല.');
+                return false;
+            }
+            return true;
+        }
+
+        function canPerformParcelPrint() {
+            if (parcelLicenseState?.features?.thermalPrint === false) {
+                showToast('നിങ്ങളുടെ സബ്സ്ക്രിപ്ഷൻ പ്ലാനിൽ തെർമൽ പ്രിന്റിംഗ് സജീവമല്ല.');
+                return false;
+            }
+            return true;
+        }
+
+        // =========================================================================
+        // THERMAL PRINT & PNG EXPORT
+        // =========================================================================
         function getPaperWidthMm() {
             return String(bizConfig.paperWidth || '58') === '80' ? '80' : '58';
         }
@@ -1062,6 +1271,7 @@
         }
 
         function sendMalayalamTextToPrinterApp(plainText) {
+            if (!canPerformParcelPrint()) return;
             const clean = String(plainText || '').trim();
             if (!clean) return;
             window.location.href = `myprint://print?text=${encodeURIComponent(clean)}`;
@@ -1139,6 +1349,9 @@
             showToast(`പാർസൽ ബിൽ #${bill.billNo} PNG ചിത്രമായി സേവ് ചെയ്തു!`);
         }
 
+        // =========================================================================
+        // AUTH & ONLINE/OFFLINE BADGE
+        // =========================================================================
         function readSharedAuthState() {
             try {
                 const raw = localStorage.getItem(SHARED_AUTH_SESSION_KEY);
@@ -1380,6 +1593,9 @@
             return clean;
         }
 
+        // =========================================================================
+        // KITCHEN & INDEX LOCAL SYNC
+        // =========================================================================
         function buildCurrentParcelKotRecord(clearParcel = false) {
             const activeItemsList = [];
             if (!clearParcel) {
@@ -1631,6 +1847,9 @@
             saveLocalOnly(true);
         }
 
+        // =========================================================================
+        // DELIVERY CHARGE & SITE LEDGER HELPERS
+        // =========================================================================
         function syncDeliveryChargeInput() {
             const inp = document.getElementById('delivery-charge-input');
             if (!inp) return;
@@ -2009,6 +2228,10 @@
         }
 
         function openSiteLedgerModal() {
+            if (parcelLicenseState?.features?.creditLedger === false) {
+                showToast('നിങ്ങളുടെ സബ്സ്ക്രിപ്ഷൻ പ്ലാനിൽ കടം/ലെഡ്ജർ സൗകര്യം സജീവമല്ല.');
+                return;
+            }
             const formDateEl = document.getElementById('ledger-form-date');
             if (formDateEl) formDateEl.textContent = getTodayDDMMYYYY();
 
@@ -2183,6 +2406,7 @@
         }
 
         function openPaymentEntryModal(siteAccId, kind = 'settlement') {
+            if (!canPerformParcelWrite(true)) return;
             const acc = siteAccounts.find(a => a.id === siteAccId);
             if (!acc) return;
             const sum = computeSiteAccountSummary(acc);
@@ -2205,6 +2429,7 @@
         }
 
         function openEditSiteEntryModal(siteAccId, entryId) {
+            if (!canPerformParcelWrite(true)) return;
             const acc = siteAccounts.find(a => a.id === siteAccId);
             if (!acc) return;
             const entry = (acc.entries || []).find(e => e.id === entryId);
@@ -2223,6 +2448,7 @@
         }
 
         function settleFullSiteAccount(siteAccId) {
+            if (!canPerformParcelWrite(true)) return;
             const acc = siteAccounts.find(a => a.id === siteAccId);
             if (!acc) return;
             const sum = computeSiteAccountSummary(acc);
@@ -2242,6 +2468,7 @@
                 'മുഴുവൻ കടവും തീർക്കണോ?',
                 `${acc.contractor} - ${acc.site} എന്ന സൈറ്റിന്റെ ബാക്കി തുകയായ ₹${sum.netBalance} (${formatMethodLabel(chosenMethod)}) ലഭിച്ചതായി അടയാളപ്പെടുത്താൻ ഉറപ്പാണോ?`,
                 () => {
+                    if (!canPerformParcelWrite(true)) return;
                     acc.entries.unshift({
                         id: 'se-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
                         date: getTodayDDMMYYYY(),
@@ -2261,6 +2488,7 @@
         }
 
         function deleteSiteEntry(siteAccId, entryId) {
+            if (!canPerformParcelWrite(true)) return;
             const acc = siteAccounts.find(a => a.id === siteAccId);
             if (!acc) return;
             acc.entries = (acc.entries || []).filter(e => e.id !== entryId);
@@ -2309,6 +2537,9 @@
             window.open(url, '_blank');
         }
 
+        // =========================================================================
+        // VARIATION PICKER
+        // =========================================================================
         function getVariationGroupForItem(item) {
             if (!item) return null;
             const n = String(item.name || '').toLowerCase();
@@ -2396,6 +2627,7 @@
         }
 
         function addCustomVariationTag() {
+            if (!canPerformParcelWrite()) return;
             const inputEl = document.getElementById('var-new-tag-input');
             const newTag = (inputEl?.value || '').trim();
             if (!newTag) {
@@ -2417,6 +2649,7 @@
         }
 
         function selectVariationTag(tagText) {
+            if (!canPerformParcelWrite()) return;
             if (!pendingVariationItemId) return;
             const entryKey = encodeOrderEntryKey(pendingVariationItemId, tagText);
             currentOrder[entryKey] = (currentOrder[entryKey] || 0) + 1;
@@ -2432,6 +2665,7 @@
         }
 
         function confirmPlainVariationItem() {
+            if (!canPerformParcelWrite()) return;
             if (!pendingVariationItemId) return;
             const itemId = pendingVariationItemId;
             pendingVariationItemId = null;
@@ -2444,6 +2678,7 @@
         }
 
         function confirmCustomVariationNote() {
+            if (!canPerformParcelWrite()) return;
             if (!pendingVariationItemId) return;
             const note = (document.getElementById('var-custom-note')?.value || '').trim();
             const itemId = pendingVariationItemId;
@@ -2477,6 +2712,9 @@
             }
         }
 
+        // =========================================================================
+        // FIREBASE INIT, REALTIME LISTENERS & SYNC (index <-> parcel <-> kitchen)
+        // =========================================================================
         function getActiveFirebaseConfig() {
             const custom = bizConfig.firebase || {};
             return {
@@ -2550,6 +2788,8 @@
 
         function applyMainShopRemotePayload(mainData) {
             if (!mainData || typeof mainData !== 'object') return;
+            applyParcelLicenseBanner(evaluateLicenseFromDoc(mainData));
+
             const recentlySwitched = (Date.now() - justSwitchedShopAt) < 10000;
             if (recentlySwitched) return;
 
@@ -2567,6 +2807,9 @@
             if (mainData.tableOrders && typeof mainData.tableOrders === 'object') {
                 try {
                     localStorage.setItem(KEYS.MAIN_TABLES, JSON.stringify(mainData.tableOrders));
+                    if (Object.keys(currentOrder || {}).length === 0 && mainData.tableOrders.parcel?.s1 && typeof mainData.tableOrders.parcel.s1 === 'object') {
+                        currentOrder = Object.assign({}, mainData.tableOrders.parcel.s1);
+                    }
                 } catch (e) {}
             }
             if (mainData.kitchenStatus && typeof mainData.kitchenStatus === 'object') {
@@ -2577,13 +2820,31 @@
             if (Array.isArray(mainData.completedBills)) {
                 try {
                     localStorage.setItem(KEYS.MAIN_BILLS, JSON.stringify(mainData.completedBills));
+                    const fromMainParcel = mainData.completedBills.filter(b => b && b.source === 'parcel');
+                    if (fromMainParcel.length > completedBills.length) {
+                        const merged = new Map();
+                        completedBills.forEach(b => merged.set(`${b.date}|${b.billNo}`, b));
+                        fromMainParcel.forEach(b => merged.set(`${b.date}|${b.billNo}`, b));
+                        completedBills = Array.from(merged.values()).sort((a, b) => (b.billNo || 0) - (a.billNo || 0));
+                    }
                 } catch (e) {}
+            }
+            if (mainData.parcelInfo && typeof mainData.parcelInfo === 'object' && Object.keys(currentOrder || {}).length === 0) {
+                customerInfo = Object.assign({
+                    name: '',
+                    phone: '',
+                    address: '',
+                    paymentMode: customerInfo.paymentMode || 'cash'
+                }, mainData.parcelInfo);
+                syncCustomerInputs();
             }
             renderAll();
         }
 
         function applyParcelRemotePayload(data) {
             if (!data || typeof data !== 'object') return;
+            applyParcelLicenseBanner(evaluateLicenseFromDoc(data));
+
             const recentlySwitched = (Date.now() - justSwitchedShopAt) < 10000;
             if (!recentlySwitched) {
                 const parcelShop = extractShopInfoFromRaw(data);
@@ -2707,6 +2968,12 @@
                 return;
             }
             try {
+                const mainRef = doc(firestoreDb, 'shops', getBaseShopId());
+                const mainSnap = await getDoc(mainRef);
+                if (mainSnap.exists()) {
+                    applyMainShopRemotePayload(mainSnap.data());
+                }
+
                 const parcelRef = doc(firestoreDb, 'shops', getParcelDocId());
                 const parcelSnap = await getDoc(parcelRef);
 
@@ -2748,7 +3015,7 @@
                     completedBills,
                     billSequence,
                     updatedAt: getTodayDDMMYYYY()
-                });
+                }, { merge: true });
 
                 const mainShopRef = doc(firestoreDb, 'shops', getBaseShopId());
                 const mainSnap = await getDoc(mainShopRef);
@@ -2873,11 +3140,9 @@
                 }
                 return;
             }
-            if (MAIN_SHOP_STORAGE_KEYS.includes(e.key) || e.key === KEYS.SHOP) {
-                if (syncShopInfoFromMainStorage()) {
-                    renderHeader();
-                    lucide.createIcons();
-                }
+            if (MAIN_SHOP_STORAGE_KEYS.includes(e.key) || e.key === KEYS.SHOP || e.key === KEYS.MAIN_BILLS || e.key === KEYS.MAIN_TABLES) {
+                syncShopInfoFromMainStorage();
+                renderAll();
             }
             refreshOnlineOfflineBadge();
         });
@@ -3115,6 +3380,7 @@
         }
 
         function holdCurrentOrder() {
+            if (!canPerformParcelWrite()) return;
             if (Object.keys(currentOrder).length === 0 && deliveryCharge <= 0) {
                 showToast('ഹോൾഡ് ചെയ്യാൻ ഓർഡറൊന്നുമില്ല.');
                 return;
@@ -3139,6 +3405,7 @@
         }
 
         function recallHoldSlot(slotId) {
+            if (!canPerformParcelWrite()) return;
             const slotData = holdSlots[slotId];
             if (!slotData || !slotData.items) return;
             if (Object.keys(currentOrder).length > 0) {
@@ -3160,6 +3427,7 @@
         }
 
         function discardHoldSlot(slotId) {
+            if (!canPerformParcelWrite()) return;
             holdSlots[slotId] = null;
             saveState();
             renderHoldSlotsBar();
@@ -3327,6 +3595,7 @@
         }
 
         function addItemToOrder(itemId) {
+            if (!canPerformParcelWrite()) return;
             const item = menuItems.find(m => m.id === itemId);
             if (item && getVariationGroupForItem(item)) {
                 openVariationPickerModal(itemId);
@@ -3340,6 +3609,7 @@
         }
 
         function updateItemQty(rawKey, delta) {
+            if (!canPerformParcelWrite()) return;
             const newQty = (currentOrder[rawKey] || 0) + delta;
             if (newQty <= 0) {
                 delete currentOrder[rawKey];
@@ -3353,11 +3623,13 @@
         }
 
         function clearCurrentOrder() {
+            if (!canPerformParcelWrite()) return;
             if (Object.keys(currentOrder).length === 0 && deliveryCharge <= 0) return;
             openConfirmDialog(
                 'ഓർഡർ ഒഴിവാക്കണോ?',
                 'നിലവിലെ പാർസൽ ഓർഡർ ഒഴിവാക്കാൻ ഉറപ്പാണോ?',
                 () => {
+                    if (!canPerformParcelWrite()) return;
                     currentOrder = {};
                     deliveryCharge = 0;
                     syncDeliveryChargeInput();
@@ -3425,15 +3697,23 @@
         }
 
         function completeBill(shouldPrint = false) {
+            if (!canPerformParcelWrite()) return;
             const bill = buildCurrentBillObject();
             if (!bill) {
                 showToast('ബിൽ സേവ് ചെയ്യാൻ ആദ്യം ഐറ്റങ്ങൾ അല്ലെങ്കിൽ വാടക ചേർക്കുക!');
                 return;
             }
 
-            if (bill.paymentMode === 'credit' && !customerInfo.name) {
-                showToast('കടം / സൈറ്റ് അക്കൗണ്ടിൽ ചേർക്കാൻ കസ്റ്റമർ / മേസ്തിരി പേര് നൽകുക!');
-                document.getElementById('cust-name').focus();
+            if (bill.paymentMode === 'credit') {
+                if (!canPerformParcelWrite(true)) return;
+                if (!customerInfo.name) {
+                    showToast('കടം / സൈറ്റ് അക്കൗണ്ടിൽ ചേർക്കാൻ കസ്റ്റമർ / മേസ്തിരി പേര് നൽകുക!');
+                    document.getElementById('cust-name').focus();
+                    return;
+                }
+            }
+
+            if (shouldPrint && !canPerformParcelPrint()) {
                 return;
             }
 
@@ -3607,6 +3887,7 @@
         }
 
         function openEditBillModal(billNo) {
+            if (!canPerformParcelWrite()) return;
             const bill = completedBills.find(b => b.billNo === billNo);
             if (!bill) return;
 
@@ -3620,10 +3901,12 @@
         }
 
         function toggleBillPaymentStatus(billNo) {
+            if (!canPerformParcelWrite()) return;
             const bill = completedBills.find(b => b.billNo === billNo);
             if (!bill) return;
             const cur = normalizePaymentMode(bill.paymentMode);
             const next = cur === 'cash' ? 'upi' : (cur === 'upi' ? 'credit' : 'cash');
+            if (next === 'credit' && !canPerformParcelWrite(true)) return;
             bill.paymentMode = next;
             appendBillToMainBillsStorage(bill);
             saveState();
@@ -3634,6 +3917,7 @@
         }
 
         function printDayEndReport() {
+            if (!canPerformParcelPrint()) return;
             const todayStr = getTodayDDMMYYYY();
             const todaysBills = completedBills.filter(b => b.date === todayStr);
             const cashTotal = todaysBills.filter(b => normalizePaymentMode(b.paymentMode) === 'cash').reduce((s, b) => s + b.total, 0);
@@ -3694,10 +3978,12 @@
         }
 
         function confirmResetDay() {
+            if (!canPerformParcelWrite()) return;
             openConfirmDialog(
                 'പുതിയ ദിവസം തുടങ്ങണോ?',
                 'ഇന്നത്തെ ബില്ലുകളുടെ കണക്ക് ക്ലിയർ ചെയ്ത് പുതിയ ദിവസത്തെ കണക്ക് ₹0 മുതൽ തുടങ്ങാൻ ഉറപ്പാണോ?',
                 () => {
+                    if (!canPerformParcelWrite()) return;
                     const todayStr = getTodayDDMMYYYY();
                     completedBills = completedBills.filter(b => b.date !== todayStr);
                     saveState();
@@ -3735,6 +4021,7 @@
         }
 
         function updateMenuItemName(itemId, newName) {
+            if (!canPerformParcelWrite()) return;
             const trimmed = (newName || '').trim();
             if (!trimmed) return;
             const item = menuItems.find(m => m.id === itemId);
@@ -3748,6 +4035,7 @@
         }
 
         function updateMenuItemPrice(itemId, newPrice) {
+            if (!canPerformParcelWrite()) return;
             const val = parseInt(newPrice, 10);
             if (!val || val < 1) return;
             const item = menuItems.find(m => m.id === itemId);
@@ -3761,6 +4049,7 @@
         }
 
         function deleteMenuItem(itemId) {
+            if (!canPerformParcelWrite()) return;
             menuItems = menuItems.filter(m => m.id !== itemId);
             Object.keys(currentOrder).forEach(k => {
                 const { itemId: kItemId } = decodeOrderEntryKey(k);
@@ -3774,10 +4063,12 @@
         }
 
         function confirmClearAllMenu() {
+            if (!canPerformParcelWrite()) return;
             openConfirmDialog(
                 'മുഴുവൻ മെനുവും മായ്ക്കണോ?',
                 'നിലവിലുള്ള എല്ലാ ഐറ്റങ്ങളും ഒഴിവാക്കി നിങ്ങളുടെ സ്വന്തം ലിസ്റ്റ് ആദ്യം മുതൽ തുടങ്ങാൻ ഉറപ്പാണോ?',
                 () => {
+                    if (!canPerformParcelWrite()) return;
                     menuItems = [];
                     currentOrder = {};
                     saveState(true);
@@ -3823,6 +4114,7 @@
         function setupForms() {
             document.getElementById('payment-entry-form').addEventListener('submit', (e) => {
                 e.preventDefault();
+                if (!canPerformParcelWrite(true)) return;
                 const accId = document.getElementById('pay-modal-acc-id').value;
                 const kind = document.getElementById('pay-modal-kind').value === 'advance' ? 'advance' : 'settlement';
                 const amt = parseInt(document.getElementById('pay-modal-amount').value, 10);
@@ -3866,6 +4158,7 @@
 
             document.getElementById('edit-bill-form').addEventListener('submit', (e) => {
                 e.preventDefault();
+                if (!canPerformParcelWrite()) return;
                 const billNo = parseInt(document.getElementById('edit-bill-no-input').value, 10);
                 const custName = (document.getElementById('edit-bill-customer-name').value || '').trim() || 'Walk-in Customer';
                 const custAddr = (document.getElementById('edit-bill-customer-address').value || '').trim();
@@ -3902,6 +4195,7 @@
 
             document.getElementById('edit-site-entry-form').addEventListener('submit', (e) => {
                 e.preventDefault();
+                if (!canPerformParcelWrite(true)) return;
                 const accId = document.getElementById('edit-site-acc-id').value;
                 const entryId = document.getElementById('edit-site-entry-id').value;
                 const newType = document.getElementById('edit-site-entry-type').value;
@@ -3945,6 +4239,7 @@
 
             document.getElementById('add-site-entry-form').addEventListener('submit', (e) => {
                 e.preventDefault();
+                if (!canPerformParcelWrite(true)) return;
                 const contractor = (document.getElementById('ledger-contractor-name')?.value || '').trim();
                 const site = (document.getElementById('ledger-site-name')?.value || '').trim();
                 const phone = (document.getElementById('ledger-phone')?.value || '').trim();
@@ -3981,6 +4276,7 @@
 
             document.getElementById('add-item-form').addEventListener('submit', (e) => {
                 e.preventDefault();
+                if (!canPerformParcelWrite()) return;
                 const name = document.getElementById('new-item-name').value.trim();
                 const price = parseInt(document.getElementById('new-item-price').value, 10);
                 const cat = document.getElementById('new-item-cat').value;
