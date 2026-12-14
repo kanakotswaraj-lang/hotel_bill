@@ -777,7 +777,7 @@
     <script type="module">
         import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
         import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
         const DEFAULT_FIREBASE_CONFIG = {
             apiKey: "AIzaSyCp5gTgS8RiEhMb9zXmoy4sxsaMLDZWiUk",
@@ -898,7 +898,7 @@
 
         const SEAT_IDS = ['s1', 's2', 's3', 's4'];
 
-        let shopInfo = { name: 'മലബാർ ഹോട്ടൽ & ടീ ഷോപ്പ്', place: 'പേരളശ്ശേരി / കണ്ണൂർ' };
+        let shopInfo = { name: 'മലബാർ ഹോട്ടൽ & ടീ ഷോപ്പ്', place: 'പേരളശ്ശേരി / കണ്ണൂർ', ownerName: '' };
         let bizConfig = {
             tableCount: 15,
             shopId: 'malabar-default',
@@ -933,8 +933,12 @@
         let firebaseAuthInstance = null;
         let currentAuthUser = null;
         let authorizedShopIdFromUserShops = null;
+        let userProfileData = null;
+        let adminLicenseStatus = null;
         let firestoreDb = null;
         let cloudReady = false;
+        let shopSnapshotUnsub = null;
+        let activeListenerShopId = null;
         let pendingSettingsDraft = null;
         let lastAnnouncedReadyMap = {};
         let justSavedLocalTableCountAt = 0;
@@ -1107,6 +1111,8 @@
                         signedOut: false,
                         uid: user.uid || '',
                         email: user.email || '',
+                        ownerName: userProfileData?.ownerName || shopInfo.ownerName || '',
+                        shopName: shopInfo.name || '',
                         updatedAt: Date.now()
                     }));
                 } else {
@@ -1342,6 +1348,7 @@
                 localStorage.setItem(SHARED_SHOP_INFO_KEY, JSON.stringify({
                     name: shopInfo.name || '',
                     place: shopInfo.place || '',
+                    ownerName: shopInfo.ownerName || '',
                     shopId: cleanShopId,
                     paperWidth: getPaperWidthMm(),
                     fontSize: getFontSizeMode(),
@@ -1396,7 +1403,10 @@
             const badge = document.getElementById('cloud-sync-badge');
             if (!badge) return;
             const baseCls = 'text-[11px] font-extrabold px-2 py-0.5 rounded-full leading-none whitespace-nowrap flex-shrink-0';
-            if (mode === 'online') {
+            if (mode === 'suspended') {
+                badge.textContent = 'ലൈസൻസ് നിർത്തിവെച്ചു';
+                badge.className = `${baseCls} bg-rose-900 text-rose-200 border border-rose-500`;
+            } else if (mode === 'online') {
                 badge.textContent = 'ഓൺലൈൻ സേവ്';
                 badge.className = `${baseCls} bg-emerald-600 text-white border border-emerald-400 shadow-xs`;
             } else if (mode === 'auth_required') {
@@ -1432,12 +1442,23 @@
             openModal('auth-login-modal');
         }
 
+        function stopShopSnapshotListener() {
+            if (typeof shopSnapshotUnsub === 'function') {
+                try { shopSnapshotUnsub(); } catch (e) {}
+            }
+            shopSnapshotUnsub = null;
+            activeListenerShopId = null;
+        }
+
         async function handleAuthHeaderButton() {
             if (currentAuthUser && firebaseAuthInstance) {
                 try {
+                    stopShopSnapshotListener();
                     await signOut(firebaseAuthInstance);
                     writeSharedAuthSession(null, true);
                     authorizedShopIdFromUserShops = null;
+                    userProfileData = null;
+                    adminLicenseStatus = null;
                     currentAuthUser = null;
                     cloudReady = false;
                     updateAuthHeaderButton();
@@ -1466,10 +1487,10 @@
             if (nextPlaceRaw === null) return;
             const cleanPlace = nextPlaceRaw.trim();
 
-            shopInfo = {
+            shopInfo = Object.assign({}, shopInfo, {
                 name: cleanName,
                 place: cleanPlace
-            };
+            });
             saveState();
             renderHeader();
             lucide.createIcons();
@@ -1879,7 +1900,6 @@
                 }
                 if (navigator.onLine && cloudReady) {
                     setSyncBadge('online');
-                    initFirebaseSync();
                 } else if (navigator.onLine && !currentAuthUser) {
                     setSyncBadge('auth_required');
                 } else {
@@ -1961,15 +1981,49 @@
 
         function isShopPaused(shopId) {
             const cleanId = String(shopId || '').trim().toLowerCase();
-            return PAUSED_SHOP_IDS.map(id => String(id).trim().toLowerCase()).includes(cleanId);
+            if (PAUSED_SHOP_IDS.map(id => String(id).trim().toLowerCase()).includes(cleanId)) {
+                return true;
+            }
+            const st = String(adminLicenseStatus || '').trim().toLowerCase();
+            return ['suspended', 'blocked', 'disabled', 'expired', 'inactive'].includes(st);
         }
 
-        async function resolveShopIdFromUserShops(db, uid) {
-            if (!db || !uid) return null;
-            const mappingSnap = await getDoc(doc(db, 'userShops', uid));
-            if (!mappingSnap.exists()) return null;
-            const mappedShopId = String(mappingSnap.data()?.shopId || '').trim();
-            return mappedShopId || null;
+        async function resolveOwnerAndShopFromAuth(db, user) {
+            if (!db || !user) return { shopId: null, ownerName: '', shopName: '', shopPlace: '' };
+
+            let mappedShopId = null;
+            let ownerName = (user.displayName || '').trim();
+            let shopName = '';
+            let shopPlace = '';
+
+            try {
+                const mappingSnap = await getDoc(doc(db, 'userShops', user.uid));
+                if (mappingSnap.exists()) {
+                    const mData = mappingSnap.data() || {};
+                    mappedShopId = String(mData.shopId || '').trim() || null;
+                    ownerName = String(mData.ownerName || mData.name || mData.fullName || ownerName || '').trim();
+                    shopName = String(mData.shopName || mData.hotelName || '').trim();
+                    shopPlace = String(mData.place || mData.location || mData.address || '').trim();
+                }
+            } catch (e) {}
+
+            try {
+                const userSnap = await getDoc(doc(db, 'users', user.uid));
+                if (userSnap.exists()) {
+                    const uData = userSnap.data() || {};
+                    if (!mappedShopId && uData.shopId) {
+                        mappedShopId = String(uData.shopId || '').trim() || null;
+                    }
+                    const uOwner = String(uData.ownerName || uData.name || uData.fullName || '').trim();
+                    if (uOwner) ownerName = uOwner;
+                    const uShop = String(uData.shopName || uData.hotelName || '').trim();
+                    if (uShop) shopName = uShop;
+                    const uPlace = String(uData.place || uData.location || uData.address || '').trim();
+                    if (uPlace) shopPlace = uPlace;
+                }
+            } catch (e) {}
+
+            return { shopId: mappedShopId, ownerName, shopName, shopPlace };
         }
 
         function ensureAuthStateListener() {
@@ -1986,8 +2040,11 @@
                     lucide.createIcons();
 
                     if (!currentAuthUser) {
+                        stopShopSnapshotListener();
                         writeSharedAuthSession(null, true);
                         authorizedShopIdFromUserShops = null;
+                        userProfileData = null;
+                        adminLicenseStatus = null;
                         cloudReady = false;
                         if (navigator.onLine) {
                             setSyncBadge('auth_required');
@@ -2003,6 +2060,44 @@
                     }
                 });
             }
+        }
+
+        function startLiveShopSubscription(shopDocRef, shopId) {
+            if (activeListenerShopId === shopId && typeof shopSnapshotUnsub === 'function') {
+                return;
+            }
+            stopShopSnapshotListener();
+            activeListenerShopId = shopId;
+
+            shopSnapshotUnsub = onSnapshot(shopDocRef, (snap) => {
+                if (!snap.exists()) return;
+                const remoteData = snap.data() || {};
+                const licStatus = String(
+                    remoteData.status ||
+                    remoteData.license?.status ||
+                    remoteData.subscription?.status ||
+                    ''
+                ).trim();
+                adminLicenseStatus = licStatus || null;
+
+                if (isShopPaused(shopId)) {
+                    cloudReady = false;
+                    setSyncBadge('suspended');
+                    return;
+                }
+
+                if (!checkPinAuthorized(remoteData)) {
+                    cloudReady = false;
+                    setSyncBadge('pin_required');
+                    return;
+                }
+
+                cloudReady = true;
+                applyRemoteShopData(remoteData);
+                setSyncBadge('online');
+            }, (err) => {
+                console.error('Shop snapshot error:', err);
+            });
         }
 
         async function initFirebaseSync() {
@@ -2031,10 +2126,13 @@
                 }
 
                 currentAuthUser = activeUser;
-                writeSharedAuthSession(currentAuthUser, false);
                 updateAuthHeaderButton();
 
-                const mappedShopId = await resolveShopIdFromUserShops(firestoreDb, activeUser.uid);
+                const resolved = await resolveOwnerAndShopFromAuth(firestoreDb, activeUser);
+                userProfileData = resolved;
+                writeSharedAuthSession(currentAuthUser, false);
+
+                const mappedShopId = resolved.shopId;
                 if (!mappedShopId) {
                     authorizedShopIdFromUserShops = null;
                     cloudReady = false;
@@ -2054,27 +2152,48 @@
                     clearOldShopDataWhenSwitching(mappedShopId);
                 }
                 bizConfig.shopId = mappedShopId;
-                syncSharedShopStorage();
 
-                if (isShopPaused(mappedShopId)) {
-                    cloudReady = false;
-                    setSyncBadge('offline');
-                    showToast('ട്രയൽ കാലാവധി കഴിഞ്ഞു. വാർഷിക പ്ലാൻ പുതുക്കുക.');
-                    return;
+                if (resolved.ownerName) {
+                    shopInfo.ownerName = resolved.ownerName;
                 }
+                if (resolved.shopName) {
+                    shopInfo.name = resolved.shopName;
+                } else if (resolved.ownerName && (!shopInfo.name || shopInfo.name === 'മലബാർ ഹോട്ടൽ & ടീ ഷോപ്പ്')) {
+                    shopInfo.name = resolved.ownerName;
+                }
+                if (resolved.shopPlace) {
+                    shopInfo.place = resolved.shopPlace;
+                }
+                syncSharedShopStorage();
+                renderHeader();
 
-                cloudReady = true;
                 const shopDocRef = doc(firestoreDb, 'shops', mappedShopId);
                 const initialSnap = await getDoc(shopDocRef);
 
                 if (initialSnap.exists()) {
-                    const remoteData = initialSnap.data();
+                    const remoteData = initialSnap.data() || {};
+                    const licStatus = String(
+                        remoteData.status ||
+                        remoteData.license?.status ||
+                        remoteData.subscription?.status ||
+                        ''
+                    ).trim();
+                    adminLicenseStatus = licStatus || null;
+
+                    if (isShopPaused(mappedShopId)) {
+                        cloudReady = false;
+                        setSyncBadge('suspended');
+                        showToast('ലൈസൻസ് കാലാവധി കഴിഞ്ഞു / നിർത്തിവെച്ചു. അഡ്മിനുമായി ബന്ധപ്പെടുക.');
+                        return;
+                    }
+
                     if (!checkPinAuthorized(remoteData)) {
                         cloudReady = false;
                         setSyncBadge('pin_required');
                         pendingSettingsDraft = {
                             name: remoteData.shopInfo?.name || shopInfo.name,
                             place: remoteData.shopInfo?.place || shopInfo.place,
+                            ownerName: remoteData.shopInfo?.ownerName || shopInfo.ownerName || '',
                             tableCount: normalizeTableCount(remoteData.tableCount || bizConfig.tableCount || 15),
                             shopId: mappedShopId,
                             shopPin: '',
@@ -2085,9 +2204,14 @@
                         openPinVerificationModal(mappedShopId);
                         return;
                     }
+
+                    cloudReady = true;
                     applyRemoteShopData(remoteData);
+                    startLiveShopSubscription(shopDocRef, mappedShopId);
                 } else {
+                    cloudReady = true;
                     await pushToFirestore();
+                    startLiveShopSubscription(shopDocRef, mappedShopId);
                 }
 
                 setSyncBadge('online');
@@ -2099,12 +2223,23 @@
         }
 
         function applyRemoteShopData(data) {
-            if (data.shopInfo && data.shopInfo.name) {
+            if (data.shopInfo && typeof data.shopInfo === 'object') {
+                const remoteName = String(data.shopInfo.name || data.shopInfo.hotelName || '').trim();
+                const remotePlace = String(data.shopInfo.place || data.shopInfo.location || '').trim();
+                const remoteOwner = String(data.shopInfo.ownerName || data.shopInfo.owner || '').trim();
                 shopInfo = Object.assign({}, shopInfo, {
-                    name: String(data.shopInfo.name).trim(),
-                    place: String(data.shopInfo.place || shopInfo.place || '').trim()
+                    name: remoteName || userProfileData?.shopName || userProfileData?.ownerName || shopInfo.name,
+                    place: remotePlace || userProfileData?.shopPlace || shopInfo.place,
+                    ownerName: remoteOwner || userProfileData?.ownerName || shopInfo.ownerName || ''
+                });
+            } else if (userProfileData?.shopName || userProfileData?.ownerName) {
+                shopInfo = Object.assign({}, shopInfo, {
+                    name: userProfileData.shopName || userProfileData.ownerName || shopInfo.name,
+                    place: userProfileData.shopPlace || shopInfo.place,
+                    ownerName: userProfileData.ownerName || shopInfo.ownerName || ''
                 });
             }
+
             const recentlySavedLocal = (Date.now() - justSavedLocalTableCountAt) < 2500;
             if (!recentlySavedLocal && data.tableCount !== undefined && data.tableCount !== null) {
                 bizConfig.tableCount = normalizeTableCount(data.tableCount);
@@ -2188,9 +2323,17 @@
                 const activeShopId = authorizedShopIdFromUserShops.trim();
                 bizConfig.shopId = activeShopId;
                 const shopDocRef = doc(firestoreDb, 'shops', activeShopId);
+
+                // Never overwrite admin/subscription/license fields from client POS
                 await setDoc(shopDocRef, {
                     shopId: activeShopId,
-                    shopInfo,
+                    ownerUid: currentAuthUser.uid,
+                    ownerEmail: currentAuthUser.email || '',
+                    shopInfo: {
+                        name: shopInfo.name || '',
+                        place: shopInfo.place || '',
+                        ownerName: shopInfo.ownerName || userProfileData?.ownerName || ''
+                    },
                     tableCount: normalizeTableCount(bizConfig.tableCount),
                     paperWidth: getPaperWidthMm(),
                     fontSize: getFontSizeMode(),
@@ -2310,6 +2453,7 @@
                     if (!sharedShopId || !parsedSharedInfo.shopId || parsedSharedInfo.shopId === sharedShopId) {
                         if (parsedSharedInfo.name) shopInfo.name = parsedSharedInfo.name;
                         if (parsedSharedInfo.place !== undefined) shopInfo.place = parsedSharedInfo.place;
+                        if (parsedSharedInfo.ownerName !== undefined) shopInfo.ownerName = parsedSharedInfo.ownerName;
                         if (parsedSharedInfo.paperWidth) bizConfig.paperWidth = String(parsedSharedInfo.paperWidth) === '80' ? '80' : '58';
                         if (parsedSharedInfo.fontSize) bizConfig.fontSize = String(parsedSharedInfo.fontSize) === 'large' ? 'large' : 'normal';
                         if (parsedSharedInfo.parcel && typeof parsedSharedInfo.parcel === 'object') {
@@ -4034,10 +4178,10 @@
 
                 let effectiveShopId = enteredShopId;
                 if (currentAuthUser && firestoreDb && navigator.onLine) {
-                    const mappedShopId = await resolveShopIdFromUserShops(firestoreDb, currentAuthUser.uid);
-                    if (mappedShopId) {
-                        effectiveShopId = mappedShopId;
-                        authorizedShopIdFromUserShops = mappedShopId;
+                    const resolved = await resolveOwnerAndShopFromAuth(firestoreDb, currentAuthUser);
+                    if (resolved.shopId) {
+                        effectiveShopId = resolved.shopId;
+                        authorizedShopIdFromUserShops = resolved.shopId;
                     }
                 }
 
@@ -4060,6 +4204,7 @@
                                 pendingSettingsDraft = {
                                     name,
                                     place,
+                                    ownerName: shopInfo.ownerName || userProfileData?.ownerName || '',
                                     tableCount,
                                     paperWidth,
                                     fontSize,
@@ -4086,7 +4231,7 @@
                     clearOldShopDataWhenSwitching(effectiveShopId);
                 }
 
-                shopInfo = { name, place };
+                shopInfo = Object.assign({}, shopInfo, { name, place });
                 bizConfig = {
                     tableCount,
                     paperWidth,
@@ -4153,10 +4298,11 @@
                     clearOldShopDataWhenSwitching(pendingSettingsDraft.shopId);
                 }
 
-                shopInfo = {
+                shopInfo = Object.assign({}, shopInfo, {
                     name: pendingSettingsDraft.name,
-                    place: pendingSettingsDraft.place
-                };
+                    place: pendingSettingsDraft.place,
+                    ownerName: pendingSettingsDraft.ownerName || shopInfo.ownerName || ''
+                });
                 bizConfig = {
                     tableCount: normalizeTableCount(pendingSettingsDraft.tableCount),
                     paperWidth: pendingSettingsDraft.paperWidth || getPaperWidthMm(),
