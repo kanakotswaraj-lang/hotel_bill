@@ -136,6 +136,20 @@
             SOUND_ENABLED: 'kerala_hotel_pos_sound_v1'
         };
 
+        const FALLBACK_ITEM_NAMES = {
+            p1: 'ചായ',
+            p2: 'കാപ്പി',
+            p3: 'പഴംപൊരി',
+            p4: 'ഉഴുന്നുവട',
+            p5: 'പൊറോട്ട',
+            p6: 'ദോശ',
+            p7: 'ഇഡ്ഡലി',
+            p8: 'ഊണ് (പാർസൽ)',
+            p9: 'ചിക്കൻ ബിരിയാണി',
+            p10: 'ബീഫ് റോസ്റ്റ്',
+            p11: 'ചിക്കൻ ഫ്രൈ'
+        };
+
         const SEAT_IDS = ['s1', 's2', 's3', 's4'];
 
         let shopInfo = { name: 'മലബാർ ഹോട്ടൽ & ടീ ഷോപ്പ്', place: 'പേരളശ്ശേരി / കണ്ണൂർ' };
@@ -278,9 +292,36 @@
         }
 
         function parseOrderEntryKey(key) {
-            const sepIdx = key.indexOf('::');
-            if (sepIdx === -1) return { itemId: key, note: '' };
-            return { itemId: key.slice(0, sepIdx), note: key.slice(sepIdx + 2) };
+            const str = String(key || '');
+            const sepIdx = str.indexOf('::');
+            if (sepIdx === -1) return { itemId: str, note: '' };
+            return { itemId: str.slice(0, sepIdx), note: str.slice(sepIdx + 2) };
+        }
+
+        function resolveKitchenItemName(rawKeyOrItem) {
+            const rawStr = typeof rawKeyOrItem === 'string'
+                ? rawKeyOrItem
+                : String(rawKeyOrItem?.id || rawKeyOrItem?.itemId || '');
+
+            const { itemId, note } = parseOrderEntryKey(rawStr);
+            const menu = Array.isArray(menuItems)
+                ? menuItems.find(m => String(m.id) === String(itemId))
+                : null;
+
+            const explicitName = typeof rawKeyOrItem === 'object'
+                ? String(rawKeyOrItem?.name || rawKeyOrItem?.displayName || '').trim()
+                : '';
+
+            const isRawCode = /^[a-zA-Z]{1,3}\d+$/.test(explicitName);
+            const baseName = menu?.name
+                ? String(menu.name).trim()
+                : ((explicitName && !isRawCode) ? explicitName : (FALLBACK_ITEM_NAMES[itemId] || itemId));
+
+            const finalNote = typeof rawKeyOrItem === 'object' && rawKeyOrItem?.note
+                ? String(rawKeyOrItem.note).trim()
+                : String(note || '').trim();
+
+            return finalNote ? `${baseName} (${finalNote})` : baseName;
         }
 
         function extractSupplierFromObj(obj) {
@@ -512,15 +553,10 @@
                         const sMap = seats[sid] || {};
                         const items = Object.entries(sMap)
                             .filter(([, qty]) => qty > 0)
-                            .map(([key, qty]) => {
-                                const { itemId, note } = parseOrderEntryKey(key);
-                                const menu = menuItems.find(m => m.id === itemId);
-                                const baseName = menu ? menu.name : itemId;
-                                return {
-                                    label: note ? `${baseName} (${note})` : baseName,
-                                    qty
-                                };
-                            });
+                            .map(([key, qty]) => ({
+                                label: resolveKitchenItemName(key),
+                                qty
+                            }));
                         const explicitSup = seats.metaBySeat && seats.metaBySeat[sid] ? seats.metaBySeat[sid] : '';
                         return { sid, sIdx, items, explicitSup };
                     })
@@ -609,7 +645,7 @@
 
             activeKots.forEach((kot, idx) => {
                 const items = kot.items.map(it => ({
-                    label: it.note ? `${it.name} (${it.note})` : (it.displayName || it.name),
+                    label: resolveKitchenItemName(it),
                     qty: Number(it.qty) || 1
                 }));
                 const supName = extractSupplierFromObj(kot);
@@ -629,11 +665,8 @@
             SEAT_IDS.forEach(sid => {
                 Object.entries(parcelSeats[sid] || {}).forEach(([key, qty]) => {
                     if (qty > 0) {
-                        const { itemId, note } = parseOrderEntryKey(key);
-                        const menu = menuItems.find(m => m.id === itemId);
-                        const baseName = menu ? menu.name : itemId;
                         legacyItems.push({
-                            label: note ? `${baseName} (${note})` : baseName,
+                            label: resolveKitchenItemName(key),
                             qty
                         });
                     }
