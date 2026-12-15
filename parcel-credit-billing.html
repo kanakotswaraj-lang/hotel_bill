@@ -1031,6 +1031,7 @@
         let cloudReady = false;
         let pushTimer = null;
         let justSwitchedShopAt = 0;
+        let wasOfflineBefore = !navigator.onLine;
 
         // =========================================================================
         // SUBSCRIPTION PLAN, LICENSE CHECK & FEATURE FLAGS
@@ -2829,6 +2830,10 @@
                 menuItems = mainData.menuItems;
                 localStorage.setItem(KEYS.MENU, JSON.stringify(menuItems));
             }
+            if (Array.isArray(mainData.parcelKots) && mainData.parcelKots.length > 0) {
+                parcelKots = mainData.parcelKots;
+                localStorage.setItem(PARCEL_KOT_KEY, JSON.stringify(parcelKots));
+            }
             if (mainData.tableOrders && typeof mainData.tableOrders === 'object') {
                 try {
                     localStorage.setItem(KEYS.MAIN_TABLES, JSON.stringify(mainData.tableOrders));
@@ -3019,21 +3024,23 @@
             }
         }
 
-        async function pushToFirestore() {
+        async function pushToFirestore({ showSyncNotice = false } = {}) {
             if (!navigator.onLine) {
                 refreshOnlineOfflineBadge(true);
                 return;
             }
-            if (!cloudReady || !firestoreDb) {
-                refreshOnlineOfflineBadge();
-                return;
-            }
+            refreshOnlineOfflineBadge();
+            if (!firestoreDb) return;
+
             try {
+                if (showSyncNotice) {
+                    showToast('ഇൻ്റർനെറ്റ് ഓൺ ചെയ്ത് സിങ്ക് ചെയ്യുന്നു... കാത്തിരിക്കുക');
+                }
+
                 const clearParcel = Object.keys(currentOrder || {}).length === 0;
                 const { tablesObj, timesObj, kitchenObj, parcelKots: syncedKots } = syncParcelOrderToKitchenStorage(clearParcel);
 
-                const parcelRef = doc(firestoreDb, 'shops', getParcelDocId());
-                await setDoc(parcelRef, {
+                const parcelPayload = {
                     shopInfo,
                     menuItems,
                     currentOrder,
@@ -3044,70 +3051,51 @@
                     holdSlots,
                     completedBills,
                     billSequence,
-                    updatedAt: getTodayDDMMYYYY()
-                }, { merge: true });
+                    updatedAt: getTodayDDMMYYYY(),
+                    lastSyncedAt: Date.now()
+                };
 
-                const mainShopRef = doc(firestoreDb, 'shops', getBaseShopId());
-                const mainSnap = await getDoc(mainShopRef);
-                const mainData = mainSnap.exists() ? mainSnap.data() : {};
-                const existingMainBills = Array.isArray(mainData?.completedBills) ? mainData.completedBills : [];
-                const existingMainTables = (mainData?.tableOrders && typeof mainData.tableOrders === 'object') ? Object.assign({}, mainData.tableOrders) : {};
-                const existingMainTimes = (mainData?.tableOrderTimes && typeof mainData.tableOrderTimes === 'object') ? Object.assign({}, mainData.tableOrderTimes) : {};
-                const existingMainKitchen = (mainData?.kitchenStatus && typeof mainData.kitchenStatus === 'object') ? Object.assign({}, mainData.kitchenStatus) : {};
-
+                const mainTablesUpdate = {};
                 if (tablesObj.parcel) {
-                    existingMainTables.parcel = tablesObj.parcel;
-                } else {
-                    delete existingMainTables.parcel;
+                    mainTablesUpdate['tableOrders.parcel'] = tablesObj.parcel;
                 }
-
                 if (timesObj.parcel) {
-                    existingMainTimes.parcel = timesObj.parcel;
-                } else {
-                    delete existingMainTimes.parcel;
+                    mainTablesUpdate['tableOrderTimes.parcel'] = timesObj.parcel;
                 }
-
                 if (kitchenObj.parcel) {
-                    existingMainKitchen.parcel = kitchenObj.parcel;
-                } else {
-                    delete existingMainKitchen.parcel;
+                    mainTablesUpdate['kitchenStatus.parcel'] = kitchenObj.parcel;
                 }
 
-                const mergedBillsMap = new Map();
-                existingMainBills.forEach(b => {
-                    const key = `${b.date || ''}|${b.billNo || ''}|${b.source || 'main'}`;
-                    mergedBillsMap.set(key, b);
-                });
-                completedBills.forEach(b => {
-                    const tagged = Object.assign({}, b, {
-                        source: b.source || 'parcel',
-                        displayId: b.displayId || `P-${b.billNo}`
-                    });
-                    const key = `${tagged.date || ''}|${tagged.billNo || ''}|parcel`;
-                    mergedBillsMap.set(key, tagged);
-                });
-                const mergedBills = Array.from(mergedBillsMap.values());
-
-                await setDoc(mainShopRef, {
+                const mainPayload = Object.assign({
                     shopInfo,
                     menuItems,
-                    tableOrders: existingMainTables,
-                    tableOrderTimes: existingMainTimes,
-                    kitchenStatus: existingMainKitchen,
                     parcelKots: syncedKots,
-                    completedBills: mergedBills,
+                    completedBills,
                     parcelInfo: {
                         name: customerInfo.name || '',
                         phone: customerInfo.phone || '',
                         address: customerInfo.address || ''
                     },
                     lastSyncedAt: Date.now()
-                }, { merge: true });
+                }, mainTablesUpdate);
 
+                await Promise.all([
+                    setDoc(doc(firestoreDb, 'shops', getParcelDocId()), parcelPayload, { merge: true }),
+                    setDoc(doc(firestoreDb, 'shops', getBaseShopId()), mainPayload, { merge: true })
+                ]);
+
+                cloudReady = true;
                 refreshOnlineOfflineBadge();
+
+                if (showSyncNotice) {
+                    showToast('കണക്കുകൾ ഫയർബേസിൽ സിങ്ക് പൂർത്തിയായി!');
+                }
             } catch (err) {
                 console.error('Firestore push error:', err);
                 refreshOnlineOfflineBadge();
+                if (showSyncNotice) {
+                    showToast('സിങ്ക് ചെയ്യുന്നതിൽ തടസ്സം നേരിട്ടു. വീണ്ടും ശ്രമിക്കുക.');
+                }
             }
         }
 
@@ -3117,10 +3105,10 @@
                 return;
             }
             refreshOnlineOfflineBadge();
-            if (!cloudReady || !firestoreDb) return;
+            if (!firestoreDb) return;
             if (pushTimer) clearTimeout(pushTimer);
             pushTimer = setTimeout(() => {
-                pushToFirestore();
+                pushToFirestore({ showSyncNotice: false });
             }, 80);
         }
 
@@ -3130,9 +3118,9 @@
                 pushTimer = null;
             }
             saveLocalOnly(Object.keys(currentOrder || {}).length === 0);
-            if (navigator.onLine && cloudReady && firestoreDb) {
+            if (navigator.onLine && firestoreDb) {
                 try {
-                    await pushToFirestore();
+                    await pushToFirestore({ showSyncNotice: true });
                 } catch (e) {}
             }
         }
@@ -3190,15 +3178,21 @@
         });
 
         window.addEventListener('online', async () => {
+            const shouldShowNotice = wasOfflineBefore;
+            wasOfflineBefore = false;
             refreshOnlineOfflineBadge();
+            if (shouldShowNotice) {
+                showToast('ഇൻ്റർനെറ്റ് ഓൺ ചെയ്ത് സിങ്ക് ചെയ്യുന്നു... കാത്തിരിക്കുക');
+            }
             await initFirebaseSync();
+            await pushToFirestore({ showSyncNotice: shouldShowNotice });
             if (cloudReady) {
                 attachRealtimeShopListeners();
-                await pushToFirestore();
             }
         });
 
         window.addEventListener('offline', () => {
+            wasOfflineBefore = true;
             detachFirestoreListeners();
             refreshOnlineOfflineBadge(true);
         });
@@ -4383,7 +4377,7 @@
                 showToast(`"${name}" (${paperWidth}mm • ${fontSize === 'large' ? 'Large' : 'Normal'}) സേവ് ചെയ്തു.`);
 
                 await initFirebaseSync();
-                await pushToFirestore();
+                await pushToFirestore({ showSyncNotice: true });
             });
         }
 
