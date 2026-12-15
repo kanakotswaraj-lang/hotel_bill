@@ -636,57 +636,60 @@
             ].join('');
         }
 
-        function buildParcelOrderCards() {
-            const cards = [];
+function buildParcelOrderCards() {
+    const cards = [];
 
-            const activeKots = Array.isArray(parcelKots)
-                ? parcelKots.filter(k => k && Array.isArray(k.items) && k.items.length > 0 && k.status !== 'completed')
-                : [];
+    const activeKots = Array.isArray(parcelKots)
+        ? parcelKots.filter(k => k && Array.isArray(k.items) && k.items.length > 0 && k.status !== 'completed')
+        : [];
 
-            activeKots.forEach((kot, idx) => {
-                const items = kot.items.map(it => ({
-                    label: resolveKitchenItemName(it),
-                    qty: Number(it.qty) || 1
-                }));
-                const supName = extractSupplierFromObj(kot);
-                cards.push({
-                    cardKey: kot.kotId || `kot_${idx}`,
-                    statusKey: `kot_${kot.kotId || idx}`,
-                    title: `പാർസൽ ${kot.billNo ? `#${kot.billNo}` : `#${idx + 1}`}`,
-                    subLabel: [supName ? `സപ്ലെയർ: ${supName}` : '', kot.customerName, kot.siteOrAddress, kot.time].filter(Boolean).join(' • '),
-                    items,
-                    status: kot.status === 'pending' ? 'new' : (kot.status || 'new'),
-                    kotId: kot.kotId
-                });
+    activeKots.forEach((kot, idx) => {
+        const items = kot.items.map(it => ({
+            label: resolveKitchenItemName(it),
+            qty: Number(it.qty) || 1
+        }));
+        const supName = extractSupplierFromObj(kot);
+        cards.push({
+            cardKey: kot.kotId || `kot_${idx}`,
+            statusKey: `kot_${kot.kotId || idx}`,
+            title: `പാർസൽ ${kot.billNo ? `#${kot.billNo}` : `#${idx + 1}`}`,
+            subLabel: [supName ? `സപ്ലെയർ: ${supName}` : '', kot.customerName, kot.siteOrAddress, kot.time].filter(Boolean).join(' • '),
+            items,
+            status: kot.status === 'pending' ? 'new' : (kot.status || 'new'),
+            kotId: kot.kotId
+        });
+    });
+
+    // activeKots ഇല്ലെങ്കിൽ മാത്രമേ legacy tableOrders.parcel കാർഡ് കാണിക്കൂ (ഡ്യൂപ്ലിക്കേറ്റ് ഒഴിവാക്കാൻ)
+    if (cards.length === 0) {
+        const parcelSeats = normalizeSeatOrdersForTable(tableOrders.parcel);
+        const legacyItems = [];
+        SEAT_IDS.forEach(sid => {
+            Object.entries(parcelSeats[sid] || {}).forEach(([key, qty]) => {
+                if (qty > 0) {
+                    legacyItems.push({
+                        label: resolveKitchenItemName(key),
+                        qty
+                    });
+                }
             });
+        });
 
-            const parcelSeats = normalizeSeatOrdersForTable(tableOrders.parcel);
-            const legacyItems = [];
-            SEAT_IDS.forEach(sid => {
-                Object.entries(parcelSeats[sid] || {}).forEach(([key, qty]) => {
-                    if (qty > 0) {
-                        legacyItems.push({
-                            label: resolveKitchenItemName(key),
-                            qty
-                        });
-                    }
-                });
+        if (legacyItems.length > 0) {
+            const supName = extractSupplierFromObj(tableOrders.parcel) || (parcelSeats.metaBySeat && parcelSeats.metaBySeat.s1) || '';
+            cards.push({
+                cardKey: 'parcel_live',
+                statusKey: 'parcel',
+                title: 'പാർസൽ ഓർഡർ',
+                subLabel: [supName ? `സപ്ലെയർ: ${supName}` : 'നിലവിലെ പാർസൽ കൗണ്ടർ ഓർഡർ'].filter(Boolean).join(' • '),
+                items: legacyItems,
+                status: kitchenStatus.parcel || 'new'
             });
-
-            if (legacyItems.length > 0) {
-                const supName = extractSupplierFromObj(tableOrders.parcel) || (parcelSeats.metaBySeat && parcelSeats.metaBySeat.s1) || '';
-                cards.push({
-                    cardKey: 'parcel_live',
-                    statusKey: 'parcel',
-                    title: 'പാർസൽ ഓർഡർ',
-                    subLabel: [supName ? `സപ്ലെയർ: ${supName}` : 'നിലവിലെ പാർസൽ കൗണ്ടർ ഓർഡർ'].filter(Boolean).join(' • '),
-                    items: legacyItems,
-                    status: kitchenStatus.parcel || 'new'
-                });
-            }
-
-            return cards;
         }
+    }
+
+    return cards;
+}
 
         function renderCardList(container, cards, isParcel) {
             if (!container) return;
