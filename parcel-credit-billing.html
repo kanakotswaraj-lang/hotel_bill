@@ -3066,23 +3066,33 @@
                     mainTablesUpdate['kitchenStatus.parcel'] = kitchenObj.parcel;
                 }
 
-                const mainPayload = Object.assign({
-                    shopInfo,
-                    menuItems,
-                    parcelKots: syncedKots,
-                    completedBills,
-                    parcelInfo: {
-                        name: customerInfo.name || '',
-                        phone: customerInfo.phone || '',
-                        address: customerInfo.address || ''
-                    },
-                    lastSyncedAt: Date.now()
-                }, mainTablesUpdate);
+                const mainPayload = {
+    shopInfo,
+    menuItems,
+    parcelKots: syncedKots,
+    completedBills,
+    parcelInfo: {
+        name: customerInfo.name || '',
+        phone: customerInfo.phone || '',
+        address: customerInfo.address || ''
+    },
+    tableOrders: {
+        parcel: tablesObj.parcel || null
+    },
+    tableOrderTimes: {
+        parcel: timesObj.parcel || null
+    },
+    kitchenStatus: {
+        parcel: kitchenObj.parcel || null
+    },
+    lastSyncedAt: Date.now()
+};
 
-                await Promise.all([
-                    setDoc(doc(firestoreDb, 'shops', getParcelDocId()), parcelPayload, { merge: true }),
-                    setDoc(doc(firestoreDb, 'shops', getBaseShopId()), mainPayload, { merge: true })
-                ]);
+await Promise.all([
+    setDoc(doc(firestoreDb, 'shops', getParcelDocId()), parcelPayload, { merge: true }),
+    setDoc(doc(firestoreDb, 'shops', getBaseShopId()), mainPayload, { merge: true })
+]);
+
 
                 cloudReady = true;
                 refreshOnlineOfflineBadge();
